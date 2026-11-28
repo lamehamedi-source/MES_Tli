@@ -9,7 +9,7 @@ const lerp = THREE.MathUtils.lerp;
 const deg = THREE.MathUtils.degToRad;
 
 // Piecewise-linear radius lookup over a profile of [r, y] pairs sorted by y.
-function radiusAt(profile, y) {
+export function radiusAt(profile, y) {
   if (y <= profile[0][1]) return profile[0][0];
   for (let i = 1; i < profile.length; i++) {
     const [r0, y0] = profile[i - 1];
@@ -20,19 +20,19 @@ function radiusAt(profile, y) {
 }
 
 // Core flow path: outer wall (casing) and inner wall (hub), as [r, y].
-const CASING = [
+export const CASING = [
   [0.475, 0.85], [0.47, 1.15], [0.345, 1.4], [0.295, 2.15], [0.355, 2.22],
   [0.355, 2.5], [0.33, 2.55], [0.345, 2.75], [0.405, 3.3], [0.395, 3.45],
 ];
-const HUB = [
+export const HUB = [
   [0.27, 0.55], [0.31, 0.75], [0.32, 0.9], [0.33, 1.15], [0.225, 1.4],
   [0.25, 2.15], [0.25, 2.5], [0.26, 2.55], [0.27, 2.75], [0.27, 3.3],
 ];
-const COWL_OUTER = [
+export const COWL_OUTER = [
   [0.49, 0.85], [0.55, 1.05], [0.585, 1.4], [0.58, 2.2], [0.52, 2.9],
   [0.42, 3.43], [0.40, 3.45],
 ];
-const NACELLE_INNER = [
+export const NACELLE_INNER = [
   [0.93, 0.02], [0.89, 0.12], [0.885, 0.3], [0.9, 0.45], [0.9, 0.95],
   [0.87, 1.8], [0.82, 2.6],
 ];
@@ -109,8 +109,8 @@ export function createEngine() {
     fan: new THREE.MeshStandardMaterial({ color: 0x3a4350, roughness: 0.25, metalness: 0.5, side: THREE.DoubleSide }),
     vane: new THREE.MeshStandardMaterial({ color: 0x9aa1aa, roughness: 0.35, metalness: 0.7, side: THREE.DoubleSide }),
     compressor: new THREE.MeshStandardMaterial({ color: 0xc9ced4, roughness: 0.25, metalness: 0.9, side: THREE.DoubleSide }),
-    turbine: new THREE.MeshStandardMaterial({ color: 0x8a6e52, roughness: 0.35, metalness: 0.85, side: THREE.DoubleSide }),
-    combustor: new THREE.MeshStandardMaterial({ color: 0x552200, emissive: 0xff6a1a, emissiveIntensity: 1.6, side: THREE.DoubleSide }),
+    turbine: new THREE.MeshStandardMaterial({ color: 0x8a6e52, emissive: 0xff3c00, emissiveIntensity: 0, roughness: 0.35, metalness: 0.85, side: THREE.DoubleSide }),
+    combustor: new THREE.MeshStandardMaterial({ color: 0x552200, emissive: 0xff6a1a, emissiveIntensity: 0, side: THREE.DoubleSide }),
     spinner: new THREE.MeshStandardMaterial({ map: spiralTexture(), roughness: 0.3, metalness: 0.4 }),
     plug: new THREE.MeshStandardMaterial({ color: 0x7a6650, roughness: 0.5, metalness: 0.7 }),
   };
@@ -202,5 +202,7 @@ export function createEngine() {
     hp,
     // Shells that get sliced open in cutaway mode.
     shellMaterials: [mat.nacelle, mat.cowl],
+    combustorMaterial: mat.combustor,
+    turbineMaterial: mat.turbine,
   };
 }

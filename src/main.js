@@ -3,6 +3,7 @@ import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
 import GUI from 'three/addons/libs/lil-gui.module.min.js';
 import { createEngine } from './engine.js';
+import { createAirflow } from './flow.js';
 
 const renderer = new THREE.WebGLRenderer({ antialias: true });
 renderer.setPixelRatio(devicePixelRatio);
@@ -49,19 +50,39 @@ engine.group.rotation.z = -Math.PI / 2;
 engine.group.position.x = -2;
 scene.add(engine.group);
 
+const airflow = createAirflow();
+engine.group.add(airflow.points);
+
 // Cutaway removes the half of the shells facing the default camera (z > 0).
 const cutPlane = new THREE.Plane(new THREE.Vector3(0, 0, -1), 0);
 
-const params = { cutaway: true, spin: true, throttle: 0.6 };
+const params = {
+  cutaway: true,
+  airflow: true,
+  orbit: false,
+  throttle: 0.5,
+  status: 'Off',
+  n1: '0 %',
+  n2: '0 %',
+  start: () => { if (sim.state === 'off' || sim.state === 'stopping') sim.state = 'starting'; },
+  stop: () => { if (sim.state !== 'off') sim.state = 'stopping'; },
+};
 const applyCutaway = () => {
   for (const m of engine.shellMaterials) m.clippingPlanes = params.cutaway ? [cutPlane] : [];
 };
 applyCutaway();
 
 const gui = new GUI({ title: 'LEAP-style turbofan' });
-gui.add(params, 'cutaway').name('Cutaway').onChange(applyCutaway);
-gui.add(params, 'spin').name('Spin');
+gui.add(params, 'start').name('▶ Start engine');
+gui.add(params, 'stop').name('■ Shut down');
 gui.add(params, 'throttle', 0, 1, 0.01).name('Throttle');
+gui.add(params, 'status').name('Status').listen().disable();
+gui.add(params, 'n1').name('N1 (fan)').listen().disable();
+gui.add(params, 'n2').name('N2 (core)').listen().disable();
+gui.add(params, 'cutaway').name('Cutaway').onChange(applyCutaway);
+gui.add(params, 'airflow').name('Airflow').onChange((v) => { airflow.points.visible = v; });
+gui.add(params, 'orbit').name('Orbit camera').onChange((v) => { controls.autoRotate = v; });
+controls.autoRotateSpeed = 0.8;
 
 addEventListener('resize', () => {
   camera.aspect = innerWidth / innerHeight;
@@ -69,13 +90,52 @@ addEventListener('resize', () => {
   renderer.setSize(innerWidth, innerHeight);
 });
 
+// Engine simulation. n1/n2 are spool speeds (0..1), heat is combustor output.
+// Each value eases toward a target with its own time constant, so the core
+// spools up before the fan and the flame dies faster than the rotors slow.
+const sim = { state: 'starting', n1: 0, n2: 0, heat: 0 };
+const IGNITION_N2 = 0.18;
+const approach = (x, target, tau, dt) => x + (target - x) * (1 - Math.exp(-dt / tau));
+
+function stepSim(dt) {
+  let n2Target = 0, n2Tau = 3, heatTarget = 0, heatTau = 0.4, n1Ratio = 1;
+  switch (sim.state) {
+    case 'starting':
+      // Starter motor turns the core; light up once it is fast enough.
+      n2Target = 0.24; n2Tau = 1.5; n1Ratio = 0.4;
+      if (sim.n2 > IGNITION_N2) sim.state = 'running';
+      break;
+    case 'running':
+      n2Target = 0.25 + 0.75 * params.throttle; n2Tau = 1.2;
+      heatTarget = 0.4 + 0.6 * params.throttle; heatTau = 0.8;
+      break;
+    case 'stopping':
+      if (sim.n2 < 0.005) sim.state = 'off';
+      break;
+  }
+  sim.n2 = approach(sim.n2, n2Target, n2Tau, dt);
+  sim.n1 = approach(sim.n1, sim.n2 * n1Ratio, 2.0, dt);
+  sim.heat = approach(sim.heat, heatTarget, heatTau, dt);
+
+  params.status = { off: 'Off', starting: 'Starting…', running: 'Running', stopping: 'Shutting down…' }[sim.state];
+  params.n1 = `${Math.round(sim.n1 * 100)} %`;
+  params.n2 = `${Math.round(sim.n2 * 100)} %`;
+}
+
 const clock = new THREE.Clock();
 renderer.setAnimationLoop(() => {
-  const dt = clock.getDelta();
-  if (params.spin) {
-    engine.lp.rotation.y += dt * params.throttle * 8;
-    engine.hp.rotation.y += dt * params.throttle * 20;
-  }
+  const dt = Math.min(clock.getDelta(), 0.1);
+  stepSim(dt);
+
+  engine.lp.rotation.y += dt * sim.n1 * 10;
+  engine.hp.rotation.y += dt * sim.n2 * 24;
+
+  const flicker = 1 + (Math.random() - 0.5) * 0.15 * sim.heat;
+  engine.combustorMaterial.emissiveIntensity = sim.heat * (0.8 + 1.6 * sim.n2) * flicker;
+  engine.turbineMaterial.emissiveIntensity = sim.heat * sim.n2 * 0.35;
+
+  if (params.airflow) airflow.update(dt, sim.n1, sim.n2, sim.heat);
+
   controls.update();
   renderer.render(scene, camera);
 });
