@@ -4,6 +4,7 @@ import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
 import GUI from 'three/addons/libs/lil-gui.module.min.js';
 import { createEngine } from './engine.js';
 import { createAirflow } from './flow.js';
+import { createMannequin } from './mannequin.js';
 
 const renderer = new THREE.WebGLRenderer({ antialias: true });
 renderer.setPixelRatio(devicePixelRatio);
@@ -19,11 +20,11 @@ scene.background = new THREE.Color(0x1b1f25);
 scene.environment = new THREE.PMREMGenerator(renderer).fromScene(new RoomEnvironment(), 0.04).texture;
 
 const camera = new THREE.PerspectiveCamera(40, innerWidth / innerHeight, 0.05, 100);
-camera.position.set(-4.2, 1.6, 4.6);
+camera.position.set(-5.2, 1.4, 5.6);
 
 const controls = new OrbitControls(camera, renderer.domElement);
 controls.enableDamping = true;
-controls.target.set(0, 0, 0);
+controls.target.set(-0.8, -0.3, 0);
 
 const sun = new THREE.DirectionalLight(0xffffff, 2.2);
 sun.position.set(-3, 6, 4);
@@ -50,6 +51,15 @@ engine.group.rotation.z = -Math.PI / 2;
 engine.group.position.x = -2;
 scene.add(engine.group);
 
+// Scale reference: the fan is ~1.98 m across on a LEAP-1A and 1.8 units here.
+const UNITS_PER_METER = 1.8 / 1.98;
+const mannequin = createMannequin();
+mannequin.group.scale.setScalar(UNITS_PER_METER);
+// Stands off to the side of the intake, facing the default camera.
+mannequin.group.position.set(-3.4, floor.position.y, -0.3);
+mannequin.group.rotation.y = Math.atan2(camera.position.x + 3.4, camera.position.z + 0.3);
+scene.add(mannequin.group);
+
 const airflow = createAirflow();
 engine.group.add(airflow.points);
 
@@ -59,6 +69,7 @@ const cutPlane = new THREE.Plane(new THREE.Vector3(0, 0, -1), 0);
 const params = {
   cutaway: true,
   airflow: true,
+  mannequin: true,
   orbit: false,
   throttle: 0.5,
   status: 'Off',
@@ -81,6 +92,7 @@ gui.add(params, 'n1').name('N1 (fan)').listen().disable();
 gui.add(params, 'n2').name('N2 (core)').listen().disable();
 gui.add(params, 'cutaway').name('Cutaway').onChange(applyCutaway);
 gui.add(params, 'airflow').name('Airflow').onChange((v) => { airflow.points.visible = v; });
+gui.add(params, 'mannequin').name('Mannequin (1.75 m)').onChange((v) => { mannequin.group.visible = v; });
 gui.add(params, 'orbit').name('Orbit camera').onChange((v) => { controls.autoRotate = v; });
 controls.autoRotateSpeed = 0.8;
 
@@ -134,6 +146,7 @@ renderer.setAnimationLoop(() => {
   engine.combustorMaterial.emissiveIntensity = sim.heat * (0.8 + 1.6 * sim.n2) * flicker;
   engine.turbineMaterial.emissiveIntensity = sim.heat * sim.n2 * 0.35;
 
+  mannequin.update(clock.elapsedTime);
   if (params.airflow) airflow.update(dt, sim.n1, sim.n2, sim.heat);
 
   controls.update();

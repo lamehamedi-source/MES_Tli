@@ -16,4 +16,5 @@ It starts itself when the page loads. The control panel has:
 - **Throttle**: sets spool speeds, combustor glow and turbine heat.
 - **Cutaway**: slices the nacelle and core cowl open.
 - **Airflow**: particles for bypass air (blue) and core air (violet), heated after the combustor into orange exhaust (`src/flow.js`).
+- **Mannequin (1.75 m)**: a wooden artist's mannequin standing beside the engine for scale (`src/mannequin.js`). The model uses the LEAP-1A's ~1.98 m fan diameter, so the two are to scale.
 - **Orbit camera**: slowly circles the engine.
