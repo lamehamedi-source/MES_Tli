@@ -5,6 +5,8 @@ import GUI from 'three/addons/libs/lil-gui.module.min.js';
 import { createEngine } from './engine.js';
 import { createAirflow } from './flow.js';
 import { createMannequin } from './mannequin.js';
+import { createInspector } from './inspector.js';
+import componentData from './data/components.json';
 
 const renderer = new THREE.WebGLRenderer({ antialias: true });
 renderer.setPixelRatio(devicePixelRatio);
@@ -78,8 +80,10 @@ const params = {
   start: () => { if (sim.state === 'off' || sim.state === 'stopping') sim.state = 'starting'; },
   stop: () => { if (sim.state !== 'off') sim.state = 'stopping'; },
 };
+let inspector = null; // created below, once the GUI exists
 const applyCutaway = () => {
   for (const m of engine.shellMaterials) m.clippingPlanes = params.cutaway ? [cutPlane] : [];
+  inspector?.refresh();
 };
 applyCutaway();
 
@@ -94,6 +98,15 @@ gui.add(params, 'cutaway').name('Cutaway').onChange(applyCutaway);
 gui.add(params, 'airflow').name('Airflow').onChange((v) => { airflow.points.visible = v; });
 gui.add(params, 'mannequin').name('Mannequin (1.75 m)').onChange((v) => { mannequin.group.visible = v; });
 gui.add(params, 'orbit').name('Orbit camera').onChange((v) => { controls.autoRotate = v; });
+
+// Component data: hover for name and serial number, click for full details.
+inspector = createInspector({ camera, renderer, engine, data: componentData.components });
+const componentNames = { '(none)': '' };
+for (const id of engine.components.keys()) componentNames[componentData.components[id]?.name ?? id] = id;
+params.component = '';
+const componentCtrl = gui.add(params, 'component', componentNames).name('Component');
+componentCtrl.onChange((id) => inspector.select(id || null));
+inspector.onSelect((id) => { params.component = id ?? ''; componentCtrl.updateDisplay(); });
 controls.autoRotateSpeed = 0.8;
 
 addEventListener('resize', () => {
@@ -143,10 +156,11 @@ renderer.setAnimationLoop(() => {
   engine.hp.rotation.y += dt * sim.n2 * 24;
 
   const flicker = 1 + (Math.random() - 0.5) * 0.15 * sim.heat;
-  engine.combustorMaterial.emissiveIntensity = sim.heat * (0.8 + 1.6 * sim.n2) * flicker;
-  engine.turbineMaterial.emissiveIntensity = sim.heat * sim.n2 * 0.35;
+  for (const m of engine.combustorMaterials) m.emissiveIntensity = sim.heat * (0.8 + 1.6 * sim.n2) * flicker;
+  for (const m of engine.turbineMaterials) m.emissiveIntensity = sim.heat * sim.n2 * 0.35;
 
   mannequin.update(clock.elapsedTime);
+  inspector.update();
   if (params.airflow) airflow.update(dt, sim.n1, sim.n2, sim.heat);
 
   controls.update();

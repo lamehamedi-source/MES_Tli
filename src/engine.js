@@ -96,6 +96,40 @@ function spiralTexture() {
   return tex;
 }
 
+// Outer skin of the nacelle, from the inlet lip back to the trailing edge.
+const NACELLE_OUTER = [
+  [0.95, 0.0], [0.98, 0.03], [1.03, 0.12], [1.07, 0.35], [1.08, 0.7],
+  [1.04, 1.4], [0.95, 2.2], [0.835, 2.62],
+];
+
+// Points of a [r, y] curve between y0 and y1, with interpolated end points.
+function sliceCurve(curve, y0, y1) {
+  const pts = [];
+  if (y0 > curve[0][1]) pts.push(v2(radiusAt(curve, y0), y0));
+  for (const [r, y] of curve) if (y > y0 && y < y1) pts.push(v2(r, y));
+  if (y1 < curve[curve.length - 1][1]) pts.push(v2(radiusAt(curve, y1), y1));
+  return pts;
+}
+
+// Closed lathe profile for the nacelle between axial stations y0 and y1.
+function nacelleSection(y0, y1) {
+  const outer = sliceCurve(NACELLE_OUTER, y0, y1);
+  const inner = sliceCurve(NACELLE_INNER, y0, y1).reverse();
+  return [...outer, ...inner, outer[0].clone()];
+}
+
+// Nacelle panels: axial stations and which side. Lathe angle phi puts
+// z = r·cos(phi); after the engine is rotated into place, +Z is the left-hand
+// (LH) side looking forward, -Z the right-hand (RH) side.
+const SEAM = 0.004;
+const NACELLE_PANELS = [
+  { id: 'inlet-cowl', y0: -1, y1: 0.55 },
+  { id: 'fan-cowl-lh', y0: 0.55, y1: 1.5, side: 'lh' },
+  { id: 'fan-cowl-rh', y0: 0.55, y1: 1.5, side: 'rh' },
+  { id: 'thrust-reverser-lh', y0: 1.5, y1: 99, side: 'lh' },
+  { id: 'thrust-reverser-rh', y0: 1.5, y1: 99, side: 'rh' },
+];
+
 export function createEngine() {
   const engine = new THREE.Group();
   const lp = new THREE.Group(); // low-pressure spool: fan, booster, LPT
@@ -115,13 +149,17 @@ export function createEngine() {
     plug: new THREE.MeshStandardMaterial({ color: 0x7a6650, roughness: 0.5, metalness: 0.7 }),
   };
 
-  // Nacelle: closed profile (inner duct wall, then outer skin back to the lip).
-  const nacellePts = [
-    ...NACELLE_INNER.map(([r, y]) => v2(r, y)),
-    v2(0.835, 2.62), v2(0.95, 2.2), v2(1.04, 1.4), v2(1.08, 0.7),
-    v2(1.07, 0.35), v2(1.03, 0.12), v2(0.98, 0.03), v2(0.95, 0.0), v2(0.93, 0.02),
-  ];
-  engine.add(new THREE.Mesh(new THREE.LatheGeometry(nacellePts, 128), mat.nacelle));
+  // Every selectable mesh is tagged with the id of the component it belongs
+  // to; component data (name, serial number, …) is looked up by that id.
+  const tag = (id, mesh) => { mesh.userData.componentId = id; return mesh; };
+
+  // Nacelle panels, with small seams between them.
+  for (const { id, y0, y1, side } of NACELLE_PANELS) {
+    const pts = nacelleSection(y0 + (y0 > 0 ? SEAM : 0), y1 - (y1 < 99 ? SEAM : 0));
+    const phiStart = side === 'lh' ? -Math.PI / 2 + SEAM : side === 'rh' ? Math.PI / 2 + SEAM : 0;
+    const phiLength = side ? Math.PI - 2 * SEAM : Math.PI * 2;
+    engine.add(tag(id, new THREE.Mesh(new THREE.LatheGeometry(pts, side ? 64 : 128, phiStart, phiLength), mat.nacelle)));
+  }
 
   // Core cowl: flow-path casing (inside) and cowl skin (outside).
   const cowlPts = [
@@ -129,28 +167,27 @@ export function createEngine() {
     ...[...COWL_OUTER].reverse().map(([r, y]) => v2(r, y)),
     v2(0.48, 0.84), v2(0.475, 0.85),
   ];
-  engine.add(new THREE.Mesh(new THREE.LatheGeometry(cowlPts, 96), mat.cowl));
+  engine.add(tag('core-cowl', new THREE.Mesh(new THREE.LatheGeometry(cowlPts, 96), mat.cowl)));
 
   // Inner flow-path hub and exhaust plug.
   const hubPts = [v2(0, 0.55), ...HUB.map(([r, y]) => v2(r, y)),
     v2(0.26, 3.4), v2(0.2, 3.7), v2(0.1, 3.95), v2(0.02, 4.03), v2(0, 4.04)];
   engine.add(new THREE.Mesh(new THREE.LatheGeometry(hubPts, 64), mat.hub));
-  const plug = new THREE.Mesh(
+  engine.add(tag('exhaust-plug', new THREE.Mesh(
     new THREE.LatheGeometry([v2(0.2605, 3.4), v2(0.2005, 3.7), v2(0.1005, 3.95), v2(0.0205, 4.03), v2(0, 4.041)], 64),
     mat.plug,
-  );
-  engine.add(plug);
+  )));
 
   // Spinner (rotates with the fan).
   const spinnerPts = [v2(0, 0.1), v2(0.07, 0.18), v2(0.15, 0.3), v2(0.22, 0.43), v2(0.27, 0.54), v2(0.272, 0.56)];
-  lp.add(new THREE.Mesh(new THREE.LatheGeometry(spinnerPts, 64), mat.spinner));
+  lp.add(tag('spinner', new THREE.Mesh(new THREE.LatheGeometry(spinnerPts, 64), mat.spinner)));
 
   // Fan: 18 wide-chord, swept blades.
   const fanBlade = bladeGeometry({
     r0: 0.26, r1: 0.885, chord0: 0.3, chord1: 0.46,
     beta0: deg(22), beta1: deg(62), camber: 0.12, sweep: -0.05, lean: 0.04,
   });
-  lp.add(bladeRing(fanBlade, 18, 0.66, mat.fan));
+  lp.add(tag('fan', bladeRing(fanBlade, 18, 0.66, mat.fan)));
 
   // Outlet guide vanes in the bypass duct.
   const ogvY = 1.3;
@@ -158,51 +195,67 @@ export function createEngine() {
     r0: radiusAt(COWL_OUTER, ogvY) - 0.005, r1: radiusAt(NACELLE_INNER, ogvY) + 0.005,
     chord0: 0.14, chord1: 0.16, beta0: deg(-12), beta1: deg(-8), camber: 0.08,
   });
-  engine.add(bladeRing(ogv, 40, ogvY, mat.vane));
+  engine.add(tag('ogv', bladeRing(ogv, 40, ogvY, mat.vane)));
 
   // Booster (LP compressor): 3 stages.
   for (let i = 0; i < 3; i++) {
     const y = 0.92 + i * 0.075;
-    lp.add(coreStage(y, { count: 52, chord: 0.045, beta: deg(48), material: mat.compressor }));
-    engine.add(coreStage(y + 0.037, { count: 60, chord: 0.035, beta: deg(-22), material: mat.vane }));
+    lp.add(tag('booster', coreStage(y, { count: 52, chord: 0.045, beta: deg(48), material: mat.compressor })));
+    engine.add(tag('booster', coreStage(y + 0.037, { count: 60, chord: 0.035, beta: deg(-22), material: mat.vane })));
   }
 
   // HP compressor: 10 stages.
   for (let i = 0; i < 10; i++) {
     const y = 1.44 + i * 0.07;
-    hp.add(coreStage(y, { count: 40 + i * 3, chord: 0.032 - i * 0.001, beta: deg(50), material: mat.compressor }));
-    engine.add(coreStage(y + 0.035, { count: 48 + i * 3, chord: 0.026 - i * 0.001, beta: deg(-25), material: mat.vane }));
+    hp.add(tag('hpc', coreStage(y, { count: 40 + i * 3, chord: 0.032 - i * 0.001, beta: deg(50), material: mat.compressor })));
+    engine.add(tag('hpc', coreStage(y + 0.035, { count: 48 + i * 3, chord: 0.026 - i * 0.001, beta: deg(-25), material: mat.vane })));
   }
 
   // Combustor: glowing annulus.
   const combustor = new THREE.LatheGeometry(
     [v2(0.268, 2.2), v2(0.34, 2.2), v2(0.345, 2.35), v2(0.335, 2.5), v2(0.27, 2.5), v2(0.262, 2.35), v2(0.268, 2.2)], 64,
   );
-  engine.add(new THREE.Mesh(combustor, mat.combustor));
+  engine.add(tag('combustor', new THREE.Mesh(combustor, mat.combustor)));
 
   // HP turbine: 2 stages.
   for (let i = 0; i < 2; i++) {
     const y = 2.56 + i * 0.09;
-    engine.add(coreStage(y - 0.03, { count: 38, chord: 0.04, beta: deg(-40), material: mat.turbine }));
-    hp.add(coreStage(y, { count: 64, chord: 0.035, beta: deg(55), material: mat.turbine }));
+    engine.add(tag('hpt', coreStage(y - 0.03, { count: 38, chord: 0.04, beta: deg(-40), material: mat.turbine })));
+    hp.add(tag('hpt', coreStage(y, { count: 64, chord: 0.035, beta: deg(55), material: mat.turbine })));
   }
 
   // LP turbine: 7 stages.
   for (let i = 0; i < 7; i++) {
     const y = 2.8 + i * 0.07;
-    engine.add(coreStage(y, { count: 70, chord: 0.03, beta: deg(-35), material: mat.turbine }));
-    lp.add(coreStage(y + 0.035, { count: 80, chord: 0.03, beta: deg(50), material: mat.turbine }));
+    engine.add(tag('lpt', coreStage(y, { count: 70, chord: 0.03, beta: deg(-35), material: mat.turbine })));
+    lp.add(tag('lpt', coreStage(y + 0.035, { count: 80, chord: 0.03, beta: deg(50), material: mat.turbine })));
   }
 
-  engine.traverse((o) => { if (o.isMesh) { o.castShadow = true; o.receiveShadow = true; } });
+  // Give each component its own copies of its materials, so one component
+  // can be highlighted without affecting others that share the same look.
+  const components = new Map(); // id -> { meshes, materials }
+  engine.traverse((o) => {
+    if (!o.isMesh) return;
+    o.castShadow = true;
+    o.receiveShadow = true;
+    const id = o.userData.componentId;
+    if (!id) return;
+    if (!components.has(id)) components.set(id, { meshes: [], materials: new Map() });
+    const c = components.get(id);
+    if (!c.materials.has(o.material)) c.materials.set(o.material, o.material.clone());
+    o.material = c.materials.get(o.material);
+    c.meshes.push(o);
+  });
+  const materialsOf = (...ids) => ids.flatMap((id) => [...components.get(id).materials.values()]);
 
   return {
     group: engine,
     lp,
     hp,
+    components,
     // Shells that get sliced open in cutaway mode.
-    shellMaterials: [mat.nacelle, mat.cowl],
-    combustorMaterial: mat.combustor,
-    turbineMaterial: mat.turbine,
+    shellMaterials: materialsOf(...NACELLE_PANELS.map((p) => p.id), 'core-cowl'),
+    combustorMaterials: materialsOf('combustor'),
+    turbineMaterials: materialsOf('hpt', 'lpt').filter((m) => m.emissive.getHex() === 0xff3c00),
   };
 }
