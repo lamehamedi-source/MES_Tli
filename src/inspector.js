@@ -5,6 +5,9 @@ import * as THREE from 'three';
 const HOVER = new THREE.Color(0x4fc3ff);
 const FIELDS = [
   ['description', 'What happens here'],
+  ['esn', 'Engine serial (ESN)'],
+  ['location', 'Location'],
+  ['buildStage', 'Build state'],
   ['section', 'Section'],
   ['partNumber', 'Part number'],
   ['serialNumber', 'Serial number'],

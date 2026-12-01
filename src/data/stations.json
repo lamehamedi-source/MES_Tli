@@ -74,7 +74,7 @@
     "station-6": {
       "name": "Station 6 \u00b7 Nacelle fit check",
       "sample": true,
-      "description": "Nacelle panels are fitted and adjusted: inlet cowl, fan cowls (shown open on their top hinges) and thrust reverser halves.",
+      "description": "The nacelle kit arrives from the nacelle line on the kit AGV. The panels are fitted and adjusted: inlet cowl, fan cowls (opened on their top hinges for access) and thrust reverser halves.",
       "operators": 3,
       "taktTime": "1 shift (sample value)",
       "tooling": "Cowl handling dollies, gap and step gauges",
@@ -97,6 +97,62 @@
         "Borescope inspection of the gas path",
         "Close out the build record and sign-offs",
         "Prepare the engine and transport stand for the test cell"
+      ]
+    },
+    "nacelle-1": {
+      "name": "Nacelle N1 \u00b7 Inlet cowl assembly",
+      "sample": true,
+      "description": "The inlet cowl is assembled lip-down on a turning table: lip skin, acoustic inner barrel and outer barrel.",
+      "operators": 2,
+      "taktTime": "1 shift (sample value)",
+      "tooling": "Turning assembly table, drilling templates, contour gauges",
+      "tasks": [
+        "Fit the acoustic inner barrel to the forward and aft bulkheads",
+        "Install the lip skin and anti-ice duct",
+        "Fit the outer barrel; drill and fasten",
+        "Inspect lip contour and surface finish"
+      ]
+    },
+    "nacelle-2": {
+      "name": "Nacelle N2 \u00b7 Fan cowl assembly",
+      "sample": true,
+      "description": "The left- and right-hand fan cowl halves are assembled on fixtures, with hinges and latches.",
+      "operators": 2,
+      "taktTime": "1 shift (sample value)",
+      "tooling": "Cowl fixtures, latch rigging tools",
+      "tasks": [
+        "Install hinge fittings on the upper edge",
+        "Install latches on the lower edge",
+        "Fit hold-open rods",
+        "Check panel shape on the fixture"
+      ]
+    },
+    "nacelle-3": {
+      "name": "Nacelle N3 \u00b7 Thrust reverser assembly",
+      "sample": true,
+      "description": "The thrust reverser halves are assembled on fixtures: translating sleeve, cascades and actuators.",
+      "operators": 3,
+      "taktTime": "1 shift (sample value)",
+      "tooling": "Reverser fixtures, actuator rig, functional test box",
+      "tasks": [
+        "Install the cascade segments",
+        "Fit the translating sleeve on its tracks",
+        "Install and rig the actuators",
+        "Function-check deploy and stow travel"
+      ]
+    },
+    "nacelle-4": {
+      "name": "Nacelle N4 \u00b7 Nacelle kit check & dispatch",
+      "sample": true,
+      "description": "The panels for one engine are checked and loaded onto the kit AGV, which delivers them to engine station 6 once per takt.",
+      "operators": 1,
+      "taktTime": "1 shift (sample value)",
+      "tooling": "Kit AGV, RFID reader",
+      "tasks": [
+        "Check part and serial numbers against the engine build order",
+        "Load the inlet cowl, fan cowls and reverser halves on the kit AGV",
+        "Release the kit AGV to station 6",
+        "Receive the empty AGV back"
       ]
     }
   }

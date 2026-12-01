@@ -27,21 +27,40 @@ The nacelle is split into its main panels: inlet cowl, left- and right-hand fan 
 
 The data lives in [`src/data/components.json`](src/data/components.json), keyed by component id. Each entry can have `name`, `section`, `partNumber`, `serialNumber`, `status`, `lastInspection`, `nextInspectionDue`, `notes` and `inspectionBooklet` (a URL). **The current values are sample data** (marked `DEMO-`, and links pointing to `example.com`). Replace them with your real records and booklet URLs.
 
-## Assembly line
+## Assembly lines
 
-Behind the showcase engine is a 7-station pulse line for final assembly (`src/assemblyLine.js`). Each bay shows the engine at that stage of the build on an AGV cart, with operators, a workbench, a tool cart, a station monitor and an overhead sign. An overhead crane runs along the line.
+Behind the showcase engine are two lines (`src/assemblyLine.js`): a 7-station engine pulse line, and a 4-station nacelle line behind it that feeds engine station 6. Each bay has operators, a workbench, a tool cart, a station monitor and an overhead sign. An overhead crane runs along the engine line.
 
-| # | Station | Engine at the end of the station |
-|---|---------|----------------------------------|
+### Engine line and AGVs
+
+Each engine rides on its own AGV (automated guided vehicle). The line works in a **pulse**: during the work time at each station the next parts appear on the engine, then **all AGVs move one station forward together**. A new HP core module waits in the incoming buffer before station 1, and the finished engine leaves after station 7 toward the test cell. The AGV beacon is green while the AGV is stopped and flashes amber while it moves. For the demo, one takt is 18 s: 14 s of work and 4 s of transfer.
+
+| # | Station | Installed here |
+|---|---------|----------------|
 | 1 | Core receiving & kitting | HP core: HP compressor, combustor, HP turbine |
-| 2 | LP turbine module | + LP turbine, exhaust plug |
-| 3 | Fan & booster module | + booster, outlet guide vanes |
-| 4 | Fan blades & spinner | + fan blades, spinner |
-| 5 | Externals dressing | + accessory gearbox, harnesses, tubes, core cowl |
-| 6 | Nacelle fit check | + inlet cowl, fan cowls (shown open), thrust reversers |
+| 2 | LP turbine module | LP turbine, exhaust plug |
+| 3 | Fan & booster module | Booster, outlet guide vanes |
+| 4 | Fan blades & spinner | Fan blades, spinner |
+| 5 | Externals dressing | Accessory gearbox, harnesses, tubes, core cowl |
+| 6 | Nacelle fit check | Inlet cowl, fan cowls (opened for access), thrust reversers |
 | 7 | Final inspection & dispatch | Complete engine |
 
-Use the **View** dropdown to fly to the overview or to a station. Clicking a station (or picking it in **Component**) also flies there and opens a panel with its description, operators, takt time, tooling and tasks. That data is in [`src/data/stations.json`](src/data/stations.json).
+### Nacelle line and kit AGV
 
-**The station sequence and data are illustrative**, loosely based on public descriptions of the LEAP final assembly lines (pulse lines; the HP core comes from GE Aerospace and the fan and LP modules from Safran). They are not CFM's actual process. Replace them with your own routing.
+| # | Station | Shows |
+|---|---------|-------|
+| N1 | Inlet cowl assembly | Inlet cowl, lip down, on a turning table |
+| N2 | Fan cowl assembly | Left- and right-hand fan cowl halves on fixtures |
+| N3 | Thrust reverser assembly | Reverser halves with actuators on fixtures |
+| N4 | Nacelle kit check & dispatch | The kit AGV loaded with a complete nacelle |
 
+Once per takt, the **kit AGV** drives the nacelle kit from N4 along the marked route to engine station 6, hands it over, and returns empty to N4 for the next kit.
+
+### Controls and data
+
+- **View** flies the camera to the overview of both lines, the nacelle line, the showcase engine, or any station. Clicking a station also flies there.
+- **Run assembly lines** pauses or resumes the AGVs. **Pulse** counts down to the next move.
+- Click a station, an AGV or the kit AGV, or pick it in **Component**, for details. AGV panels update live with the engine serial number, location and build state. Station data is in [`src/data/stations.json`](src/data/stations.json).
+- Add `?t=<seconds>` to the URL to start the lines at a given time.
+
+**The station sequences and data are illustrative**, loosely based on public descriptions of the LEAP final assembly lines (pulse lines; the HP core comes from GE Aerospace and the fan and LP modules from Safran). They are not CFM's actual process. Replace them with your own routing.

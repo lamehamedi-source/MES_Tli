@@ -149,6 +149,17 @@ export function collectComponents(root) {
   return components;
 }
 
+export const NACELLE_PANEL_IDS = NACELLE_PANELS.map((p) => p.id);
+
+// Lathe geometry of one nacelle panel, in lathe space (axis +Y, lip at y=0).
+export function nacellePanelGeometry(id) {
+  const { y0, y1, side } = NACELLE_PANELS.find((p) => p.id === id);
+  const pts = nacelleSection(y0 + (y0 > 0 ? SEAM : 0), y1 - (y1 < 99 ? SEAM : 0));
+  const phiStart = side === 'lh' ? -Math.PI / 2 + SEAM : side === 'rh' ? Math.PI / 2 + SEAM : 0;
+  const phiLength = side ? Math.PI - 2 * SEAM : Math.PI * 2;
+  return new THREE.LatheGeometry(pts, side ? 64 : 128, phiStart, phiLength);
+}
+
 export function createEngine({ shadows = true } = {}) {
   const engine = new THREE.Group();
   const lp = new THREE.Group(); // low-pressure spool: fan, booster, LPT
@@ -173,11 +184,8 @@ export function createEngine({ shadows = true } = {}) {
   const tag = (id, mesh) => { mesh.userData.componentId = id; return mesh; };
 
   // Nacelle panels, with small seams between them.
-  for (const { id, y0, y1, side } of NACELLE_PANELS) {
-    const pts = nacelleSection(y0 + (y0 > 0 ? SEAM : 0), y1 - (y1 < 99 ? SEAM : 0));
-    const phiStart = side === 'lh' ? -Math.PI / 2 + SEAM : side === 'rh' ? Math.PI / 2 + SEAM : 0;
-    const phiLength = side ? Math.PI - 2 * SEAM : Math.PI * 2;
-    engine.add(tag(id, new THREE.Mesh(new THREE.LatheGeometry(pts, side ? 64 : 128, phiStart, phiLength), mat.nacelle)));
+  for (const { id } of NACELLE_PANELS) {
+    engine.add(tag(id, new THREE.Mesh(nacellePanelGeometry(id), mat.nacelle)));
   }
 
   // Core cowl: flow-path casing (inside) and cowl skin (outside).

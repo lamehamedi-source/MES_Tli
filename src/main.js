@@ -8,7 +8,7 @@ import { createMannequin } from './mannequin.js';
 import { createInspector } from './inspector.js';
 import componentData from './data/components.json';
 import stationData from './data/stations.json';
-import { createAssemblyLine } from './assemblyLine.js';
+import { createAssemblyLine, TAKT, DWELL } from './assemblyLine.js';
 
 const renderer = new THREE.WebGLRenderer({ antialias: true });
 renderer.setPixelRatio(devicePixelRatio);
@@ -39,15 +39,15 @@ scene.add(sun, new THREE.HemisphereLight(0xbfd4ff, 0x30281f, 0.6));
 
 // Factory floor: the showcase engine at the front, the assembly line behind it.
 const floor = new THREE.Mesh(
-  new THREE.PlaneGeometry(64, 40),
+  new THREE.PlaneGeometry(76, 54),
   new THREE.MeshStandardMaterial({ color: 0x2a2f37, roughness: 0.9 }),
 );
 floor.rotation.x = -Math.PI / 2;
-floor.position.set(0, -1.3, -6);
+floor.position.set(0, -1.3, -10);
 floor.receiveShadow = true;
 scene.add(floor);
-const grid = new THREE.GridHelper(64, 64, 0x3b424d, 0x323842);
-grid.position.set(0, -1.299, -6);
+const grid = new THREE.GridHelper(76, 76, 0x3b424d, 0x323842);
+grid.position.set(0, -1.299, -10);
 scene.add(grid);
 
 // Engine axis along world X: intake faces -X, exhaust +X.
@@ -65,8 +65,14 @@ mannequin.group.position.set(-3.4, floor.position.y, -0.3);
 mannequin.group.rotation.y = Math.atan2(camera.position.x + 3.4, camera.position.z + 0.3);
 scene.add(mannequin.group);
 
-// Seven-station pulse line for LEAP final assembly, behind the showcase engine.
-const line = createAssemblyLine();
+// Data shown by the inspector. The assembly line adds live AGV entries to it.
+const allData = { ...componentData.components, ...stationData.stations };
+
+// Seven-station engine pulse line and four-station nacelle line, behind the
+// showcase engine. AGVs carry the products between stations.
+const line = createAssemblyLine({ data: allData });
+// ?t=<seconds> in the URL starts the lines at that time (handy for screenshots).
+let lineTime = Number(new URLSearchParams(location.search).get('t')) || 0;
 scene.add(line.group);
 
 const airflow = createAirflow();
@@ -81,6 +87,8 @@ const params = {
   mannequin: true,
   orbit: false,
   view: 'engine',
+  lineRunning: true,
+  takt: '',
   throttle: 0.5,
   status: 'Off',
   n1: '0 %',
@@ -109,7 +117,6 @@ gui.add(params, 'orbit').name('Orbit camera').onChange((v) => { controls.autoRot
 
 // Component data: hover for name and serial number, click for full details.
 const allComponents = new Map([...engine.components, ...line.components]);
-const allData = { ...componentData.components, ...stationData.stations };
 inspector = createInspector({ camera, renderer, roots: [engine.group, line.group], components: allComponents, data: allData });
 const componentNames = { '(none)': '' };
 for (const id of allComponents.keys()) componentNames[allData[id]?.name ?? id] = id;
@@ -122,9 +129,10 @@ controls.autoRotateSpeed = 0.8;
 // Camera views: the showcase engine, the whole line, or one station.
 const views = {
   engine: { pos: new THREE.Vector3(-5.2, 1.4, 5.6), target: new THREE.Vector3(-0.8, -0.3, 0) },
-  line: { pos: new THREE.Vector3(0, 22, 17), target: new THREE.Vector3(0, -1, -12) },
+  line: { pos: new THREE.Vector3(0, 28, 16), target: new THREE.Vector3(0, -1, -16) },
+  nacelle: { pos: new THREE.Vector3(1, 13, -3), target: new THREE.Vector3(3, -1, -20) },
 };
-const viewNames = { 'Showcase engine': 'engine', 'Assembly line (overview)': 'line' };
+const viewNames = { 'Showcase engine': 'engine', 'Both lines (overview)': 'line', 'Nacelle line': 'nacelle' };
 for (const st of line.stations) {
   const c = st.center;
   views[st.id] = { pos: new THREE.Vector3(c.x - 3.2, 1.9, c.z + 7), target: new THREE.Vector3(c.x, 0, c.z) };
@@ -137,9 +145,11 @@ function flyTo(name) {
   flight = { t: 0, fromPos: camera.position.clone(), fromTarget: controls.target.clone(), ...v };
 }
 gui.add(params, 'view', viewNames).name('View').onChange(flyTo);
+gui.add(params, 'lineRunning').name('Run assembly lines');
+gui.add(params, 'takt').name('Pulse').listen().disable();
 // Selecting a station (by click or dropdown) flies the camera to it.
 inspector.onSelect((id) => {
-  if (id && views[id] && id.startsWith('station-') && params.view !== id) {
+  if (id && views[id] && params.view !== id) {
     params.view = id;
     gui.controllers.find((c) => c.property === 'view').updateDisplay();
     flyTo(id);
@@ -197,7 +207,11 @@ renderer.setAnimationLoop(() => {
   for (const m of engine.turbineMaterials) m.emissiveIntensity = sim.heat * sim.n2 * 0.35;
 
   mannequin.update(clock.elapsedTime);
-  line.update(clock.elapsedTime);
+  if (params.lineRunning) lineTime += dt;
+  line.update(lineTime, dt);
+  const untilMove = DWELL - (lineTime % TAKT);
+  params.takt = untilMove > 0 ? `AGVs move in ${Math.ceil(untilMove)} s` : 'AGVs moving…';
+  if (inspector.selected && line.changed.has(inspector.selected)) inspector.refresh();
   if (flight) {
     flight.t = Math.min(1, flight.t + dt / 1.2);
     const k = flight.t * flight.t * (3 - 2 * flight.t);
