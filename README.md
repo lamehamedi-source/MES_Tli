@@ -27,3 +27,21 @@ The nacelle is split into its main panels: inlet cowl, left- and right-hand fan 
 
 The data lives in [`src/data/components.json`](src/data/components.json), keyed by component id. Each entry can have `name`, `section`, `partNumber`, `serialNumber`, `status`, `lastInspection`, `nextInspectionDue`, `notes` and `inspectionBooklet` (a URL). **The current values are sample data** (marked `DEMO-`, and links pointing to `example.com`). Replace them with your real records and booklet URLs.
 
+## Assembly line
+
+Behind the showcase engine is a 7-station pulse line for final assembly (`src/assemblyLine.js`). Each bay shows the engine at that stage of the build on an AGV cart, with operators, a workbench, a tool cart, a station monitor and an overhead sign. An overhead crane runs along the line.
+
+| # | Station | Engine at the end of the station |
+|---|---------|----------------------------------|
+| 1 | Core receiving & kitting | HP core: HP compressor, combustor, HP turbine |
+| 2 | LP turbine module | + LP turbine, exhaust plug |
+| 3 | Fan & booster module | + booster, outlet guide vanes |
+| 4 | Fan blades & spinner | + fan blades, spinner |
+| 5 | Externals dressing | + accessory gearbox, harnesses, tubes, core cowl |
+| 6 | Nacelle fit check | + inlet cowl, fan cowls (shown open), thrust reversers |
+| 7 | Final inspection & dispatch | Complete engine |
+
+Use the **View** dropdown to fly to the overview or to a station. Clicking a station (or picking it in **Component**) also flies there and opens a panel with its description, operators, takt time, tooling and tasks. That data is in [`src/data/stations.json`](src/data/stations.json).
+
+**The station sequence and data are illustrative**, loosely based on public descriptions of the LEAP final assembly lines (pulse lines; the HP core comes from GE Aerospace and the fan and LP modules from Safran). They are not CFM's actual process. Replace them with your own routing.
+

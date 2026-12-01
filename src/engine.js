@@ -130,7 +130,26 @@ const NACELLE_PANELS = [
   { id: 'thrust-reverser-rh', y0: 1.5, y1: 99, side: 'rh' },
 ];
 
-export function createEngine() {
+// Collects meshes tagged with userData.componentId under root, and gives each
+// component its own copies of its materials so one component can be
+// highlighted without affecting others that share the same look.
+// Returns Map(id -> { meshes, materials: Map(original -> copy) }).
+export function collectComponents(root) {
+  const components = new Map();
+  root.traverse((o) => {
+    if (!o.isMesh) return;
+    const id = o.userData.componentId;
+    if (!id) return;
+    if (!components.has(id)) components.set(id, { meshes: [], materials: new Map() });
+    const c = components.get(id);
+    if (!c.materials.has(o.material)) c.materials.set(o.material, o.material.clone());
+    o.material = c.materials.get(o.material);
+    c.meshes.push(o);
+  });
+  return components;
+}
+
+export function createEngine({ shadows = true } = {}) {
   const engine = new THREE.Group();
   const lp = new THREE.Group(); // low-pressure spool: fan, booster, LPT
   const hp = new THREE.Group(); // high-pressure spool: HPC, HPT
@@ -231,21 +250,8 @@ export function createEngine() {
     lp.add(tag('lpt', coreStage(y + 0.035, { count: 80, chord: 0.03, beta: deg(50), material: mat.turbine })));
   }
 
-  // Give each component its own copies of its materials, so one component
-  // can be highlighted without affecting others that share the same look.
-  const components = new Map(); // id -> { meshes, materials }
-  engine.traverse((o) => {
-    if (!o.isMesh) return;
-    o.castShadow = true;
-    o.receiveShadow = true;
-    const id = o.userData.componentId;
-    if (!id) return;
-    if (!components.has(id)) components.set(id, { meshes: [], materials: new Map() });
-    const c = components.get(id);
-    if (!c.materials.has(o.material)) c.materials.set(o.material, o.material.clone());
-    o.material = c.materials.get(o.material);
-    c.meshes.push(o);
-  });
+  engine.traverse((o) => { if (o.isMesh) { o.castShadow = shadows; o.receiveShadow = shadows; } });
+  const components = collectComponents(engine);
   const materialsOf = (...ids) => ids.flatMap((id) => [...components.get(id).materials.values()]);
 
   return {

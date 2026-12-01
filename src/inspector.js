@@ -4,12 +4,17 @@ import * as THREE from 'three';
 
 const HOVER = new THREE.Color(0x4fc3ff);
 const FIELDS = [
+  ['description', 'What happens here'],
   ['section', 'Section'],
   ['partNumber', 'Part number'],
   ['serialNumber', 'Serial number'],
   ['status', 'Status'],
   ['lastInspection', 'Last inspection'],
   ['nextInspectionDue', 'Next inspection due'],
+  ['operators', 'Operators'],
+  ['taktTime', 'Takt time'],
+  ['tooling', 'Tooling'],
+  ['tasks', 'Tasks'],
   ['notes', 'Notes'],
 ];
 
@@ -18,7 +23,7 @@ const css = `
   background: rgba(15,18,23,.9); color: #e8edf3; font: 12px/1.4 system-ui, sans-serif; white-space: nowrap;
   transform: translate(12px, 12px); display: none; }
 .insp-tip small { color: #9aa6b2; }
-.insp-panel { position: fixed; left: 16px; top: 16px; width: 300px; z-index: 10; display: none;
+.insp-panel { position: fixed; left: 16px; top: 16px; width: 320px; max-height: calc(100vh - 32px); overflow-y: auto; z-index: 10; display: none;
   background: rgba(20,24,30,.94); color: #e8edf3; border: 1px solid #343c47; border-radius: 8px;
   font: 13px/1.45 system-ui, sans-serif; box-shadow: 0 8px 24px rgba(0,0,0,.4); }
 .insp-panel header { display: flex; align-items: start; gap: 8px; padding: 12px 14px 8px; border-bottom: 1px solid #2c333d; }
@@ -37,13 +42,14 @@ const css = `
 .insp-panel .hidden-note { padding: 0 14px 10px; color: #9aa6b2; font-size: 12px; }
 `;
 
-export function createInspector({ camera, renderer, engine, data }) {
+// roots: objects to pick from. components: Map(id -> { meshes, materials }).
+export function createInspector({ camera, renderer, roots, components, data }) {
   document.head.appendChild(Object.assign(document.createElement('style'), { textContent: css }));
   const tip = document.body.appendChild(Object.assign(document.createElement('div'), { className: 'insp-tip' }));
   const panel = document.body.appendChild(Object.assign(document.createElement('div'), { className: 'insp-panel' }));
 
   // Remember each component material's base colour so highlights can be undone.
-  for (const c of engine.components.values()) {
+  for (const c of components.values()) {
     for (const m of c.materials.values()) m.userData.baseColor = m.color.clone();
   }
 
@@ -52,7 +58,7 @@ export function createInspector({ camera, renderer, engine, data }) {
   const listeners = [];
 
   function paint(id) {
-    const c = engine.components.get(id);
+    const c = components.get(id);
     if (!c) return;
     const k = id === selected ? 0.7 : id === hovered ? 0.4 : 0;
     for (const m of c.materials.values()) m.color.copy(m.userData.baseColor).lerp(HOVER, k);
@@ -74,7 +80,7 @@ export function createInspector({ camera, renderer, engine, data }) {
     const rect = renderer.domElement.getBoundingClientRect();
     ndc.set(((clientX - rect.left) / rect.width) * 2 - 1, -((clientY - rect.top) / rect.height) * 2 + 1);
     raycaster.setFromCamera(ndc, camera);
-    for (const hit of raycaster.intersectObject(engine.group, true)) {
+    for (const hit of raycaster.intersectObjects(roots, true)) {
       if (!hit.object.isMesh || !hit.object.visible || !visibleAt(hit)) continue;
       // The first visible surface decides: untagged parts (like the hub) block picks behind them.
       return hit.object.userData.componentId ?? null;
@@ -131,7 +137,7 @@ export function createInspector({ camera, renderer, engine, data }) {
   const box = new THREE.Box3();
   const corner = new THREE.Vector3();
   function fullyClipped(id) {
-    const c = engine.components.get(id);
+    const c = components.get(id);
     return !!c && c.meshes.every((mesh) => {
       const planes = mesh.material.clippingPlanes;
       if (!planes?.length) return false;
@@ -157,13 +163,17 @@ export function createInspector({ camera, renderer, engine, data }) {
 
     const close = el('button', { title: 'Close (Esc)', textContent: '×', onclick: () => select(null) });
     const title = el('div', { style: 'flex:1' }, el('h2', { textContent: d.name }));
-    if (Object.values(d).some((v) => typeof v === 'string' && v.startsWith('DEMO-'))) {
+    if (d.sample || Object.values(d).some((v) => typeof v === 'string' && v.startsWith('DEMO-'))) {
       title.append(el('span', { className: 'badge', textContent: 'SAMPLE DATA' }));
     }
 
     const dl = el('dl');
     for (const [key, label] of FIELDS) {
-      if (d[key]) dl.append(el('dt', { textContent: label }), el('dd', { textContent: d[key] }));
+      if (!d[key]) continue;
+      const value = Array.isArray(d[key])
+        ? el('ol', { style: 'margin:0;padding-left:18px' }, ...d[key].map((t) => el('li', { textContent: t })))
+        : document.createTextNode(String(d[key]));
+      dl.append(el('dt', { textContent: label }), el('dd', {}, value));
     }
 
     const parts = [el('header', {}, title, close), dl];

@@ -1,0 +1,103 @@
+{
+  "_comment": "Illustrative sample data for the assembly line stations, loosely based on public descriptions of LEAP final assembly (pulse lines; core from GE, fan and LP modules from Safran). It is not CFM's actual process. Set \"sample\" to false once the entries hold real data.",
+  "stations": {
+    "station-1": {
+      "name": "Station 1 \u00b7 Core receiving & kitting",
+      "sample": true,
+      "description": "The HP core module (HP compressor, combustor, HP turbine) arrives from the core supplier and is placed on the line's AGV cart.",
+      "operators": 2,
+      "taktTime": "1 shift (sample value)",
+      "tooling": "Overhead crane, transfer fixture, RFID reader, borescope",
+      "tasks": [
+        "Receive the core module on its transport stand and transfer it to the AGV cradle",
+        "Check serial numbers and module records against the build order",
+        "Kit the parts for this engine into RFID-tagged bins",
+        "Inspect flanges and ports for damage and contamination"
+      ]
+    },
+    "station-2": {
+      "name": "Station 2 \u00b7 LP turbine module",
+      "sample": true,
+      "description": "The LP turbine module and LP shaft are installed behind the core.",
+      "operators": 2,
+      "taktTime": "1 shift (sample value)",
+      "tooling": "Shaft insertion tool, torque multiplier, laser projector",
+      "tasks": [
+        "Install the LP turbine module on the turbine rear flange",
+        "Insert the LP shaft through the core",
+        "Torque and lock the coupling nut; record torque values",
+        "Fit the exhaust plug"
+      ]
+    },
+    "station-3": {
+      "name": "Station 3 \u00b7 Fan & booster module",
+      "sample": true,
+      "description": "The fan hub frame and booster (LP compressor) are mated to the front of the core.",
+      "operators": 3,
+      "taktTime": "1 shift (sample value)",
+      "tooling": "Module mating fixture, run-out gauges, overhead crane",
+      "tasks": [
+        "Mate the fan hub frame and booster to the core front flange",
+        "Couple the LP shaft to the booster/fan disk",
+        "Install the outlet guide vanes",
+        "Check rotor run-out and tip clearances"
+      ]
+    },
+    "station-4": {
+      "name": "Station 4 \u00b7 Fan blades & spinner",
+      "sample": true,
+      "description": "The composite fan blades are fitted to the fan disk, then the spinner.",
+      "operators": 2,
+      "taktTime": "1 shift (sample value)",
+      "tooling": "Blade installation tool, balance weights, torque wrenches",
+      "tasks": [
+        "Install the 18 fan blades in their moment-weighted order",
+        "Install blade retainers and platforms",
+        "Fit the spinner",
+        "Trim balance check of the fan"
+      ]
+    },
+    "station-5": {
+      "name": "Station 5 \u00b7 Externals dressing",
+      "sample": true,
+      "description": "Engine 'dressing': the accessory gearbox, harnesses, tubes and sensors are installed, then the core cowl.",
+      "operators": 3,
+      "taktTime": "1 shift (sample value)",
+      "tooling": "Harness boards, torque-controlled tools, leak tester",
+      "tasks": [
+        "Install the accessory gearbox and its drive",
+        "Route electrical harnesses and connect sensors",
+        "Install fuel, oil and air tubes; leak-check connections",
+        "Fit the core cowl"
+      ]
+    },
+    "station-6": {
+      "name": "Station 6 \u00b7 Nacelle fit check",
+      "sample": true,
+      "description": "Nacelle panels are fitted and adjusted: inlet cowl, fan cowls (shown open on their top hinges) and thrust reverser halves.",
+      "operators": 3,
+      "taktTime": "1 shift (sample value)",
+      "tooling": "Cowl handling dollies, gap and step gauges",
+      "tasks": [
+        "Fit the inlet cowl to the fan case",
+        "Hang the fan cowls; check hinge and latch adjustment",
+        "Fit the thrust reverser halves",
+        "Close-up check: steps and gaps between panels"
+      ]
+    },
+    "station-7": {
+      "name": "Station 7 \u00b7 Final inspection & dispatch",
+      "sample": true,
+      "description": "Final quality checks before the engine leaves the line for the test cell and shipping.",
+      "operators": 2,
+      "taktTime": "1 shift (sample value)",
+      "tooling": "Vision inspection cameras, borescope, build-record terminal",
+      "tasks": [
+        "Automated vision inspection of the externals",
+        "Borescope inspection of the gas path",
+        "Close out the build record and sign-offs",
+        "Prepare the engine and transport stand for the test cell"
+      ]
+    }
+  }
+}
