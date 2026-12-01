@@ -1,205 +1,410 @@
-# DELMIA Apriso Development – Learning Notes (Process Builder, 2022-era)
+# DELMIA Apriso Development – Learning Notes (Process Builder, 2022/2023)
 
-> **How to read this document**
-> Every statement is tagged with where it comes from:
-> - **[S1]–[S6]** = taken from a web source listed at the bottom (via search-engine excerpts – the
->   pages themselves could not be opened from this environment, so details are partial).
-> - **[GK]** = general Apriso knowledge, *not verified against official 2022 documentation*.
->   Check these against your Process Builder Help before relying on them.
-> - **[TODO]** = open point to verify on your own Apriso installation.
+> **Sources & reliability**
+> This document is a translated and organised summary of the Chinese article series
+> *"Apriso 开发技巧葵花宝典"* ("Apriso development tips bible") by 陈捌华, published on Tencent Cloud
+> Developer Community (2023-09-02; originally on WeChat 2023-05-16):
+> - **[P1]** Part 1 – Process Builder tips – https://cloud.tencent.com/developer/article/2322002
+> - **[P2]** Part 2 – Debugging – https://cloud.tencent.com/developer/article/2322003
+> - **[P3]** Part 3 – HTML – https://cloud.tencent.com/developer/article/2322004
 >
-> The Tencent article requested (`cloud.tencent.com/developer/article/2322002`) is most likely
-> **Part 1** of the Chinese series *"Apriso 开发葵花宝典"* ("Apriso Development Bible");
-> Parts 2 and 3 are articles 2322003 and 2322004. Part 1's content could not be retrieved.
+> Content is taken from the article text **and its screenshots**. Where I add my own explanation
+> it is tagged **[GK]** (general knowledge, not verified against official docs).
+> The articles' screenshots/paths refer to **DELMIA Apriso 2023**; behaviour should be the same or
+> very close in 2022, but verify on your installation.
+>
+> **Official help (cited by the articles):** your own Apriso server hosts the Process Builder help:
+> `http://[ServerName]/Apriso/Help/en-us/ProcessBuilder/index.htm` – e.g.
+> `#UIKeyboardShortcuts1.htm` (shortcuts) and `#Custom_Attribute_Overview.htm` (HTML custom
+> attributes). These pages are on your company network and were not readable from here.
 
 ---
 
-## 1. Platform overview
+## 1. What Process Builder is [P1]
 
-| Concept | Notes |
-|---|---|
-| DELMIA Apriso | Dassault Systèmes' Manufacturing Operations Management (MOM/MES) platform. [S6] |
-| FlexNet | The historic name of the Apriso platform architecture ("Apriso FlexNet"). [S4] **This is probably where the word "Flex" in "data-flex binding" comes from.** [GK] |
-| Process Builder | The built-in IDE (low-code) used to build and customise Apriso business logic and screens. Mainstream MES products ship their own IDE for customer-side development. [S4][S5] |
-| Portal | The default client application through which users run Apriso screens. [S3] |
-| `[Apriso]` placeholder | Resolves to the Apriso **WebSite\Portal** directory on the server – used to reference files (scripts, images, CSS) from screens. [S3] |
-| GPM (Global Process Manager) | Packaging/deployment of Process Builder content between environments. [GK] |
+Process Builder is the main business-process tool of DELMIA Apriso and the core application of the
+Apriso MOM solution. It authors **user interfaces and business logic** using a *screen-flow* design
+approach and entities such as **Projects, Screens, Layouts, Views and Operations (Functions)**.
+Strong reuse support lets previously developed logic be reused quickly in new designs.
 
 ---
 
-## 2. Process Builder building blocks [GK]
+## 2. Data-flex binding – the `data-flx-*` HTML attributes ⭐ [P3]
 
+This is the binding mechanism of the **HTML Layout Editor**. Every screen built with the HTML
+Layout Editor contains a **Screen Interface** function; its inputs, outputs, business controls and
+sub-operations are placed in the HTML with `data-flx-*` attributes.
+
+### 2.1 Control tags – placing Screen Interface items in HTML
+
+| Item on the Screen Interface | HTML in the HTML tab | What appears at runtime |
+|---|---|---|
+| **Input** (`InputToOutput1.Input1`) | `<div data-flx-input="InputToOutput1.Input1"/>` | Labelled input box "Input1" |
+| **Output** (`InputToOutput1.Output1`) | `<div data-flx-output="InputToOutput1.Output1"/>` | Labelled display of the output value |
+| **Business Control** (e.g. Grid) | `<div data-flx-bc="Grid"/>` | The full grid control (filters, rows, paging) |
+| **Sub-Operation** | `<div data-flx-subop="Call_Help_SubOperation01"/>` | The sub-operation's own UI rendered inline |
+
+Example from the screenshot – a grid plus its toolbar sub-operation:
+```html
+<div data-flx-bc="Grid"/>
+<div data-flx-subop="Call_PortalGenerateGridButtonList"/>
 ```
-Process  ──►  Operation(s)  ──►  Step(s)  ──►  Function(s)
-                   │
-                   └─► Screen(s)  (UI: views, controls, actions)
+
+### 2.2 Reading inputs, writing outputs, literals, conditionals
+
+| Feature | HTML syntax | JavaScript | Snippet | Typical use |
+|---|---|---|---|---|
+| **Screen input** | `{InputName}` (single value) / `{InputName[i]}` (list item) | `$Context.inputs.InputName` | `in`+Tab | Show input values in the markup |
+| **Screen output** | Only via `data-flx-bind`: `data-flx-bind="{ScreenInterfaceOutput}"` (single) / `data-flx-bind="{ScreenInterfaceOutput[i]}"` (list) | `$Context.outputs.OutputName` | `bind`+Tab | Send user-entered values back. **Several tags may bind to the same output.** |
+| **Literal (translation)** | `{@LiteralName}` (wrapped in a `<span>`) / `{@LiteralName:text}` (plain text, for attributes) | `$Context.literals.LiteralName` | `lit`+Tab | Translated labels, e.g. `<input type="text" placeholder="{@InputSerial:text}"/>` |
+| **Conditional** | `{?[condition]?[content if true]:[content if false]?}` | – | `if`+Tab | Conditional markup / styles |
+
+Conditional examples [P3]:
+```html
+<div>{?Input1=='Online'?<b>online</b>:<b>offline</b>?}</div>
+
+<p style="background-color:{?Status=='online'?green:red?}">
+  <b>{?Status=='online'?online:offline?}</b></p>
+
+{?Status=='online'?<div><img src="Resources/Images/Images/Status.Normal.png"></div>:<div><img src="Images/Status.Error.png"></div>?}
+
+<div class="{?Input1==='AAA'?red:green?}"></div>
 ```
 
-- **Business Components**: Processes, Operations, Screens, Functions, Business Controls,
-  Screen Flows. [S2 lists Business Controls, Processes, Operations, Screen Flows]
-- **Operation** – the unit of business logic; made of Steps executed in sequence/branches.
-- **Step** – container of one or more Functions plus routing (next step, error step).
-- **Function types** – Standard (built-in library), **C#** (custom code), **SQL** (query/DML),
-  Composite, and calls to other Operations.
-- **Inputs / Outputs** – each Function, Step, Operation and Screen declares typed inputs and
-  outputs. Outputs can be **single values or lists** (lists feed grids / dropdowns).
-- **Entity Explorer** – tree of all available data (inputs, outputs, session variables,
-  constants). **Dragging a function output from one step onto a function in another step
-  automatically creates a session variable** to carry the value. [S5]
+### 2.3 Custom attributes (full table from the article) [P3]
 
-### 2.1 Data binding – how data flows in a screen [GK + S5]
+| Attribute | Syntax | Snippet | What it does | Typical use | Where allowed |
+|---|---|---|---|---|---|
+| **Iterate** | `<tag data-flx-iterate="i,ListA,ListB">…</tag>` | `itr`+Tab | Repeats the HTML block **including** the tag | Radio buttons, repeated elements | Only inside tags (must be a tag attribute) |
+| **Iterate children** | `<tag data-flx-iterate-children="i,ListA,ListB">…</tag>` | `itrc`+Tab | Repeats only the **child nodes** | Combo-box options, siblings under one parent | Only inside tags |
+| **Filter** | `<tag data-flx-filter="[condition]">…</tag>` | `fil`+Tab | Removes tags that don't meet the condition | Cut part of the HTML; with Iterate, keep only matching list items | Only inside tags; **not** inside user input/output, business-control or sub-operation containers |
+| **Attribute** | `<tag data-flx-attr="[attribute]"></tag>` | `attr`+Tab | At runtime the whole expression is replaced by the attribute value | Boolean attributes (`checked`, `selected`…) | Tags supporting boolean attributes |
+| **Bind** | `<tag data-flx-bind="[OutputName]"></tag>` | `bind`+Tab | Binds an HTML input value to a **Screen Interface output** | Replace standard user inputs; simpler routing (one output bound to several inputs) | `input`, `button`, `textarea`, `select` |
+| **Dynamic bind** | `<tag data-flx-dynamic-bind="[OutputName]"></tag>` | – | Like Bind, but the output name can be assigned **dynamically** | Same as Bind + dynamic output names | `input`, `button`, `textarea`, `select` |
+| **Key** | `data-flx-key="[key_number]"` / `"[key_enumerable]"` / `"#[key_code]"` | `key`+Tab | Fires the element's click when the key is pressed. Keys come from the **KeyboardMapping** section of the central configuration file (F2–F10 configured by default) | Submit / click buttons by keyboard | `input`, `button`, `textarea`, `select` |
+| **Autoadvance** | `data-flx-autoadvance="true/false"` | `adv`+Tab | Moves focus to the next input when: (1) Enter is pressed (textarea: Shift+Enter; Screen Flows client mode: Ctrl+Enter), or (2) typed length reaches `maxlength` (not for textarea) | Fast form entry; auto-move after a barcode scan | `input`, `button`, `textarea`, `select` (browser differences) |
+| **Autofocus** | `data-flx-autofocus="true/false"` | `foc`+Tab | Focuses the control when the page loads | Start-of-screen focus | `input`, `button`, `textarea`, `select` |
+| **Scan** | `data-scan-mode`, `data-scan-type`, `data-scan-length`, `data-scan-format`, `data-scan-sign-substitution`, `data-scan-postfix`, `data-scan-area-size` (all `="[text]"`) | – | Configures a text input to receive data from a device scanner | Mobile camera scanning | `input` |
 
-1. Screen **inputs** are filled from the calling context (previous screen / operation / URL).
-2. Controls (textbox, dropdown, grid…) are **bound** to screen inputs/outputs or session
-   variables.
-3. When the user submits, an **Action** runs an Operation; control values are mapped to the
-   Operation **inputs**.
-4. Operation **outputs** are mapped back to screen variables → controls refresh.
-5. Values that must survive across steps/screens go through **session variables**
-   (auto-created by the Entity Explorer drag-and-drop, see above). [S5]
-6. **Formulas / user formulas** can be used to compute a bound value instead of a direct
-   mapping. [S1 mentions "User formula" settings in the debugger]
+### 2.4 Worked example – list output bound to a select [GK, built from P3 syntax]
 
-> [TODO] Confirm in your 2022 help what your team calls "data-flex binding" – it may be the
-> standard control ↔ variable binding above, or a project-specific convention.
+```html
+<!-- Options generated from two list inputs; the selected value goes to output SelectedOrder -->
+<select data-flx-bind="{SelectedOrder}" data-flx-iterate-children="i,OrderNoList,OrderDescList">
+  <option value="{OrderNoList[i]}">{OrderNoList[i]} - {OrderDescList[i]}</option>
+</select>
 
----
+<label>{@Quantity}
+  <input type="text" data-flx-bind="{Qty}" data-flx-autoadvance="true" data-flx-autofocus="true"/>
+</label>
 
-## 3. Screens & Actions
-
-### 3.1 Action priority (what runs when a screen is submitted) [S1]
-
-Process Builder has several sources of actions and evaluates them **in a fixed order**.
-After a screen is submitted it checks, in sequence:
-
-1. Navigation path
-2. Actions of the screen views (including pop-up views)
-3. *Go To Screen* external outputs
-4. Header view actions
-5. Header search-box event
-6. The screen's **default Action**
-7. If none of the above apply → the screen is simply **refreshed**.
-
-> Practical consequence: if "my button does nothing" or the "wrong" logic fires, check
-> whether a higher-priority action source is intercepting the submit.
-
-### 3.2 Action chains – *Next Action* [S1]
-
-- Split multi-step back-end validation/processing into **small, standard, reusable
-  operations**.
-- Chain them with **Next Action** to control execution order and timing.
-- Benefit: each small operation can be reused across screens.
+<button type="button" data-flx-key="F2">{@Confirm:text}</button>
+```
+> The exact list-iteration semantics (`i,ListA,ListB`) should be checked against the
+> `Custom_Attribute_Overview` help page on your server.
 
 ---
 
-## 4. HTML layout & JavaScript in screens
+## 3. Screen Interface function [P3]
 
-### 4.1 Where code lives
-- Asynchronous/interactive behaviour is built with the **HTML Layout Editor**. [S2-zh: BorgWarner article]
-- JavaScript is written in the editor's **JavaScript panel**. [same]
-- **Controls are accessed by CSS class, not by ID** (IDs are generated by the framework). [same]
-- Apriso provides **special custom attributes** usable in the HTML Layout Editor and the
-  HTML tab of the HTML editor (full list in Process Builder Help). [S3]
+- **Cannot be created manually** – it appears automatically when you use the HTML Layout Editor.
+- Cannot be iterated or copied on its own (copy the whole **step** instead).
+- **Only one Screen Interface function per step.**
+- Cannot contain inputs/outputs of **user** type.
+- Cannot be deleted directly – switch back to the Layout Editor (HTML Layout Editor right-click menu).
+- Control tags are of four kinds: **input**, **output**, **business control**, **sub-operation**.
 
-### 4.2 Client-side objects mentioned in the series [S3]
+---
 
-| Object / property | Purpose |
+## 4. JavaScript API in the HTML Layout Editor [P3]
+
+`$Context` is a special variable available **only in HTML inside Process Builder** (Screen
+Interface function).
+
+| Member | Description |
 |---|---|
-| `$Context` | Client-side access to the screen context (data of the current screen). |
-| AJAX calls | Call back-end operations asynchronously from JS. |
-| `$View.isUnloading` | True while the view is being unloaded – check it to **stop AJAX callbacks** from running on a dead view. |
-| `View.hasChanges` | Indicates unsaved changes – use it to **warn the user before losing data**. |
-| `[Apriso]` placeholder | Points to the WebSite\Portal folder – reference your own JS/CSS files with it. |
+| `$Context.inputs` | Screen inputs |
+| `$Context.outputs` | Screen outputs |
+| `$Context.literals` | Literals (translations) |
+| `$Context.view` | The current View (same as the `$View` object) |
+| `$View.node : HTMLElement` | The view's root HTML element |
+| `$View.onLoaded(func)` | Callback after the view is loaded and added to the DOM (client mode: `onViewLoaded`; server mode: "DOM content ready") |
+| `$View.onUnloading(func)` | Callback before the view is removed (client mode: `onViewsUnloading`; server mode: before the screen is submitted) |
+| `$View.isUnloading : boolean` | True while the view is unloading – use it to **stop AJAX callbacks** |
+| `View.hasChanges = true` | Tells the screen-flow manager that the user entered data, so the user is warned before losing it (e.g. set from an input's `onchange`) |
+| `$Context.submit()` | Submits the view. In **client mode** updates External Outputs; in **server mode** refreshes the screen |
+| `$Context.callOperation()` | Calls an Operation **asynchronously** (AJAX) |
 
-Example pattern (illustrative, [GK] – adapt names to your help file):
+> The article's `hasChanges` code sample is cut off in the source; the idea is
+> `<input type="text" onchange="…set View.hasChanges = true…">`. [P3]
 
+### 4.1 Placeholders (CSS / JavaScript / HTML tabs) [P3]
+
+| Placeholder | Maps to (2023 install; 2022 analogous) |
+|---|---|
+| `[Apriso]` | `<drive>\Program Files\Dassault Systemes\DELMIA Apriso 2023\WebSite\Portal` |
+| `[AprisoStyles]` | `…\WebSite\Portal\Styles\Default` |
+| `[AprisoScripts]` | `…\WebSite\Portal\Scripts` |
+
+### 4.2 AJAX calls – step by step [P3]
+
+1. Create a new **step**.
+2. Select the step → Properties → **Advanced** tab → **Invoke Operations/AJAX** → `+` → link the
+   Operation to call (project and revision can be specified).
+3. **Drag the AJAX Operation into the HTML Layout Editor (HTML tab).** Process Builder adds a button
+   and generates complete JavaScript, which you can adapt.
+4. Handle the outputs: pass `successCallback` / `errorCallback` functions, or implement them directly.
+
+Generated code (verbatim from the article/screenshot):
 ```javascript
-// Guard AJAX callbacks against an unloading view
-function onDataLoaded(result) {
-  if ($View.isUnloading) { return; }   // view is closing – ignore late response
-  // ... update controls (select them by class, not id)
-  $(".myGridContainer").show();
+function call_AJAX_Operation_1_0(context, Input1, successCallback,errorCallback){
+    var inputs = {};
+    inputs.Input1 = Input1;
+    context.callOperation('AJAX Operation','1.0', inputs,
+        function(outputs){
+            //Operation outputs: Output1
+            if (typeof successCallback == "function")
+                successCallback(outputs);
+            else {
+                var message = 'Result:';
+                for(var name in outputs)
+                    message = message + '\r\n  ' + name + ': ' + outputs[name];
+                alert(message);
+            }
+        },
+        function(message) {
+            if (typeof errorCallback == "function")
+                errorCallback(outputs);
+            else
+                alert(message);
+        });
 }
 ```
+> ⚠️ [GK] In the generated error branch `errorCallback(outputs)` passes `outputs`, which is not
+> defined in that scope – pass `message` instead when you adapt it.
 
-### 4.3 Using third-party JS libraries (e.g. AG Grid) [GK]
-- Copy the library into a custom folder under WebSite\Portal and reference it through the
-  `[Apriso]` placeholder (keep it out of standard folders – upgrades overwrite them).
-- Put a container element with a **class** in the HTML layout, load the script from the
-  JavaScript panel, then build the grid from list outputs bound to the screen.
-- See the `AprisoAgGrid` helper drafted earlier in this project.
+async/await version:
+```javascript
+async function call_AJAXOperation(context, input1){
+    var inputs = {};
+    inputs.input1 = input1;
+    try {
+        var result = await context.callOperation('AJAXOperation', 'REV.001.000', inputs);
+        var message = 'Result:';
+        for(var name in result) {
+            message = message + '\r\n ' + name + ': ' + result[name];
+        }
+        alert(message);
+    } catch (ex) {
+        console.log(ex);
+    }
+}
+```
+When the response message comes from a literal, its ID is in `message.literalId` (errorCallback)
+or `ex.literalId` (catch).
 
 ---
 
-## 5. Debugging Process Builder [S1]
+## 5. Screen execution flow & actions [P2]
 
-Topics covered by *Part 2 – Debugging*:
+### 5.1 Page processing flow (from the article's diagram)
 
-| Topic | What to know |
+```
+Start → Request Screen → First time? ─yes→ Call On Initialize ─┐
+                                   └─no──────────────────────────┴→ Call On Load
+→ Push Screen + data to stack → Display ──(Submit)──→ Merge View Outputs → Find Action
+→ On Action set? ─yes→ Call On Action → Action changed? ─yes→ (back to On Action set?)
+                 │                                     └─no─→ Action chaining completed?
+                 └─no──────────────────────────────────────→ Action chaining completed?
+Action chaining completed? ─no (next Action)→ back to "On Action set?"
+                           ─yes (next Screen)→ Request Screen
+```
+
+### 5.2 Action chain (Next Action)
+For multi-step back-end validation/processing, split the work into dedicated, fine-grained
+**standard operations** and chain them with **Next Action**. This makes the operations reusable.
+
+### 5.3 Action priority – what runs after a submit (in order)
+1. Navigation path in the Header
+2. Actions from screen views (including pop-up views)
+3. *Go To Screen* external outputs
+4. Header view actions
+5. Header view search-box event
+6. The screen's default Action
+7. None of the above → the screen is refreshed
+
+---
+
+## 6. Process Builder productivity tips [P1]
+
+### 6.1 Keyboard shortcuts
+| Shortcut | Action |
 |---|---|
-| Server mode vs client mode | Pages render differently in each mode, so the **debug view and debug tree differ**. Know which mode your screen runs in. |
-| Debug tree | Shows the executed actions/operations/steps. |
-| Session variables tab | Inspect current session variable values while debugging. |
-| Search box | Find items inside the debug tree. |
-| User formula | Settings for evaluating formulas in the debugger. |
-| AJAX debugging | Debug asynchronous calls made from screens. |
-| Getting the SQL | Retrieve the actual SQL statement executed by a SQL function. |
-| Developer Tools view | Browser dev-tools integration. |
-| JavaScript debugging | Debug the screen's JS (browser debugger). |
+| `Ctrl+E` | Open Entity Manager (if open: clear folder and filters) |
+| `Ctrl+P` | Open Project Manager |
+| `Ctrl+F` / `F3` | Find entities (advanced options: search inside a project) |
+| `Ctrl+Shift+B` | **Compile** entity – compile only and check the result in the browser when no debugging is needed |
+| `Ctrl+T` | Test run |
+| `Ctrl+G` / `Ctrl+U` | Group / ungroup steps |
+| `Ctrl+Shift+↑/↓`, `Ctrl+Shift+Left-click` | Select the current HTML tag |
+| `Ctrl+Shift+Space`, or `in`, `lit`, `bind`, `itr`, `itrc`, `fil`, `attr`, `key`, `adv`, `foc` + `Tab` | Insert code snippet (also via right-click menu) |
+| `Ctrl+Space` | In the HTML tab `class` attribute: CSS class suggestions; in the JavaScript tab: IntelliSense (may require English input mode) |
+| `F1` | Context help |
+| `F11` | Toggle full screen |
 
-Extra recommendation: in asynchronous scenarios, **add logging at key back-end points**
-so problems can be traced afterwards. [S2-zh: BorgWarner article]
+### 6.2 Dictionary items (literals) and dev environment
+- Develop in a **Chinese (or your target-language) environment** so you can type descriptions and
+  pick dictionary items directly.
+- Do **not** reuse native/standard dictionary items – define a **naming convention** and create
+  all dictionary items your project needs.
+- Quick add: type the code (Title or Grid Column Caption) and the Translation, then click **"+"**:
+  - translation text doesn't exist → a new dictionary entry is created and bound automatically;
+  - text already exists → a dialog asks whether to link to the existing entry.
 
----
+### 6.3 Editing tricks
+- **Block (column) selection** in SQL Editor and HTML Layout Editor: hold **Alt** + drag with the
+  left mouse button (like Notepad++ / VS Code).
+- **Copy function inputs/outputs** between two functions with `Ctrl+C`/`Ctrl+V` or drag-and-drop –
+  the links are created automatically. Drag to reorder parameters; cut/paste to move them to the next step.
+- **Step numbers**: drag steps in the Entity Explorer to renumber them for readability
+  (this does **not** change the real execution order).
 
-## 6. Functions – coding notes [GK]
+### 6.4 Function dependencies (execution order inside a step)
+Process Builder determines the order of functions in a step from their **dependencies**:
+1. Select the step.
+2. Properties pane → **General** tab.
+3. For each function, define which other functions must execute first.
+4. Click **"Show Execution Order"** to see the predicted order.
 
-### 6.1 SQL functions
-- Write a parameterised query; parameters map to function inputs, result columns map to
-  outputs (single row → single values, multiple rows → **list outputs**).
-- Use the debugger's "get SQL" feature (section 5) to see the final statement.
-
-### 6.2 C# functions
-- Inputs/outputs are declared on the function and accessed in code; keep logic small and
-  reusable (same philosophy as Next Action chains).
-- Raise business errors through the framework so the Operation's error routing applies,
-  rather than letting raw exceptions escape.
-
-> [TODO] Copy the exact C# function template/signature from your 2022 installation here.
-
----
-
-## 7. Best-practice checklist
-
-- [ ] Small, reusable operations chained with **Next Action**. [S1]
-- [ ] Understand **action priority** before adding buttons/default actions. [S1]
-- [ ] Select controls by **class**, not id, in JS. [S2-zh]
-- [ ] Guard async callbacks with **`$View.isUnloading`**. [S3]
-- [ ] Use **`View.hasChanges`** to protect unsaved data. [S3]
-- [ ] Use the **Entity Explorer** drag-and-drop to create session variables. [S5]
-- [ ] Add **logging** at key back-end points for async flows. [S2-zh]
-- [ ] Custom files under a **custom folder** in WebSite\Portal, referenced via `[Apriso]`. [S3][GK]
-- [ ] Package changes with GPM; never hand-edit production. [GK]
+### 6.5 Finding session variables
+Main menu **View → Session Variables**. Double-click a variable: its usage nodes are highlighted in
+the **Entity Explorer** tree – a quick way to trace where a session variable is used.
 
 ---
 
-## 8. Open items / to verify
+## 7. Debugging [P2]
 
-1. Content of Part 1 (article 2322002) – not retrievable; network access to
-   `cloud.tencent.com` was not granted.
-2. Exact meaning of "data-flex binding" in your team's vocabulary.
-3. Exact names/signatures of `$Context`, AJAX helper and custom HTML attributes in **2022**.
-4. C# / SQL function templates for 2022.
+### 7.1 Run modes
+Process Builder runs pages in **server mode** or **client mode**; rendering differs, so the debug
+view and debug tree differ too.
+- **Step** – only when running a Process/Operation; lists all steps; you can pick a step as start point.
+- **Style context** – preview how the entity renders in an available context.
+- **Enable Remote Debugging** – client mode only.
+
+### 7.2 Session Variables tab
+Grid of all session variables used by the running step/screen (Name, Value). Colours:
+- **Blue** – system variable · **Black** – session variable · **Grey** – read-only ·
+  **Pink** – modified value (until you click *Update Session Variables*).
+- Editable values can be changed while executing a step; invalid values raise an error on update.
+- Updated values are saved as **user personalisation** (per user, operation and step).
+- Client mode also allows import/export, add and delete of variables.
+
+### 7.3 Search box
+Search tree nodes by name and/or value; matches are highlighted and parents expanded;
+←/→ buttons jump between matches – useful to trace a variable's inputs/outputs and value changes.
+
+### 7.4 Debug tree
+- Green node = executed OK, **red = error**.
+- Double-click a node → jump to the entity.
+- Execution **time** shown next to each entity; **revision numbers** next to operations/sub-operations.
+- Selecting an input/output shows its value in the Properties window.
+- Client-mode entries: **Initialize**, **Load**, **Display**, **Call** (AJAX), **Calculate**
+  (on view submit), **Action**. Time info: *client time* (full display time) and *server time*
+  (sum of operation executions).
+
+### 7.5 Reproduce a function call with real inputs ("User formula")
+1. In the debug tree right-click the function node → **Copy Input values**.
+2. Open the function editor → **Paste from clipboard** – inputs are filled.
+
+### 7.6 Debugging an AJAX call
+1. Browser dev tools → find the AJAX request.
+2. Right-click the `inputs` parameter → **Copy object**.
+3. In Process Builder open the Operation → **Advanced Test Run** → **Paste test values from
+   clipboard** → run.
+
+### 7.7 Get the SQL of a Grid / SQL Query function
+Right-click the Grid or SQL Query node in the debug tree → **Copy SQL**, then paste it into your
+SQL tool.
+
+### 7.8 Developer Tools & JavaScript
+- Built-in **Developer Tools** view in test-run mode: menu **View → HTML Source** (same as Chrome dev tools).
+- Browser console (`F12`): `console.log/info/warn/error`, `console.dir` (object details),
+  `console.assert`, `console.time`/`timeEnd`; Chrome console helpers `$()`/`$$()`, `copy`,
+  `keys`/`values`, `monitor`/`unmonitor`, `debug`/`undebug`.
+- Breakpoints in dev tools, or the `debugger;` keyword (only active when dev tools are open).
+
+### 7.9 Remote debugging (client mode only)
+Debug a screen running **outside** Process Builder – in the browser (FlexPart launched in the
+DELMIA Apriso **Portal**) or on mobile (FlexPart in the Apriso mobile app):
+1. Start a test run of the screen.
+2. Log in to Portal / mobile and run the same screen.
+3. Tick **Enable Remote Debugging**.
+4. Pick the remote session from the drop-down (employee name (time), host name, platform, browser,
+   e.g. `System Administrator(10:57:42), hostname.com, Windows 10, Chrome 76.0`).
+The debug tree shows the remote session live; messages/errors appear in **Debug Results → Properties**.
 
 ---
+
+## 8. HTML best practices for the Layout Editor [P3]
+
+1. Keep indentation. 2. Lower-case tag and attribute names. 3. No extra spaces in names/attributes.
+4. One space between attributes. 5. Always close tags. 6. Use double quotes, don't mix with single.
+7. Boolean attributes without a value. 8. Escape `& < > " '` (e.g. `&quot;&amp;&quot;`).
+9. Spaces inside comments `<!-- like this -->`. 10. One list item per line. 11. Use `<br>` for line
+breaks. 12. Always set `alt` on images. 13. Give submit inputs a `value`. 14. Use `<label>` (not only
+`placeholder`) – `<label>Email: <input name="email" placeholder="john.doe@example.com" type="text"></label>`.
+15. One table cell per line. 16. One `<option>` per line. 17. `<progress max="100" value="50">50%</progress>`.
+18. `<meter min="0" max="1024" value="10">10/1024GB used</meter>`.
+
+---
+
+## 9. Applying this: AG Grid in an HTML-Layout screen [GK, built on P3 APIs]
+
+```javascript
+// JavaScript tab – library copied to a custom folder under WebSite\Portal\Scripts
+$View.onLoaded(function () {
+  var s = document.createElement("script");
+  s.src = "[AprisoScripts]/Custom/aggrid/ag-grid-community.min.js";   // placeholder resolved by Apriso
+  s.onload = function () {
+    var el = $View.node.querySelector(".order-grid");
+    var nos = $Context.inputs.OrderNoList, sts = $Context.inputs.StatusList;
+    var rows = nos.map(function (n, i) { return { OrderNo: n, Status: sts[i] }; });
+    agGrid.createGrid(el, {
+      theme: agGrid.themeQuartz,
+      columnDefs: [{ field: "OrderNo" }, { field: "Status" }],
+      rowData: rows,
+      rowSelection: { mode: "singleRow" },
+      onRowSelected: function (e) {
+        if ($View.isUnloading || !e.node.isSelected()) return;
+        // write the selection into an input bound with data-flx-bind="{SelectedOrder}"
+        var hidden = $View.node.querySelector(".selected-order");
+        hidden.value = e.data.OrderNo;
+      }
+    });
+  };
+  document.head.appendChild(s);
+});
+```
+```html
+<!-- HTML tab -->
+<div class="order-grid" style="height:400px"></div>
+<input type="hidden" class="selected-order" data-flx-bind="{SelectedOrder}"/>
+```
+> To verify: whether `[AprisoScripts]` is resolved inside JS string literals, whether
+> `$Context.inputs.X` returns a JS array for list inputs, and whether a programmatic value on a
+> bound hidden input is picked up on submit (else use `$Context.submit()` / `callOperation`).
+
+---
+
+## 10. Open points to verify on your 2022 server
+
+1. Full list of custom attributes: `http://[ServerName]/Apriso/Help/en-us/ProcessBuilder/index.htm#Custom_Attribute_Overview.htm`
+2. Keyboard shortcuts page: `…/index.htm#UIKeyboardShortcuts1.htm`
+3. Exact install path in placeholders (2022 vs 2023 folder name).
+4. The truncated `View.hasChanges` example.
 
 ## Sources
-
-- [S1] Apriso开发葵花宝典之二 Process Builder调试篇 (Part 2 – Debugging) – https://cloud.tencent.com/developer/article/2322003
-- [S2] DELMIA Apriso 2023 End-user Documentation (3DS) – https://www.3ds.com/support/documentation/resource-library/single/delmia-apriso-2023-end-user-documentation/
-- [S2-zh] 「智」造未来｜DELMIA Apriso Process Builder在博格华纳项目中的应用 – https://www.zaoche168.com/detail/_01-ABC00000000000337124.shtml
-- [S3] Apriso 开发葵花宝典之三 Process builder HTML 篇 (Part 3 – HTML) – https://cloud.tencent.com/developer/article/2322004
-- [S4] Apriso FlexNet平台介绍 – https://zhuanlan.zhihu.com/p/37945592 / https://cloud.tencent.com/developer/news/240140
-- [S5] Increase control with DELMIA Apriso Process Builder (Andea) – https://www.andea.com/resources/blog/process-builder-in-delmia-apriso-how-its-key-features-increase-your-control-of-manufacturing-processes-at-decreased-cost/
-- [S6] DELMIA Apriso product page – https://www.3ds.com/products/delmia/apriso
-- Requested but not retrieved: https://cloud.tencent.com/developer/article/2322002 (likely Part 1 of the series)
+- [P1] Apriso 开发技巧葵花宝典(1) – https://cloud.tencent.com/developer/article/2322002
+- [P2] Apriso开发葵花宝典之二 Process Builder调试篇 – https://cloud.tencent.com/developer/article/2322003
+- [P3] Apriso 开发葵花宝典之三 Process builder HTML 篇 – https://cloud.tencent.com/developer/article/2322004
+- Cited by the articles (internal, not reachable): `http://[ServerName]/Apriso/Help/en-us/ProcessBuilder/index.htm`
