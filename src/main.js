@@ -5,6 +5,7 @@ import GUI from 'three/addons/libs/lil-gui.module.min.js';
 import { createEngine } from './engine.js';
 import { createAirflow } from './flow.js';
 import { createMannequin } from './mannequin.js';
+import { createBuilding } from './building.js';
 import { createInspector } from './inspector.js';
 import componentData from './data/components.json';
 import stationData from './data/stations.json';
@@ -37,18 +38,15 @@ sun.shadow.mapSize.set(2048, 2048);
 Object.assign(sun.shadow.camera, { left: -4, right: 4, top: 4, bottom: -4 });
 scene.add(sun, new THREE.HemisphereLight(0xbfd4ff, 0x30281f, 0.6));
 
-// Factory floor: the showcase engine at the front, the assembly line behind it.
+// Ground outside the factory building (the building brings its own concrete floor).
 const floor = new THREE.Mesh(
-  new THREE.PlaneGeometry(76, 54),
-  new THREE.MeshStandardMaterial({ color: 0x2a2f37, roughness: 0.9 }),
+  new THREE.PlaneGeometry(120, 100),
+  new THREE.MeshStandardMaterial({ color: 0x2a2f37, roughness: 0.95 }),
 );
 floor.rotation.x = -Math.PI / 2;
-floor.position.set(0, -1.3, -10);
+floor.position.set(0, -1.33, -10);
 floor.receiveShadow = true;
 scene.add(floor);
-const grid = new THREE.GridHelper(76, 76, 0x3b424d, 0x323842);
-grid.position.set(0, -1.299, -10);
-scene.add(grid);
 
 // Engine axis along world X: intake faces -X, exhaust +X.
 const engine = createEngine();
@@ -58,6 +56,19 @@ scene.add(engine.group);
 
 // Scale reference: the fan is ~1.98 m across on a LEAP-1A and 1.8 units here.
 const UNITS_PER_METER = 1.8 / 1.98;
+
+// Factory building from the Open Industry Project's modules: 7 × 5 sections of 10 m (70 m × 50 m), around the
+// showcase engine at the front and both assembly lines behind it, with loading docks where the lines meet the
+// side walls.
+const building = createBuilding({
+  lengthSections: 7,
+  widthSections: 5,
+  center: new THREE.Vector3(0, -1.3, -8.27),
+  unitsPerMeter: UNITS_PER_METER,
+  docksAtZ: [-11, -23],
+  doorsAt: [1, 5],
+});
+scene.add(building.group);
 const mannequin = createMannequin();
 mannequin.group.scale.setScalar(UNITS_PER_METER);
 // Stands off to the side of the intake, facing the default camera.
@@ -85,6 +96,8 @@ const params = {
   cutaway: true,
   airflow: true,
   mannequin: true,
+  walls: true,
+  roof: true,
   orbit: false,
   view: 'engine',
   lineRunning: true,
@@ -112,6 +125,8 @@ gui.add(params, 'n1').name('N1 (fan)').listen().disable();
 gui.add(params, 'n2').name('N2 (core)').listen().disable();
 gui.add(params, 'cutaway').name('Cutaway').onChange(applyCutaway);
 gui.add(params, 'airflow').name('Airflow').onChange((v) => { airflow.points.visible = v; });
+gui.add(params, 'walls').name('Building walls').onChange((v) => { building.options.walls = v; });
+gui.add(params, 'roof').name('Building roof').onChange((v) => { building.options.roof = v; });
 gui.add(params, 'mannequin').name('Mannequin (1.75 m)').onChange((v) => { mannequin.group.visible = v; });
 gui.add(params, 'orbit').name('Orbit camera').onChange((v) => { controls.autoRotate = v; });
 
@@ -223,5 +238,6 @@ renderer.setAnimationLoop(() => {
   if (params.airflow) airflow.update(dt, sim.n1, sim.n2, sim.heat);
 
   controls.update();
+  building.update(camera);
   renderer.render(scene, camera);
 });

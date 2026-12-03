@@ -27,6 +27,17 @@ The nacelle is split into its main panels: inlet cowl, left- and right-hand fan 
 
 The data lives in [`src/data/components.json`](src/data/components.json), keyed by component id. Each entry can have `name`, `section`, `partNumber`, `serialNumber`, `status`, `lastInspection`, `nextInspectionDue`, `notes` and `inspectionBooklet` (a URL). **The current values are sample data** (marked `DEMO-`, and links pointing to `example.com`). Replace them with your real records and booklet URLs.
 
+## Factory building
+
+The scene stands in a 70 m × 50 m factory hall (7 × 5 sections of 10 m) built from the
+[Open Industry Project](https://github.com/Open-Industry-Project/open-industry-project)'s building modules:
+steel-framed walls with windows, a roof, gable bands, loading docks where the lines meet the side walls,
+personnel doors, and a concrete floor with saw-cut joints (`src/building.js`). The models and textures are in
+`public/models/building/` under their MIT license (see `NOTICE.md` there), rescaled to this scene's units.
+
+The wall nearest the camera and the roof hide themselves when the camera is outside or above the hall, so the
+inside always shows. **Building walls** and **Building roof** in the panel turn them off entirely.
+
 ## Assembly lines
 
 Behind the showcase engine are two lines (`src/assemblyLine.js`): a 7-station engine pulse line, and a 4-station nacelle line behind it that feeds engine station 6. Each bay has operators, a workbench, a tool cart, a station monitor and an overhead sign. An overhead crane runs along the engine line.
