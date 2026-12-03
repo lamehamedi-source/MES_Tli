@@ -26,12 +26,19 @@ const TEXTURE_SETS = {
 
 const MODULES = ['Wall_A', 'Wall_B', 'Wall_C', 'Wall_D', 'Roof_A', 'Roof_B', 'Dock_Wall_A', 'Personnel_Door'];
 
-const textureLoader = new THREE.TextureLoader();
+// Textures are read with fetch() and decoded with createImageBitmap, so loading needs nothing but plain requests
+// for the page's own files (no <img> loads, no data: or blob: URLs), which every host that serves the page allows.
 const textures = new Map();
+const failures = [];
 function texture(name, { color = true } = {}) {
   if (!textures.has(name)) {
-    const tex = textureLoader.load(`${BASE}textures/BuildingPart_${name}.webp`);
-    tex.flipY = false; // glTF UV convention
+    const tex = new THREE.Texture();
+    fetch(`${BASE}textures/BuildingPart_${name}.webp`)
+      .then((r) => { if (!r.ok) throw new Error(`HTTP ${r.status}`); return r.blob(); })
+      .then((blob) => createImageBitmap(blob))
+      .then((bitmap) => { tex.image = bitmap; tex.needsUpdate = true; })
+      .catch((err) => failures.push(`texture ${name}: ${err.message}`));
+    tex.flipY = false; // glTF UV convention (and ImageBitmaps are never flipped)
     tex.wrapS = tex.wrapT = THREE.RepeatWrapping;
     if (color) tex.colorSpace = THREE.SRGBColorSpace;
     tex.anisotropy = 4;
@@ -121,21 +128,41 @@ function floorMaterial() {
 // a blob: URL instead.
 async function loadModel(loader, name) {
   const url = `${BASE}${name}${MODEL_EXT}`;
-  if (MODEL_EXT !== '.json') return loader.loadAsync(url);
-  const json = await (await fetch(url)).json();
-  const blobUrls = [];
-  for (const buffer of json.buffers ?? []) {
-    const m = /^data:[^,]*;base64,(.*)$/.exec(buffer.uri ?? '');
-    if (!m) continue;
-    const bytes = Uint8Array.from(atob(m[1]), (c) => c.charCodeAt(0));
-    buffer.uri = URL.createObjectURL(new Blob([bytes], { type: 'application/octet-stream' }));
-    blobUrls.push(buffer.uri);
-  }
-  try {
-    return await loader.parseAsync(JSON.stringify(json), BASE);
-  } finally {
-    blobUrls.forEach((u) => URL.revokeObjectURL(u));
-  }
+  const res = await fetch(url);
+  if (!res.ok) throw new Error(`${name}${MODEL_EXT}: HTTP ${res.status}`);
+  if (MODEL_EXT !== '.json') return loader.parseAsync(await res.arrayBuffer(), BASE);
+  // glTF JSON with its geometry as a base64 data: URI: rebuild the binary GLB in memory and parse that,
+  // so no further request is made
+  const json = await res.json();
+  const buffer = json.buffers?.[0];
+  const m = /^data:[^,]*;base64,(.*)$/.exec(buffer?.uri ?? '');
+  if (!m) return loader.parseAsync(JSON.stringify(json), BASE);
+  delete buffer.uri;
+  const bin = Uint8Array.from(atob(m[1]), (c) => c.charCodeAt(0));
+  return loader.parseAsync(toGlb(json, bin), BASE);
+}
+
+// A binary glTF (GLB) from its JSON and its binary buffer: a 12-byte header, then a JSON chunk and a BIN chunk,
+// each padded to 4 bytes.
+function toGlb(json, bin) {
+  const text = new TextEncoder().encode(JSON.stringify(json));
+  const jsonLen = Math.ceil(text.length / 4) * 4;
+  const binLen = Math.ceil(bin.length / 4) * 4;
+  const out = new ArrayBuffer(12 + 8 + jsonLen + 8 + binLen);
+  const view = new DataView(out);
+  const bytes = new Uint8Array(out);
+  view.setUint32(0, 0x46546c67, true); // 'glTF'
+  view.setUint32(4, 2, true);
+  view.setUint32(8, out.byteLength, true);
+  view.setUint32(12, jsonLen, true);
+  view.setUint32(16, 0x4e4f534a, true); // 'JSON'
+  bytes.fill(0x20, 20, 20 + jsonLen);
+  bytes.set(text, 20);
+  const binAt = 20 + jsonLen;
+  view.setUint32(binAt, binLen, true);
+  view.setUint32(binAt + 4, 0x004e4942, true); // 'BIN'
+  bytes.set(bin, binAt + 8);
+  return out;
 }
 
 /**
@@ -198,7 +225,11 @@ export function createBuilding({ lengthSections = 7, widthSections = 5, center, 
         sides.right.add(place(m.Wall_C, x1, WALL_H, z0 + j * SECTION, -Math.PI / 2));
       }
     })
-    .catch((err) => console.warn('Building models could not be loaded:', err));
+    .then(() => ({ ok: true }))
+    .catch((err) => {
+      console.warn('Building models could not be loaded:', err);
+      return { ok: false, error: String(err?.message ?? err) };
+    });
 
   const local = new THREE.Vector3();
   const options = { walls: true, roof: true };
@@ -206,6 +237,8 @@ export function createBuilding({ lengthSections = 7, widthSections = 5, center, 
   return {
     group,
     ready,
+    /** Problems loading textures so far (models report through `ready`). */
+    textureFailures: failures,
     options,
     /** World-space footprint, for framing cameras and placing things inside. */
     bounds: {

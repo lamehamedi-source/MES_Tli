@@ -69,6 +69,27 @@ const building = createBuilding({
   doorsAt: [1, 5],
 });
 scene.add(building.group);
+
+// A small status line while the building loads, and its reason if it cannot load, so a problem on a
+// device shows on screen rather than only in the browser console.
+const buildingStatus = Object.assign(document.createElement('div'), { textContent: 'Building: loading…' });
+Object.assign(buildingStatus.style, {
+  position: 'fixed', left: '12px', bottom: '12px', zIndex: 5, padding: '4px 8px', borderRadius: '4px',
+  background: 'rgba(15,18,23,.85)', color: '#e8edf3', font: '12px/1.4 system-ui, sans-serif', pointerEvents: 'none',
+});
+document.body.appendChild(buildingStatus);
+building.ready.then(({ ok, error }) => {
+  setTimeout(() => {
+    const textureProblems = building.textureFailures;
+    if (ok && textureProblems.length === 0) {
+      buildingStatus.textContent = 'Building: loaded';
+      setTimeout(() => buildingStatus.remove(), 4000);
+    } else {
+      buildingStatus.style.background = 'rgba(120,20,20,.9)';
+      buildingStatus.textContent = `Building: ${ok ? 'loaded, but' : 'not loaded:'} ${[error, ...textureProblems].filter(Boolean).join('; ')}`;
+    }
+  }, 1500); // give the textures a moment to report
+});
 const mannequin = createMannequin();
 mannequin.group.scale.setScalar(UNITS_PER_METER);
 // Stands off to the side of the intake, facing the default camera.
