@@ -9,6 +9,8 @@ const SECTION = 10;   // m, one module
 const WALL_H = 12;    // m, a full-height wall; the roof sits on top of it
 const FLOOR_TINT = 0xe6e2db;
 const BASE = `${import.meta.env.BASE_URL}models/building/`;
+// The models ship as .glb; a build can point at .json copies (glTF JSON) for hosts that do not serve .glb.
+const MODEL_EXT = import.meta.env.VITE_MODEL_EXT || '.glb';
 
 // glTF material name -> texture set (BuildingPart_<set>_BaseColor.webp), as in the upstream renderer
 const TEXTURE_SETS = {
@@ -149,7 +151,7 @@ export function createBuilding({ lengthSections = 7, widthSections = 5, center, 
   group.add(sides.back, sides.front, sides.left, sides.right, roof);
 
   const loader = new GLTFLoader();
-  const ready = Promise.all(MODULES.map((name) => loader.loadAsync(`${BASE}${name}.glb`).then((g) => [name, template(g.scene)])))
+  const ready = Promise.all(MODULES.map((name) => loader.loadAsync(`${BASE}${name}${MODEL_EXT}`).then((g) => [name, template(g.scene)])))
     .then((entries) => {
       const m = Object.fromEntries(entries);
       const dockCells = new Set(docksAtZ.map((wz) => Math.floor(((wz - center.z) / unitsPerMeter - z0) / SECTION)));
