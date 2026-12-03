@@ -116,6 +116,28 @@ function floorMaterial() {
   return mat;
 }
 
+// Load one module. A .glb loads directly. A .json copy (glTF JSON) embeds its geometry as a base64 data: URI,
+// which some hosts' security policy will not let a page fetch, so it is decoded here and handed to the loader as
+// a blob: URL instead.
+async function loadModel(loader, name) {
+  const url = `${BASE}${name}${MODEL_EXT}`;
+  if (MODEL_EXT !== '.json') return loader.loadAsync(url);
+  const json = await (await fetch(url)).json();
+  const blobUrls = [];
+  for (const buffer of json.buffers ?? []) {
+    const m = /^data:[^,]*;base64,(.*)$/.exec(buffer.uri ?? '');
+    if (!m) continue;
+    const bytes = Uint8Array.from(atob(m[1]), (c) => c.charCodeAt(0));
+    buffer.uri = URL.createObjectURL(new Blob([bytes], { type: 'application/octet-stream' }));
+    blobUrls.push(buffer.uri);
+  }
+  try {
+    return await loader.parseAsync(JSON.stringify(json), BASE);
+  } finally {
+    blobUrls.forEach((u) => URL.revokeObjectURL(u));
+  }
+}
+
 /**
  * lengthSections × widthSections: the footprint in 10 m sections (X × Z).
  * center: world position of the footprint's centre on the floor. unitsPerMeter: this scene's scale.
@@ -151,7 +173,7 @@ export function createBuilding({ lengthSections = 7, widthSections = 5, center, 
   group.add(sides.back, sides.front, sides.left, sides.right, roof);
 
   const loader = new GLTFLoader();
-  const ready = Promise.all(MODULES.map((name) => loader.loadAsync(`${BASE}${name}${MODEL_EXT}`).then((g) => [name, template(g.scene)])))
+  const ready = Promise.all(MODULES.map((name) => loadModel(loader, name).then((g) => [name, template(g.scene)])))
     .then((entries) => {
       const m = Object.fromEntries(entries);
       const dockCells = new Set(docksAtZ.map((wz) => Math.floor(((wz - center.z) / unitsPerMeter - z0) / SECTION)));
