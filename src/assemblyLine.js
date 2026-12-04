@@ -6,6 +6,7 @@
 import * as THREE from 'three';
 import { createEngine, collectComponents, nacellePanelGeometry, NACELLE_PANEL_IDS } from './engine.js';
 import { createMannequin } from './mannequin.js';
+import { createAfpCell } from './afpCell.js';
 
 const FLOOR_Y = -1.3;
 const BAY_WIDTH = 6;     // along the line (world X)
@@ -40,10 +41,11 @@ export const STATIONS = [
 const NACELLE_INSTALL_STATION = 5; // index of station 6
 
 export const NACELLE_STATIONS = [
-  { id: 'nacelle-1', title: 'Inlet cowl assembly', label: 'N1' },
-  { id: 'nacelle-2', title: 'Fan cowl assembly', label: 'N2' },
-  { id: 'nacelle-3', title: 'Thrust reverser assembly', label: 'N3' },
-  { id: 'nacelle-4', title: 'Nacelle kit check & dispatch', label: 'N4' },
+  { id: 'nacelle-0', title: 'AFP layup · inlet panel', label: 'N0', kind: 'afp' },
+  { id: 'nacelle-1', title: 'Inlet cowl assembly', label: 'N1', kind: 'inlet' },
+  { id: 'nacelle-2', title: 'Fan cowl assembly', label: 'N2', kind: 'fanCowls' },
+  { id: 'nacelle-3', title: 'Thrust reverser assembly', label: 'N3', kind: 'reversers' },
+  { id: 'nacelle-4', title: 'Nacelle kit check & dispatch', label: 'N4', kind: 'kit' },
 ];
 
 const mat = {
@@ -365,16 +367,22 @@ export function createAssemblyLine({ data = {} } = {}) {
   const kitStationX = slotX(NACELLE_INSTALL_STATION);
   const nacelleX = (i) => kitStationX - (NACELLE_STATIONS.length - 1 - i) * BAY_WIDTH;
   let turntable = null;
+  let afp = null;
   NACELLE_STATIONS.forEach((st, i) => {
     const bay = new THREE.Group();
     bay.position.x = nacelleX(i);
     nacelleLine.add(bay);
     bay.add(bayFloor(st.label));
     furnishBay(bay, `NACELLE ${st.label}`, st.title);
-    addOperators(bay, [[-0.6, 1.9, Math.PI], [1.8, -1.6, 0.4]], operators);
+    // the AFP cell needs one operator, clear of the robot's reach; the other stations two
+    addOperators(bay, st.kind === 'afp' ? [[-2.4, 2.6, Math.PI * 0.8]] : [[-0.6, 1.9, Math.PI], [1.8, -1.6, 0.4]], operators);
     if (i < NACELLE_STATIONS.length - 1) bay.add(flowArrow(BAY_WIDTH / 2));
 
-    if (i === 0) {
+    if (st.kind === 'afp') {
+      // Robot AFP cell laying up the inlet fixed-structure panel on a curved tool.
+      afp = { cell: createAfpCell(FLOOR_Y), id: st.id, base: { ...data[st.id] } };
+      bay.add(afp.cell.group);
+    } else if (st.kind === 'inlet') {
       // Inlet cowl, lip down, on a slowly turning assembly table.
       turntable = new THREE.Group();
       turntable.add(new THREE.Mesh(new THREE.CylinderGeometry(1.25, 1.25, 0.35, 48), mat.steel));
@@ -383,10 +391,11 @@ export function createAssemblyLine({ data = {} } = {}) {
       inlet.position.y = FLOOR_Y + 0.36;
       turntable.add(inlet);
       bay.add(turntable);
-    } else if (i === 1 || i === 2) {
+    } else if (st.kind === 'fanCowls' || st.kind === 'reversers') {
       // Left and right halves on fixtures, spread apart for access.
-      const ids = i === 1 ? ['fan-cowl-lh', 'fan-cowl-rh'] : ['thrust-reverser-lh', 'thrust-reverser-rh'];
-      const x0 = i === 1 ? -1.0 : -2.06; // centre the panels in the bay
+      const fan = st.kind === 'fanCowls';
+      const ids = fan ? ['fan-cowl-lh', 'fan-cowl-rh'] : ['thrust-reverser-lh', 'thrust-reverser-rh'];
+      const x0 = fan ? -1.0 : -2.06; // centre the panels in the bay
       ids.forEach((pid, j) => {
         const z = j === 0 ? 0.8 : -0.8; // LH half is on +Z
         const { group: panels } = nacellePanels([pid]);
@@ -399,7 +408,7 @@ export function createAssemblyLine({ data = {} } = {}) {
         }
         bay.add(box(1.2, 0.06, 1.6, mat.steel, 0, FLOOR_Y + 0.03, z));
       });
-      if (i === 2) {
+      if (!fan) {
         // Thrust reverser actuators.
         for (const z of [-1.0, 1.0]) for (const y of [-0.5, 0, 0.5]) {
           const rod = new THREE.Mesh(new THREE.CylinderGeometry(0.03, 0.03, 0.9, 8), mat.steel);
@@ -459,6 +468,11 @@ export function createAssemblyLine({ data = {} } = {}) {
     changed.clear();
     operators.forEach((op, i) => op.update(t + i * 1.7));
     if (turntable) turntable.rotation.y = t * 0.15;
+    if (afp) {
+      afp.cell.update(t);
+      const { course, phase } = afp.cell.status;
+      setData(afp.id, { ...afp.base, buildStage: `Course ${course} of ${afp.cell.courses} · ${phase}` });
+    }
 
     const cycle = Math.floor(t / TAKT);
     const u = t - cycle * TAKT;

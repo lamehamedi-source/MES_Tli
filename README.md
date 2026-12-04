@@ -40,7 +40,7 @@ inside always shows. **Building walls** and **Building roof** in the panel turn 
 
 ## Assembly lines
 
-Behind the showcase engine are two lines (`src/assemblyLine.js`): a 7-station engine pulse line, and a 4-station nacelle line behind it that feeds engine station 6. Each bay has operators, a workbench, a tool cart, a station monitor and an overhead sign. An overhead crane runs along the engine line.
+Behind the showcase engine are two lines (`src/assemblyLine.js`): a 7-station engine pulse line, and a 5-station nacelle line behind it that feeds engine station 6. Each bay has operators, a workbench, a tool cart, a station monitor and an overhead sign. An overhead crane runs along the engine line.
 
 ### Engine line and AGVs
 
@@ -60,6 +60,7 @@ Each engine rides on its own AGV (automated guided vehicle). The line works in a
 
 | # | Station | Shows |
 |---|---------|-------|
+| N0 | AFP layup: inlet fixed-structure panel | Robot fibre placement cell (`src/afpCell.js`): a robot with an AFP head and tow creel on a linear rail lays the panel course by course on a curved tool, which a positioner turns; the station panel shows the live course |
 | N1 | Inlet cowl assembly | Inlet cowl, lip down, on a turning table |
 | N2 | Fan cowl assembly | Left- and right-hand fan cowl halves on fixtures |
 | N3 | Thrust reverser assembly | Reverser halves with actuators on fixtures |

@@ -166,7 +166,7 @@ controls.autoRotateSpeed = 0.8;
 const views = {
   engine: { pos: new THREE.Vector3(-5.2, 1.4, 5.6), target: new THREE.Vector3(-0.8, -0.3, 0) },
   line: { pos: new THREE.Vector3(0, 28, 16), target: new THREE.Vector3(0, -1, -16) },
-  nacelle: { pos: new THREE.Vector3(1, 13, -3), target: new THREE.Vector3(3, -1, -20) },
+  nacelle: { pos: new THREE.Vector3(0, 19, -3), target: new THREE.Vector3(0, -1, -22) },
 };
 const viewNames = { 'Showcase engine': 'engine', 'Both lines (overview)': 'line', 'Nacelle line': 'nacelle' };
 for (const st of line.stations) {
