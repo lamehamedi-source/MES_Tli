@@ -89,7 +89,8 @@ program (`src/afpProgram.js`, `src/afpCell.js`):
 - **Cell layout, Coriolis-style:** a long linear track running the width of the bay with a cable-chain trough; a rail
   car carrying the robot on its riser and a creel cabinet (spools behind a window, reachable from the floor) that
   travel together; a flexible tow feed bundle from the creel along the arm into a compact head on a quick-change
-  plate; and a head docking station with a spare head. It follows published descriptions of Coriolis robot cells,
+  plate; a head docking station with a spare head; and the robot repainted white (its orange paint recoloured in
+  the material, the texture's black motors and markings kept). It follows published descriptions of Coriolis robot cells,
   without any branding.
 - **Program:** an 8-ply quasi-isotropic stack (+45/−45/0/90)s on the tool, 0° along its axis. Each ply is filled with
   fixed-angle courses of 8 tows × 6.35 mm (helices on the tool), each tow added and cut where it crosses the ply's

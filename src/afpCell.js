@@ -204,7 +204,7 @@ export function createAfpCell(floorY) {
 
   const { head, tcp, feedInlet, heater } = afpHead();
   const heaterMat = heater.material;
-  const robot = createSixAxisRobot({ tool: head, tcpLocal: tcp });
+  const robot = createSixAxisRobot({ tool: head, tcpLocal: tcp, livery: 'white' });
   robot.root.scale.setScalar(ROBOT_SCALE);
   robot.root.position.y = 0.12 + PEDESTAL;
   carriage.add(robot.root);

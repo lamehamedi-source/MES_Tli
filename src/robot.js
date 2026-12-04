@@ -12,7 +12,11 @@ const tmpV = new THREE.Vector3();
  * tool: an Object3D (the end-of-arm tool) to mount on the flange; its local +Y points away from the flange.
  * tcpLocal: the tool-centre point in the flange ("tool" link) frame.
  */
-export function createSixAxisRobot({ tool = null, tcpLocal = new THREE.Vector3(0, 0, 0) } = {}) {
+/**
+ * livery: 'orange' keeps the model's own paint; 'white' repaints its orange (the saturated colour) white, keeping
+ * the black motors, grey parts and markings of the texture.
+ */
+export function createSixAxisRobot({ tool = null, tcpLocal = new THREE.Vector3(0, 0, 0), livery = 'orange' } = {}) {
   const root = new THREE.Group();
   const links = {};
   for (const l of rig.links) {
@@ -37,6 +41,16 @@ export function createSixAxisRobot({ tool = null, tcpLocal = new THREE.Vector3(0
     const map = loadTexture('robot/SixAxis_BaseColor.webp');
     const orm = loadTexture('robot/SixAxis_ORM.webp', { color: false });
     const material = new THREE.MeshStandardMaterial({ map, roughnessMap: orm, metalnessMap: orm, roughness: 1, metalness: 1 });
+    if (livery === 'white') {
+      material.onBeforeCompile = (shader) => {
+        shader.fragmentShader = shader.fragmentShader.replace('#include <map_fragment>', `#include <map_fragment>
+  // repaint: the more saturated (orange) a texel, the more it becomes off-white; greys and blacks stay
+  float paintSat = max(max(diffuseColor.r, diffuseColor.g), diffuseColor.b) - min(min(diffuseColor.r, diffuseColor.g), diffuseColor.b);
+  float paintLum = dot(diffuseColor.rgb, vec3(0.2126, 0.7152, 0.0722));
+  diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.86, 0.87, 0.88) * (0.75 + 0.6 * paintLum), smoothstep(0.12, 0.3, paintSat));`);
+      };
+      material.customProgramCacheKey = () => 'robotWhite';
+    }
     for (const l of rig.links) {
       if (!l.node || l.node === 'Six-Axis_Tool_Suction') continue;
       const src = gltf.scene.getObjectByName(l.node);
