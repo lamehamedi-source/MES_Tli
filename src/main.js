@@ -182,6 +182,37 @@ function flyTo(name) {
 }
 gui.add(params, 'view', viewNames).name('View').onChange(flyTo);
 gui.add(params, 'lineRunning').name('Run assembly lines');
+
+// The AFP cell at nacelle station N0: playback speed of its program, and the program listing.
+if (line.afp) {
+  params.afpSpeed = 25;
+  gui.add(params, 'afpSpeed', [1, 5, 10, 25, 50, 100]).name('AFP program speed ×').onChange((v) => line.afp.setSpeed(Number(v)));
+  params.showAfp = () => showListing('AFP program · N0 inlet fixed-structure panel', line.afp.program.listing);
+  gui.add(params, 'showAfp').name('Show AFP program');
+}
+
+function showListing(title, lines) {
+  document.getElementById('listing')?.remove();
+  const box = document.createElement('div');
+  box.id = 'listing';
+  Object.assign(box.style, {
+    position: 'fixed', inset: '5% 8%', zIndex: 20, display: 'flex', flexDirection: 'column',
+    background: 'rgba(20,24,30,.97)', color: '#e8edf3', border: '1px solid #343c47', borderRadius: '8px',
+    boxShadow: '0 8px 24px rgba(0,0,0,.5)', font: '13px/1.45 system-ui, sans-serif',
+  });
+  const head = document.createElement('div');
+  Object.assign(head.style, { display: 'flex', alignItems: 'center', gap: '12px', padding: '10px 14px', borderBottom: '1px solid #2c333d' });
+  const h = Object.assign(document.createElement('strong'), { textContent: title });
+  h.style.flex = '1';
+  const close = Object.assign(document.createElement('button'), { textContent: 'Close', onclick: () => box.remove() });
+  Object.assign(close.style, { background: '#2563eb', color: '#fff', border: 0, borderRadius: '5px', padding: '6px 12px', cursor: 'pointer' });
+  head.append(h, close);
+  const pre = Object.assign(document.createElement('pre'), { textContent: lines.join('\n') });
+  Object.assign(pre.style, { margin: 0, padding: '12px 14px', overflow: 'auto', flex: '1', font: '12px/1.5 ui-monospace, Menlo, Consolas, monospace', whiteSpace: 'pre' });
+  box.append(head, pre);
+  document.body.appendChild(box);
+}
+addEventListener('keydown', (e) => { if (e.key === 'Escape') document.getElementById('listing')?.remove(); });
 gui.add(params, 'takt').name('Pulse').listen().disable();
 // Selecting a station (by click or dropdown) flies the camera to it.
 inspector.onSelect((id) => {

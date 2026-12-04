@@ -60,7 +60,7 @@ Each engine rides on its own AGV (automated guided vehicle). The line works in a
 
 | # | Station | Shows |
 |---|---------|-------|
-| N0 | AFP layup: inlet fixed-structure panel | Robot fibre placement cell (`src/afpCell.js`): a robot with an AFP head and tow creel on a linear rail lays the panel course by course on a curved tool, which a positioner turns; the station panel shows the live course |
+| N0 | AFP layup: inlet fixed-structure panel | Robot fibre placement cell playing a generated AFP program (see below) |
 | N1 | Inlet cowl assembly | Inlet cowl, lip down, on a turning table |
 | N2 | Fan cowl assembly | Left- and right-hand fan cowl halves on fixtures |
 | N3 | Thrust reverser assembly | Reverser halves with actuators on fixtures |
@@ -76,3 +76,28 @@ Once per takt, the **kit AGV** drives the nacelle kit from N4 along the marked r
 - Add `?t=<seconds>` to the URL to start the lines at a given time.
 
 **The station sequences and data are illustrative**, loosely based on public descriptions of the LEAP final assembly lines (pulse lines; the HP core comes from GE Aerospace and the fan and LP modules from Safran). They are not CFM's actual process. Replace them with your own routing.
+
+## AFP cell (nacelle station N0)
+
+A robot-based automated fibre placement cell lays up the inlet fixed-structure panel by playing a generated
+program (`src/afpProgram.js`, `src/afpCell.js`):
+
+- **Robot:** the Open Industry Project's six-axis industrial robot (`public/models/robot`, MIT; a generic robot, not a
+  specific manufacturer's model), rigged from its link and joint data (`src/data/sixAxisRobotRig.json`) and driven by
+  inverse kinematics (`src/robot.js`). It stands on a riser on a linear rail beside a positioner that turns the curved
+  layup tool.
+- **Program:** an 8-ply quasi-isotropic stack (+45/−45/0/90)s on the tool, 0° along its axis. Each ply is filled with
+  fixed-angle courses of 8 tows × 6.35 mm (helices on the tool), each tow added and cut where it crosses the ply's
+  boundary, inner plies dropping off toward the edges, courses alternating direction and plies staggered. The moves
+  are timed: laying at 0.6 m/s, cut and retract, rapid move, approach, and an inspection after each ply. About
+  330 courses, 2,560 tows and 4 km of tow in a 23-minute cycle.
+- **Coordinated motion:** the positioner turns the contact point to the top of the tool, the rail follows it along the
+  tool, and the robot holds the head normal to the surface and along the fibre direction (hoop plies wind as the tool
+  turns). In a run of the whole program the head stays within 0.1 mm of the path while laying.
+- **In the panel:** **AFP program speed ×** sets the playback speed (×25 by default; ×1 is real time) and
+  **Show AFP program** lists the program, course by course with its tow add and cut positions. The N0 station panel
+  shows the live ply, course, tows feeding and program time.
+
+The program is a simulation sample: the format is illustrative, not a specific machine's NC code, and ply thickness
+is exaggerated so the plies show.
+

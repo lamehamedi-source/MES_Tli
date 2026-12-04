@@ -17,6 +17,7 @@ const FIELDS = [
   ['operators', 'Operators'],
   ['taktTime', 'Takt time'],
   ['tooling', 'Tooling'],
+  ['layup', 'Layup (AFP program)'],
   ['tasks', 'Tasks'],
   ['notes', 'Notes'],
 ];

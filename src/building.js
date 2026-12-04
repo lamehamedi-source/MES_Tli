@@ -3,14 +3,11 @@
 // each runs along +X over [0, 10], stands on y = 0, has its outer face on z = 0 and its structure toward +Z.
 // The whole building is built in metres inside a group scaled to this scene's units.
 import * as THREE from 'three';
-import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
+import { loadModel, loadTexture, textureFailures } from './modelLoader.js';
 
 const SECTION = 10;   // m, one module
 const WALL_H = 12;    // m, a full-height wall; the roof sits on top of it
 const FLOOR_TINT = 0xe6e2db;
-const BASE = `${import.meta.env.BASE_URL}models/building/`;
-// The models ship as .glb; a build can point at .json copies (glTF JSON) for hosts that do not serve .glb.
-const MODEL_EXT = import.meta.env.VITE_MODEL_EXT || '.glb';
 
 // glTF material name -> texture set (BuildingPart_<set>_BaseColor.webp), as in the upstream renderer
 const TEXTURE_SETS = {
@@ -26,26 +23,7 @@ const TEXTURE_SETS = {
 
 const MODULES = ['Wall_A', 'Wall_B', 'Wall_C', 'Wall_D', 'Roof_A', 'Roof_B', 'Dock_Wall_A', 'Personnel_Door'];
 
-// Textures are read with fetch() and decoded with createImageBitmap, so loading needs nothing but plain requests
-// for the page's own files (no <img> loads, no data: or blob: URLs), which every host that serves the page allows.
-const textures = new Map();
-const failures = [];
-function texture(name, { color = true } = {}) {
-  if (!textures.has(name)) {
-    const tex = new THREE.Texture();
-    fetch(`${BASE}textures/BuildingPart_${name}.webp`)
-      .then((r) => { if (!r.ok) throw new Error(`HTTP ${r.status}`); return r.blob(); })
-      .then((blob) => createImageBitmap(blob))
-      .then((bitmap) => { tex.image = bitmap; tex.needsUpdate = true; })
-      .catch((err) => failures.push(`texture ${name}: ${err.message}`));
-    tex.flipY = false; // glTF UV convention (and ImageBitmaps are never flipped)
-    tex.wrapS = tex.wrapT = THREE.RepeatWrapping;
-    if (color) tex.colorSpace = THREE.SRGBColorSpace;
-    tex.anisotropy = 4;
-    textures.set(name, tex);
-  }
-  return textures.get(name);
-}
+const texture = (name, { color = true } = {}) => loadTexture(`building/textures/BuildingPart_${name}.webp`, { color, repeat: true });
 
 // Give the modules' materials their textures, once per material.
 function dressMaterial(m) {
@@ -123,48 +101,6 @@ function floorMaterial() {
   return mat;
 }
 
-// Load one module. A .glb loads directly. A .json copy (glTF JSON) embeds its geometry as a base64 data: URI,
-// which some hosts' security policy will not let a page fetch, so it is decoded here and handed to the loader as
-// a blob: URL instead.
-async function loadModel(loader, name) {
-  const url = `${BASE}${name}${MODEL_EXT}`;
-  const res = await fetch(url);
-  if (!res.ok) throw new Error(`${name}${MODEL_EXT}: HTTP ${res.status}`);
-  if (MODEL_EXT !== '.json') return loader.parseAsync(await res.arrayBuffer(), BASE);
-  // glTF JSON with its geometry as a base64 data: URI: rebuild the binary GLB in memory and parse that,
-  // so no further request is made
-  const json = await res.json();
-  const buffer = json.buffers?.[0];
-  const m = /^data:[^,]*;base64,(.*)$/.exec(buffer?.uri ?? '');
-  if (!m) return loader.parseAsync(JSON.stringify(json), BASE);
-  delete buffer.uri;
-  const bin = Uint8Array.from(atob(m[1]), (c) => c.charCodeAt(0));
-  return loader.parseAsync(toGlb(json, bin), BASE);
-}
-
-// A binary glTF (GLB) from its JSON and its binary buffer: a 12-byte header, then a JSON chunk and a BIN chunk,
-// each padded to 4 bytes.
-function toGlb(json, bin) {
-  const text = new TextEncoder().encode(JSON.stringify(json));
-  const jsonLen = Math.ceil(text.length / 4) * 4;
-  const binLen = Math.ceil(bin.length / 4) * 4;
-  const out = new ArrayBuffer(12 + 8 + jsonLen + 8 + binLen);
-  const view = new DataView(out);
-  const bytes = new Uint8Array(out);
-  view.setUint32(0, 0x46546c67, true); // 'glTF'
-  view.setUint32(4, 2, true);
-  view.setUint32(8, out.byteLength, true);
-  view.setUint32(12, jsonLen, true);
-  view.setUint32(16, 0x4e4f534a, true); // 'JSON'
-  bytes.fill(0x20, 20, 20 + jsonLen);
-  bytes.set(text, 20);
-  const binAt = 20 + jsonLen;
-  view.setUint32(binAt, binLen, true);
-  view.setUint32(binAt + 4, 0x004e4942, true); // 'BIN'
-  bytes.set(bin, binAt + 8);
-  return out;
-}
-
 /**
  * lengthSections × widthSections: the footprint in 10 m sections (X × Z).
  * center: world position of the footprint's centre on the floor. unitsPerMeter: this scene's scale.
@@ -199,8 +135,7 @@ export function createBuilding({ lengthSections = 7, widthSections = 5, center, 
   const roof = new THREE.Group();
   group.add(sides.back, sides.front, sides.left, sides.right, roof);
 
-  const loader = new GLTFLoader();
-  const ready = Promise.all(MODULES.map((name) => loadModel(loader, name).then((g) => [name, template(g.scene)])))
+  const ready = Promise.all(MODULES.map((name) => loadModel(`building/${name}`).then((g) => [name, template(g.scene)])))
     .then((entries) => {
       const m = Object.fromEntries(entries);
       const dockCells = new Set(docksAtZ.map((wz) => Math.floor(((wz - center.z) / unitsPerMeter - z0) / SECTION)));
@@ -238,7 +173,7 @@ export function createBuilding({ lengthSections = 7, widthSections = 5, center, 
     group,
     ready,
     /** Problems loading textures so far (models report through `ready`). */
-    textureFailures: failures,
+    textureFailures,
     options,
     /** World-space footprint, for framing cameras and placing things inside. */
     bounds: {

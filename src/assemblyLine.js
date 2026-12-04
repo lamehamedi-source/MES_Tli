@@ -470,8 +470,17 @@ export function createAssemblyLine({ data = {} } = {}) {
     if (turntable) turntable.rotation.y = t * 0.15;
     if (afp) {
       afp.cell.update(t);
-      const { course, phase } = afp.cell.status;
-      setData(afp.id, { ...afp.base, buildStage: `Course ${course} of ${afp.cell.courses} · ${phase}` });
+      const st = afp.cell.status;
+      const clock = (sec) => `${Math.floor(sec / 60)}:${String(Math.floor(sec % 60)).padStart(2, '0')}`;
+      setData(afp.id, {
+        ...afp.base,
+        buildStage: st.phase === 'panel complete'
+          ? `Panel complete · ${clock(st.totalTime)} program`
+          : `Ply ${st.ply}/8 (${st.angle > 0 ? '+' : ''}${st.angle}°) · course ${st.course}/${st.courses} · ${st.phase}` +
+            (st.phase === 'laying' ? ` · tows on ${st.towsOn}/8` : '') + ` · ${clock(st.programTime)} / ${clock(st.totalTime)}`,
+        layup: afp.cell.program.plies.map((p) =>
+          `Ply ${p.index + 1}: ${p.angle > 0 ? '+' : ''}${p.angle}°, ${p.courses.length} courses, ${(p.towLength / (1.8 / 1.98)).toFixed(0)} m of tow`),
+      });
     }
 
     const cycle = Math.floor(t / TAKT);
@@ -529,7 +538,7 @@ export function createAssemblyLine({ data = {} } = {}) {
   }
 
   update(0, 0); // fill in the AGV data before anything reads it
-  return { group, components, stations, changed, update };
+  return { group, components, stations, changed, update, afp: afp?.cell ?? null };
 }
 
 // Dashed arrows on the floor marking the kit AGV's route.
