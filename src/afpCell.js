@@ -24,6 +24,11 @@ const mat = {
   tool: new THREE.MeshStandardMaterial({ color: 0x9aa7b4, roughness: 0.3, metalness: 0.85, side: THREE.DoubleSide }),
   roller: new THREE.MeshStandardMaterial({ color: 0x111111, roughness: 0.8 }),
   spool: new THREE.MeshStandardMaterial({ color: 0x1c1d20, roughness: 0.6, metalness: 0.2 }),
+  shell: new THREE.MeshStandardMaterial({ color: 0xd9dde2, roughness: 0.4, metalness: 0.15 }),
+  cabinet: new THREE.MeshStandardMaterial({ color: 0xc9ced4, roughness: 0.5, metalness: 0.2 }),
+  glass: new THREE.MeshStandardMaterial({ color: 0x9fc3d8, roughness: 0.1, metalness: 0, transparent: true, opacity: 0.35, depthWrite: false }),
+  feed: new THREE.MeshStandardMaterial({ color: 0x30343a, roughness: 0.6, metalness: 0.1 }),
+  accent: new THREE.MeshStandardMaterial({ color: 0x1f5fa8, roughness: 0.45, metalness: 0.3 }),
 };
 // Each ply's carbon, with a slight difference between orientations so the plies read apart.
 const plyMaterial = (angle) => new THREE.MeshStandardMaterial({
@@ -37,7 +42,7 @@ const AXIS_Y_ABOVE_FLOOR = 0.9;
 const TOOL_R = 1.0;            // tool surface radius (the inlet barrel's curvature)
 const TOOL_L = 1.9;            // tool length along the axis
 const RAIL_Z = 0.75;           // robot rail in front of the positioner
-const RAIL_LEN = 3.8;
+const RAIL_LEN = 5.2;           // linear axis along the bay (Coriolis cells run long tracks)
 const ROBOT_SCALE = 1.0;       // scene units per robot-model metre (a heavy-payload robot, ~2.8 m reach here)
 const PEDESTAL = 0.6;          // riser under the robot, so the wrist works the top of the tool without hitting its limit
 const PLY_STEP = 0.003;        // radial step per ply (exaggerated so the plies show)
@@ -58,33 +63,42 @@ function arcSurface(r, length, thetaStart, thetaLength, segments = 32) {
 }
 
 // The AFP head, in the robot flange frame (robot-model metres): +Y away from the flange toward the tool, +Z the
-// direction of travel, the compaction roller across the tows. Returns the head and its TCP (bottom of the roller).
+// direction of travel, the compaction roller across the tows. A compact head on a quick-change plate, fed by a
+// flexible tow bundle entering at its back. Returns the head, its TCP (bottom of the roller) and the feed inlet.
 function afpHead() {
   const g = new THREE.Group();
-  g.add(Object.assign(cyl(0.11, 0.05, mat.headDark), {}).translateY(0.025));
-  const body = box(0.3, 0.38, 0.42, mat.head);
-  body.position.set(0, 0.24, -0.04);
+  // quick-change interface: robot-side plate and the head's coupling ring
+  const plate = cyl(0.12, 0.04, mat.headDark);
+  plate.position.y = 0.02;
+  g.add(plate);
+  const ring = cyl(0.1, 0.04, mat.accent);
+  ring.position.y = 0.06;
+  g.add(ring);
+  // compact body, light shell
+  const body = box(0.24, 0.3, 0.3, mat.shell);
+  body.position.set(0, 0.23, -0.02);
   g.add(body);
-  // tow feed: eight guide tubes into the top of the head
-  for (let i = 0; i < 8; i++) {
-    const tube = cyl(0.008, 0.16, mat.headDark, 6);
-    tube.position.set(-0.07 + i * 0.02, 0.1, -0.22);
-    tube.rotation.x = deg(35);
-    g.add(tube);
-  }
+  const band = box(0.245, 0.04, 0.305, mat.accent);
+  band.position.set(0, 0.16, -0.02);
+  g.add(band);
+  // tow inlet at the back, where the feed bundle arrives
+  const inlet = cyl(0.045, 0.12, mat.headDark, 16);
+  inlet.rotation.x = deg(60);
+  inlet.position.set(0, 0.16, -0.2);
+  g.add(inlet);
   // cutters and the compaction roller at the nose
-  const nose = box(0.2, 0.12, 0.16, mat.headDark);
-  nose.position.set(0, 0.47, 0.02);
+  const nose = box(0.17, 0.12, 0.14, mat.headDark);
+  nose.position.set(0, 0.44, 0.03);
   g.add(nose);
-  const roller = cyl(0.055, 0.14, mat.roller, 20);
+  const roller = cyl(0.05, 0.13, mat.roller, 20);
   roller.rotation.z = Math.PI / 2;
-  roller.position.set(0, 0.555, 0.06);
+  roller.position.set(0, 0.56, 0.06);
   g.add(roller);
   // heater (glows while laying), just ahead of the roller
-  const heater = box(0.16, 0.05, 0.06, mat.heater);
-  heater.position.set(0, 0.55, 0.15);
+  const heater = box(0.14, 0.05, 0.06, mat.heater);
+  heater.position.set(0, 0.55, 0.14);
   g.add(heater);
-  return { head: g, tcp: new THREE.Vector3(0, 0.61, 0.06) };
+  return { head: g, tcp: new THREE.Vector3(0, 0.61, 0.06), feedInlet: new THREE.Vector3(0, 0.12, -0.25), heater };
 }
 
 export function createAfpCell(floorY) {
@@ -143,35 +157,94 @@ export function createAfpCell(floorY) {
     track.position.set(0, floorY + 0.14, RAIL_Z + sz);
     group.add(track);
   }
+  // cable chain trough along the aisle side of the track
+  const trough = box(RAIL_LEN + 0.6, 0.16, 0.2, mat.dark);
+  trough.position.set(0, floorY + 0.08, RAIL_Z + 0.55);
+  group.add(trough);
+
+  // rail car: the robot on its riser and the creel cabinet travel together
   const carriage = new THREE.Group();
   carriage.position.set(0, floorY + 0.16, RAIL_Z);
   group.add(carriage);
-  const plate = box(1.0, 0.1, 0.9, mat.dark);
-  plate.position.y = 0.05;
-  carriage.add(plate);
-  // tow creel beside the robot: spools feeding the head
+  const car = box(2.1, 0.12, 0.95, mat.dark);
+  car.position.set(-0.5, 0.06, 0);
+  carriage.add(car);
+  const riser = box(0.7, PEDESTAL, 0.7, mat.shell);
+  riser.position.y = 0.12 + PEDESTAL / 2;
+  carriage.add(riser);
+  const riserBand = box(0.71, 0.06, 0.71, mat.accent);
+  riserBand.position.y = 0.12 + PEDESTAL - 0.05;
+  carriage.add(riserBand);
+
+  // creel cabinet (climate-controlled for prepreg tows), reachable from the floor; spools behind a window
   const creel = new THREE.Group();
-  creel.position.set(-0.75, 0.1, 0.1);
+  creel.position.set(-1.1, 0.12, 0);
   carriage.add(creel);
-  const creelBox = box(0.4, 0.9, 0.5, mat.dark);
-  creelBox.position.y = 0.45;
-  creel.add(creelBox);
+  const cab = box(0.75, 1.35, 0.8, mat.cabinet);
+  cab.position.y = 0.675;
+  creel.add(cab);
+  const cooler = box(0.6, 0.18, 0.6, mat.shell);
+  cooler.position.y = 1.44;
+  creel.add(cooler);
+  const creelWindow = new THREE.Mesh(new THREE.PlaneGeometry(0.55, 1.05), mat.glass);
+  creelWindow.position.set(0, 0.7, 0.401);
+  creel.add(creelWindow);
   for (let i = 0; i < 8; i++) {
-    const sp = cyl(0.07, 0.06, mat.spool, 16);
+    const sp = cyl(0.09, 0.07, mat.spool, 18);
     sp.rotation.x = Math.PI / 2;
-    sp.position.set(i % 2 ? 0.1 : -0.1, 0.15 + Math.floor(i / 2) * 0.2, 0.28);
+    sp.position.set(i % 2 ? 0.13 : -0.13, 0.3 + Math.floor(i / 2) * 0.24, 0.3);
     creel.add(sp);
   }
+  const outlet = cyl(0.05, 0.14, mat.headDark, 12);
+  outlet.position.set(0.2, 1.42, 0);
+  creel.add(outlet);
+  const creelOutlet = new THREE.Object3D();
+  creelOutlet.position.set(0.2, 1.5, 0);
+  creel.add(creelOutlet);
 
-  const { head, tcp } = afpHead();
-  const heaterMat = head.children.find((c) => c.material === mat.heater).material;
+  const { head, tcp, feedInlet, heater } = afpHead();
+  const heaterMat = heater.material;
   const robot = createSixAxisRobot({ tool: head, tcpLocal: tcp });
   robot.root.scale.setScalar(ROBOT_SCALE);
-  const riser = box(0.7, PEDESTAL, 0.7, mat.yellow);
-  riser.position.y = 0.1 + PEDESTAL / 2;
-  carriage.add(riser);
-  robot.root.position.y = 0.1 + PEDESTAL;
+  robot.root.position.y = 0.12 + PEDESTAL;
   carriage.add(robot.root);
+  const inletPoint = new THREE.Object3D();
+  inletPoint.position.copy(feedInlet);
+  robot.links.tool.add(inletPoint);
+
+  // head docking station with a spare head, for automatic head changes
+  const dock = new THREE.Group();
+  dock.position.set(-2.45, floorY, -1.35);
+  group.add(dock);
+  const stand = box(0.5, 0.9, 0.5, mat.shell);
+  stand.position.y = 0.45;
+  dock.add(stand);
+  const cradle = box(0.56, 0.06, 0.56, mat.accent);
+  cradle.position.y = 0.93;
+  dock.add(cradle);
+  const spare = afpHead().head;
+  spare.rotation.x = Math.PI; // stored nose-down, coupling up
+  spare.position.y = 0.96 + 0.6;
+  dock.add(spare);
+
+  // flexible tow feed bundle from the creel along the arm to the head, rebuilt as the arm moves
+  const feed = new THREE.Mesh(new THREE.BufferGeometry(), mat.feed);
+  feed.frustumCulled = false;
+  group.add(feed);
+  const wp = (obj, dy = 0) => group.worldToLocal(obj.getWorldPosition(new THREE.Vector3())).add(new THREE.Vector3(0, dy, 0));
+  function updateFeed() {
+    const a = wp(creelOutlet);
+    const pts = [
+      a,
+      a.clone().add(new THREE.Vector3(0.15, 0.35, 0)),
+      wp(robot.links.shoulder, 0.35),
+      wp(robot.links.elbow, 0.25),
+      wp(robot.links.wristRot, 0.2),
+      wp(inletPoint),
+    ];
+    feed.geometry.dispose();
+    feed.geometry = new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts, false, 'centripetal'), 64, 0.03, 8, false);
+  }
 
   // Turn the robot base so its arm reaches toward the tool (-Z), from where the arm points at zero joints.
   group.updateMatrixWorld(true);
@@ -274,7 +347,7 @@ export function createAfpCell(floorY) {
     // positioner: turn the contact point to the top of the tool
     tool.rotation.x = s / TOOL_R;
     // rail: keep the robot opposite the contact point
-    carriage.position.x = THREE.MathUtils.clamp(x, -RAIL_LEN / 2, RAIL_LEN / 2);
+    carriage.position.x = THREE.MathUtils.clamp(x, -RAIL_LEN / 2 + 1.5, RAIL_LEN / 2 - 0.4);
     group.updateWorldMatrix(true, false);
     carriage.updateMatrixWorld(true);
 
@@ -295,6 +368,7 @@ export function createAfpCell(floorY) {
     let ikError = robot.solveIK(target, targetQ, 6);
     if (ikError > 0.002) ikError = robot.solveIK(target, targetQ, 16); // catch up after a fast move
     status.ikError = ikError; // remaining TCP position error, scene units
+    updateFeed();
 
     status.ply = done ? STACK.length : step.ply + 1;
     status.angle = STACK[Math.min(step.ply, STACK.length - 1)];

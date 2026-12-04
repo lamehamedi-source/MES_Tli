@@ -4,10 +4,10 @@
     "nacelle-0": {
       "name": "Nacelle N0 \u00b7 AFP layup: inlet fixed-structure panel",
       "sample": true,
-      "description": "Robot-based automated fibre placement cell (proposed supplier: Coriolis Composites). An industrial robot on a linear rail carries an 8-tow fibre placement head; a positioner turns the curved layup tool so each course is laid straight down. The laid-up inlet fixed-structure panel then goes to cure before inlet cowl assembly at N1.",
+      "description": "Robot-based automated fibre placement cell, laid out like a Coriolis Composites robot cell (proposed supplier): an industrial robot on a riser and a creel cabinet ride one rail car along a long linear track; a flexible tow bundle feeds 8 tows from the creel along the arm into a compact head on a quick-change plate, with a docking station for head changes; a positioner turns the curved layup tool so each course is laid straight down. The laid-up inlet fixed-structure panel then goes to cure before inlet cowl assembly at N1.",
       "operators": 1,
       "taktTime": "1 shift (sample value)",
-      "tooling": "Robot AFP head (8 tows), linear rail, positioner, curved inlet panel layup tool, laser projector",
+      "tooling": "Robot on rail car with riser, creel cabinet, tow feed bundle, compact 8-tow AFP head with quick-change plate, head docking station, positioner, curved inlet panel layup tool",
       "tasks": [
         "Clean and prepare the curved layup tool; load it on the positioner",
         "Load the carbon prepreg tow spools on the head",
