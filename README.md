@@ -97,6 +97,11 @@ program (`src/afpProgram.js`, `src/afpCell.js`):
   boundary, inner plies dropping off toward the edges, courses alternating direction and plies staggered. The moves
   are timed: laying at 0.6 m/s, cut and retract, rapid move, approach, and an inspection after each ply. About
   330 courses, 2,560 tows and 4 km of tow in a 23-minute cycle.
+- **Complete-ply pick and place:** after the 8 AFP plies the robot changes heads at the two-slot docking station,
+  parking the AFP head and taking a ply gripper whose curved vacuum face matches the tool. It picks a complete pre-cut
+  woven prepreg ply (doubler D01, about 700 × 600 mm) from the kit table, places it on the panel (the positioner turns
+  its spot to the top, the gripper conforms it to the curvature and releases the vacuum), then changes back to the
+  AFP head. These steps are in the program listing.
 - **Coordinated motion:** the positioner turns the contact point to the top of the tool, the rail follows it along the
   tool, and the robot holds the head normal to the surface and along the fibre direction (hoop plies wind as the tool
   turns). In a run of the whole program the head stays within 0.1 mm of the path while laying.

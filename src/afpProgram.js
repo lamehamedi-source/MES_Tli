@@ -66,7 +66,12 @@ export function panelOutline(halfX, halfS, chamfer, inset = 0) {
  * plies: [{ angle (deg), outline (CCW polygon in x,s) }]. Returns the program: plies with courses and tows, a
  * timeline of machine moves, the total time and a human-readable listing.
  */
-export function generateProgram({ plies, name = 'INLET FIXED-STRUCTURE PANEL' }) {
+/**
+ * pickPlace (optional): after the last AFP ply, change to the ply gripper, pick one complete pre-cut prepreg ply
+ * from the kit table, place it on the panel at (x, s), and change back to the AFP head.
+ * { id, material, sizeX, sizeS, x, s, durations: { change, pick, place } }
+ */
+export function generateProgram({ plies, pickPlace = null, name = 'INLET FIXED-STRUCTURE PANEL' }) {
   const w = HEAD.towWidth;
   const band = HEAD.tows * w;
   const out = { name, plies: [], timeline: [], totalTime: 0, listing: [] };
@@ -136,6 +141,20 @@ export function generateProgram({ plies, name = 'INLET FIXED-STRUCTURE PANEL' })
     plyOut.t1 = t;
     out.plies.push(plyOut);
   });
+  if (pickPlace) {
+    const lastPly = out.plies.length - 1;
+    const d = pickPlace.durations;
+    for (const [type, dur, extra] of [
+      ['change', d.change, { to: 'gripper' }],
+      ['pick', d.pick, {}],
+      ['place', d.place, {}],
+      ['change', d.change, { to: 'afp' }],
+    ]) {
+      out.timeline.push({ type, t0: t, t1: t + dur, ply: lastPly, pp: true, from: last, ...extra });
+      t += dur;
+    }
+    out.pickPlace = pickPlace;
+  }
   out.totalTime = t;
   out.listing = listing(out);
   return out;
@@ -175,6 +194,14 @@ function listing(p) {
       );
     }
     lines.push(`  INSPECT PLY ${String(ply.index + 1).padStart(2, '0')}`);
+  }
+  if (p.pickPlace) {
+    const pp = p.pickPlace;
+    lines.push('');
+    lines.push(`TOOLCHANGE T2  PLY GRIPPER  (conformable vacuum gripper, ${toMm(pp.sizeX * 2 + 0.1).toFixed(0)} x ${toMm(pp.sizeS * 2 + 0.1).toFixed(0)} mm)`);
+    lines.push(`PICK   PLY ${pp.id}  ${pp.material}  ${toMm(pp.sizeX * 2).toFixed(0)} x ${toMm(pp.sizeS * 2).toFixed(0)} mm  FROM KIT TABLE  VACUUM ON`);
+    lines.push(`PLACE  PLY ${pp.id}  X${toMm(pp.x).toFixed(0)} S${toMm(pp.s).toFixed(0)}  CONFORM TO TOOL  VACUUM OFF`);
+    lines.push('TOOLCHANGE T1  AFP HEAD');
   }
   lines.push('');
   lines.push('END');

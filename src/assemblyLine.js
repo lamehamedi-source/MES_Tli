@@ -476,6 +476,8 @@ export function createAssemblyLine({ data = {} } = {}) {
         ...afp.base,
         buildStage: st.phase === 'panel complete'
           ? `Panel complete · ${clock(st.totalTime)} program`
+          : st.mode === 'pp'
+          ? `Pick & place · ${st.phase} · ${clock(st.programTime)} / ${clock(st.totalTime)}`
           : `Ply ${st.ply}/8 (${st.angle > 0 ? '+' : ''}${st.angle}°) · course ${st.course}/${st.courses} · ${st.phase}` +
             (st.phase === 'laying' ? ` · tows on ${st.towsOn}/8` : '') + ` · ${clock(st.programTime)} / ${clock(st.totalTime)}`,
         layup: afp.cell.program.plies.map((p) =>

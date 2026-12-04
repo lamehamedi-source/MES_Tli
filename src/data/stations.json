@@ -7,13 +7,14 @@
       "description": "Robot-based automated fibre placement cell, laid out like a Coriolis Composites robot cell (proposed supplier): an industrial robot on a riser and a creel cabinet ride one rail car along a long linear track; a flexible tow bundle feeds 8 tows from the creel along the arm into a compact head on a quick-change plate, with a docking station for head changes; a positioner turns the curved layup tool so each course is laid straight down. The laid-up inlet fixed-structure panel then goes to cure before inlet cowl assembly at N1.",
       "operators": 1,
       "taktTime": "1 shift (sample value)",
-      "tooling": "Robot on rail car with riser, creel cabinet, tow feed bundle, compact 8-tow AFP head with quick-change plate, head docking station, positioner, curved inlet panel layup tool",
+      "tooling": "Robot on rail car with riser, creel cabinet, tow feed bundle, compact 8-tow AFP head and conformable vacuum ply gripper on quick-change plates, two-slot docking station, kit table of pre-cut plies, positioner, curved inlet panel layup tool",
       "tasks": [
         "Clean and prepare the curved layup tool; load it on the positioner",
-        "Load the carbon prepreg tow spools on the head",
-        "Run the layup program: courses of tows across the panel, ply by ply",
-        "In-process inspection of tow placement (gaps, overlaps, foreign objects)",
-        "Unload the laid-up panel and send it to cure"
+        "Load the carbon prepreg tow spools in the creel",
+        "Run the AFP program: 8 plies, course by course",
+        "In-process inspection of tow placement after each ply",
+        "Head change to the ply gripper; pick the pre-cut woven doubler from the kit table and place it on the panel",
+        "Head change back to the AFP head; unload the laid-up panel and send it to cure"
       ]
     },
     "station-1": {
