@@ -1,0 +1,271 @@
+{
+  "format": 1,
+  "_comment": "Factory layout (OIP-style scene): asset instances of catalog packages (src/catalog), each with an id, packageId, params, position (world, or relative to its parent), rotationY and parent. Products are not placed here: the lines put product instances (src/products) on the assets' mount points. Units: 1 unit = 1.1 m; the floor is at y = -1.3.",
+  "floorY": -1.3,
+  "assets": [
+    {"id":"building","packageId":"sf.building","params":{"lengthSections":7,"widthSections":5,"docksAtZ":"-11,-23","doorsAt":"1,5"},"position":[0,-1.3,-8.27]},
+    {"id":"showcase-mannequin","packageId":"sf.operator","position":[-3.4,-1.33,-0.3],"rotationY":-0.2961},
+    {"id":"station-1","packageId":"sf.bay-floor","params":{"label":"1"},"position":[-18,-1.3,-11]},
+    {"id":"station-1/bench","packageId":"sf.workbench","position":[-0.5,0,-2.7],"parent":"station-1"},
+    {"id":"station-1/tool-cart","packageId":"sf.tool-cart","position":[2.2,0,-2.1],"parent":"station-1"},
+    {"id":"station-1/monitor","packageId":"sf.station-monitor","params":{"heading":"STATION 1","title":"Core receiving & kitting"},"position":[2.4,0,2.7],"rotationY":-0.5,"parent":"station-1"},
+    {"id":"station-1/sign","packageId":"sf.overhead-sign","params":{"heading":"STATION 1","title":"Core receiving & kitting"},"position":[0,0,0],"parent":"station-1"},
+    {"id":"station-1/operator-1","packageId":"sf.operator","params":{"phase":0},"position":[-0.3,0,1.9],"rotationY":3.1416,"parent":"station-1"},
+    {"id":"station-1/operator-2","packageId":"sf.operator","params":{"phase":1.7},"position":[1.6,0,-1.8],"rotationY":0.2,"parent":"station-1"},
+    {"id":"station-1/flow-arrow","packageId":"sf.floor-arrow","position":[3,0,4],"parent":"station-1"},
+    {"id":"station-2","packageId":"sf.bay-floor","params":{"label":"2"},"position":[-12,-1.3,-11]},
+    {"id":"station-2/bench","packageId":"sf.workbench","position":[-0.5,0,-2.7],"parent":"station-2"},
+    {"id":"station-2/tool-cart","packageId":"sf.tool-cart","position":[2.2,0,-2.1],"parent":"station-2"},
+    {"id":"station-2/monitor","packageId":"sf.station-monitor","params":{"heading":"STATION 2","title":"LP turbine module"},"position":[2.4,0,2.7],"rotationY":-0.5,"parent":"station-2"},
+    {"id":"station-2/sign","packageId":"sf.overhead-sign","params":{"heading":"STATION 2","title":"LP turbine module"},"position":[0,0,0],"parent":"station-2"},
+    {"id":"station-2/operator-1","packageId":"sf.operator","params":{"phase":3.4},"position":[-0.3,0,1.9],"rotationY":3.1416,"parent":"station-2"},
+    {"id":"station-2/operator-2","packageId":"sf.operator","params":{"phase":5.1},"position":[1.6,0,-1.8],"rotationY":0.2,"parent":"station-2"},
+    {"id":"station-2/flow-arrow","packageId":"sf.floor-arrow","position":[3,0,4],"parent":"station-2"},
+    {"id":"station-3","packageId":"sf.bay-floor","params":{"label":"3"},"position":[-6,-1.3,-11]},
+    {"id":"station-3/bench","packageId":"sf.workbench","position":[-0.5,0,-2.7],"parent":"station-3"},
+    {"id":"station-3/tool-cart","packageId":"sf.tool-cart","position":[2.2,0,-2.1],"parent":"station-3"},
+    {"id":"station-3/monitor","packageId":"sf.station-monitor","params":{"heading":"STATION 3","title":"Fan & booster module"},"position":[2.4,0,2.7],"rotationY":-0.5,"parent":"station-3"},
+    {"id":"station-3/sign","packageId":"sf.overhead-sign","params":{"heading":"STATION 3","title":"Fan & booster module"},"position":[0,0,0],"parent":"station-3"},
+    {"id":"station-3/operator-1","packageId":"sf.operator","params":{"phase":6.8},"position":[-0.3,0,1.9],"rotationY":3.1416,"parent":"station-3"},
+    {"id":"station-3/operator-2","packageId":"sf.operator","params":{"phase":8.5},"position":[1.6,0,-1.8],"rotationY":0.2,"parent":"station-3"},
+    {"id":"station-3/flow-arrow","packageId":"sf.floor-arrow","position":[3,0,4],"parent":"station-3"},
+    {"id":"station-4","packageId":"sf.bay-floor","params":{"label":"4"},"position":[0,-1.3,-11]},
+    {"id":"station-4/bench","packageId":"sf.workbench","position":[-0.5,0,-2.7],"parent":"station-4"},
+    {"id":"station-4/tool-cart","packageId":"sf.tool-cart","position":[2.2,0,-2.1],"parent":"station-4"},
+    {"id":"station-4/monitor","packageId":"sf.station-monitor","params":{"heading":"STATION 4","title":"Fan blades & spinner"},"position":[2.4,0,2.7],"rotationY":-0.5,"parent":"station-4"},
+    {"id":"station-4/sign","packageId":"sf.overhead-sign","params":{"heading":"STATION 4","title":"Fan blades & spinner"},"position":[0,0,0],"parent":"station-4"},
+    {"id":"station-4/operator-1","packageId":"sf.operator","params":{"phase":10.2},"position":[-0.3,0,1.9],"rotationY":3.1416,"parent":"station-4"},
+    {"id":"station-4/operator-2","packageId":"sf.operator","params":{"phase":11.9},"position":[1.6,0,-1.8],"rotationY":0.2,"parent":"station-4"},
+    {"id":"station-4/flow-arrow","packageId":"sf.floor-arrow","position":[3,0,4],"parent":"station-4"},
+    {"id":"station-5","packageId":"sf.bay-floor","params":{"label":"5"},"position":[6,-1.3,-11]},
+    {"id":"station-5/bench","packageId":"sf.workbench","position":[-0.5,0,-2.7],"parent":"station-5"},
+    {"id":"station-5/tool-cart","packageId":"sf.tool-cart","position":[2.2,0,-2.1],"parent":"station-5"},
+    {"id":"station-5/monitor","packageId":"sf.station-monitor","params":{"heading":"STATION 5","title":"Externals dressing"},"position":[2.4,0,2.7],"rotationY":-0.5,"parent":"station-5"},
+    {"id":"station-5/sign","packageId":"sf.overhead-sign","params":{"heading":"STATION 5","title":"Externals dressing"},"position":[0,0,0],"parent":"station-5"},
+    {"id":"station-5/operator-1","packageId":"sf.operator","params":{"phase":13.6},"position":[-0.3,0,1.9],"rotationY":3.1416,"parent":"station-5"},
+    {"id":"station-5/operator-2","packageId":"sf.operator","params":{"phase":15.3},"position":[1.6,0,-1.8],"rotationY":0.2,"parent":"station-5"},
+    {"id":"station-5/flow-arrow","packageId":"sf.floor-arrow","position":[3,0,4],"parent":"station-5"},
+    {"id":"station-6","packageId":"sf.bay-floor","params":{"label":"6"},"position":[12,-1.3,-11]},
+    {"id":"station-6/bench","packageId":"sf.workbench","position":[-0.5,0,-2.7],"parent":"station-6"},
+    {"id":"station-6/tool-cart","packageId":"sf.tool-cart","position":[2.2,0,-2.1],"parent":"station-6"},
+    {"id":"station-6/monitor","packageId":"sf.station-monitor","params":{"heading":"STATION 6","title":"Nacelle fit check"},"position":[2.4,0,2.7],"rotationY":-0.5,"parent":"station-6"},
+    {"id":"station-6/sign","packageId":"sf.overhead-sign","params":{"heading":"STATION 6","title":"Nacelle fit check"},"position":[0,0,0],"parent":"station-6"},
+    {"id":"station-6/operator-1","packageId":"sf.operator","params":{"phase":17},"position":[-0.3,0,1.9],"rotationY":3.1416,"parent":"station-6"},
+    {"id":"station-6/operator-2","packageId":"sf.operator","params":{"phase":18.7},"position":[1.6,0,-1.8],"rotationY":0.2,"parent":"station-6"},
+    {"id":"station-6/flow-arrow","packageId":"sf.floor-arrow","position":[3,0,4],"parent":"station-6"},
+    {"id":"station-7","packageId":"sf.bay-floor","params":{"label":"7"},"position":[18,-1.3,-11]},
+    {"id":"station-7/bench","packageId":"sf.workbench","position":[-0.5,0,-2.7],"parent":"station-7"},
+    {"id":"station-7/tool-cart","packageId":"sf.tool-cart","position":[2.2,0,-2.1],"parent":"station-7"},
+    {"id":"station-7/monitor","packageId":"sf.station-monitor","params":{"heading":"STATION 7","title":"Final inspection & dispatch"},"position":[2.4,0,2.7],"rotationY":-0.5,"parent":"station-7"},
+    {"id":"station-7/sign","packageId":"sf.overhead-sign","params":{"heading":"STATION 7","title":"Final inspection & dispatch"},"position":[0,0,0],"parent":"station-7"},
+    {"id":"station-7/operator-1","packageId":"sf.operator","params":{"phase":20.4},"position":[-0.3,0,1.9],"rotationY":3.1416,"parent":"station-7"},
+    {"id":"station-7/operator-2","packageId":"sf.operator","params":{"phase":22.1},"position":[1.6,0,-1.8],"rotationY":0.2,"parent":"station-7"},
+    {"id":"engine-in","packageId":"sf.bay-floor","params":{"label":"IN"},"position":[-24,-1.3,-11]},
+    {"id":"engine-in/sign","packageId":"sf.overhead-sign","params":{"heading":"INCOMING","title":"HP core modules"},"position":[0,0,0],"parent":"engine-in"},
+    {"id":"engine-in/flow-arrow","packageId":"sf.floor-arrow","position":[3,0,4],"parent":"engine-in"},
+    {"id":"engine-out","packageId":"sf.bay-floor","params":{"label":"OUT"},"position":[24,-1.3,-11]},
+    {"id":"engine-out/sign","packageId":"sf.overhead-sign","params":{"heading":"OUTGOING","title":"To test cell"},"position":[0,0,0],"parent":"engine-out"},
+    {"id":"engine-out/flow-arrow","packageId":"sf.floor-arrow","position":[-3,0,4],"parent":"engine-out"},
+    {"id":"engine-line-crane","packageId":"sf.bridge-crane","params":{"length":42,"span":7},"position":[0,-1.3,-11]},
+    {"id":"nacelle-0","packageId":"sf.bay-floor","params":{"label":"N0"},"position":[-12,-1.3,-23]},
+    {"id":"nacelle-0/bench","packageId":"sf.workbench","position":[-0.5,0,-2.7],"parent":"nacelle-0"},
+    {"id":"nacelle-0/tool-cart","packageId":"sf.tool-cart","position":[2.2,0,-2.1],"parent":"nacelle-0"},
+    {"id":"nacelle-0/monitor","packageId":"sf.station-monitor","params":{"heading":"NACELLE N0","title":"AFP layup · inlet panel"},"position":[2.4,0,2.7],"rotationY":-0.5,"parent":"nacelle-0"},
+    {"id":"nacelle-0/sign","packageId":"sf.overhead-sign","params":{"heading":"NACELLE N0","title":"AFP layup · inlet panel"},"position":[0,0,0],"parent":"nacelle-0"},
+    {"id":"nacelle-0/operator-1","packageId":"sf.operator","params":{"phase":23.8},"position":[-2.4,0,2.6],"rotationY":2.5133,"parent":"nacelle-0"},
+    {"id":"nacelle-0/flow-arrow","packageId":"sf.floor-arrow","position":[3,0,4],"parent":"nacelle-0"},
+    {"id":"nacelle-0/afp-cell","packageId":"sf.afp-cell","params":{"speed":25},"position":[0,0,0],"parent":"nacelle-0"},
+    {"id":"nacelle-1","packageId":"sf.bay-floor","params":{"label":"N1"},"position":[-6,-1.3,-23]},
+    {"id":"nacelle-1/bench","packageId":"sf.workbench","position":[-0.5,0,-2.7],"parent":"nacelle-1"},
+    {"id":"nacelle-1/tool-cart","packageId":"sf.tool-cart","position":[2.2,0,-2.1],"parent":"nacelle-1"},
+    {"id":"nacelle-1/monitor","packageId":"sf.station-monitor","params":{"heading":"NACELLE N1","title":"Inlet cowl assembly"},"position":[2.4,0,2.7],"rotationY":-0.5,"parent":"nacelle-1"},
+    {"id":"nacelle-1/sign","packageId":"sf.overhead-sign","params":{"heading":"NACELLE N1","title":"Inlet cowl assembly"},"position":[0,0,0],"parent":"nacelle-1"},
+    {"id":"nacelle-1/operator-1","packageId":"sf.operator","params":{"phase":25.5},"position":[-0.6,0,1.9],"rotationY":3.1416,"parent":"nacelle-1"},
+    {"id":"nacelle-1/operator-2","packageId":"sf.operator","params":{"phase":27.2},"position":[1.8,0,-1.6],"rotationY":0.4,"parent":"nacelle-1"},
+    {"id":"nacelle-1/flow-arrow","packageId":"sf.floor-arrow","position":[3,0,4],"parent":"nacelle-1"},
+    {"id":"nacelle-1/turntable","packageId":"sf.turntable","position":[0,0,0],"parent":"nacelle-1"},
+    {"id":"nacelle-2","packageId":"sf.bay-floor","params":{"label":"N2"},"position":[0,-1.3,-23]},
+    {"id":"nacelle-2/bench","packageId":"sf.workbench","position":[-0.5,0,-2.7],"parent":"nacelle-2"},
+    {"id":"nacelle-2/tool-cart","packageId":"sf.tool-cart","position":[2.2,0,-2.1],"parent":"nacelle-2"},
+    {"id":"nacelle-2/monitor","packageId":"sf.station-monitor","params":{"heading":"NACELLE N2","title":"Fan cowl assembly"},"position":[2.4,0,2.7],"rotationY":-0.5,"parent":"nacelle-2"},
+    {"id":"nacelle-2/sign","packageId":"sf.overhead-sign","params":{"heading":"NACELLE N2","title":"Fan cowl assembly"},"position":[0,0,0],"parent":"nacelle-2"},
+    {"id":"nacelle-2/operator-1","packageId":"sf.operator","params":{"phase":28.9},"position":[-0.6,0,1.9],"rotationY":3.1416,"parent":"nacelle-2"},
+    {"id":"nacelle-2/operator-2","packageId":"sf.operator","params":{"phase":30.6},"position":[1.8,0,-1.6],"rotationY":0.4,"parent":"nacelle-2"},
+    {"id":"nacelle-2/flow-arrow","packageId":"sf.floor-arrow","position":[3,0,4],"parent":"nacelle-2"},
+    {"id":"nacelle-2/fixture-lh","packageId":"sf.panel-fixture","position":[0,0,0.8],"parent":"nacelle-2"},
+    {"id":"nacelle-2/fixture-rh","packageId":"sf.panel-fixture","position":[0,0,-0.8],"parent":"nacelle-2"},
+    {"id":"nacelle-3","packageId":"sf.bay-floor","params":{"label":"N3"},"position":[6,-1.3,-23]},
+    {"id":"nacelle-3/bench","packageId":"sf.workbench","position":[-0.5,0,-2.7],"parent":"nacelle-3"},
+    {"id":"nacelle-3/tool-cart","packageId":"sf.tool-cart","position":[2.2,0,-2.1],"parent":"nacelle-3"},
+    {"id":"nacelle-3/monitor","packageId":"sf.station-monitor","params":{"heading":"NACELLE N3","title":"Thrust reverser assembly"},"position":[2.4,0,2.7],"rotationY":-0.5,"parent":"nacelle-3"},
+    {"id":"nacelle-3/sign","packageId":"sf.overhead-sign","params":{"heading":"NACELLE N3","title":"Thrust reverser assembly"},"position":[0,0,0],"parent":"nacelle-3"},
+    {"id":"nacelle-3/operator-1","packageId":"sf.operator","params":{"phase":32.3},"position":[-0.6,0,1.9],"rotationY":3.1416,"parent":"nacelle-3"},
+    {"id":"nacelle-3/operator-2","packageId":"sf.operator","params":{"phase":34},"position":[1.8,0,-1.6],"rotationY":0.4,"parent":"nacelle-3"},
+    {"id":"nacelle-3/flow-arrow","packageId":"sf.floor-arrow","position":[3,0,4],"parent":"nacelle-3"},
+    {"id":"nacelle-3/fixture-lh","packageId":"sf.panel-fixture","position":[0,0,0.8],"parent":"nacelle-3"},
+    {"id":"nacelle-3/fixture-rh","packageId":"sf.panel-fixture","position":[0,0,-0.8],"parent":"nacelle-3"},
+    {"id":"nacelle-3/actuator-rig","packageId":"sf.actuator-test-rig","position":[0,0,0],"parent":"nacelle-3"},
+    {"id":"nacelle-4","packageId":"sf.bay-floor","params":{"label":"N4"},"position":[12,-1.3,-23]},
+    {"id":"nacelle-4/bench","packageId":"sf.workbench","position":[-0.5,0,-2.7],"parent":"nacelle-4"},
+    {"id":"nacelle-4/tool-cart","packageId":"sf.tool-cart","position":[2.2,0,-2.1],"parent":"nacelle-4"},
+    {"id":"nacelle-4/monitor","packageId":"sf.station-monitor","params":{"heading":"NACELLE N4","title":"Nacelle kit check & dispatch"},"position":[2.4,0,2.7],"rotationY":-0.5,"parent":"nacelle-4"},
+    {"id":"nacelle-4/sign","packageId":"sf.overhead-sign","params":{"heading":"NACELLE N4","title":"Nacelle kit check & dispatch"},"position":[0,0,0],"parent":"nacelle-4"},
+    {"id":"nacelle-4/operator-1","packageId":"sf.operator","params":{"phase":35.7},"position":[-0.6,0,1.9],"rotationY":3.1416,"parent":"nacelle-4"},
+    {"id":"nacelle-4/operator-2","packageId":"sf.operator","params":{"phase":37.4},"position":[1.8,0,-1.6],"rotationY":0.4,"parent":"nacelle-4"},
+    {"id":"agv-1","packageId":"sf.agv","params":{"variant":"engine"},"position":[-24,-1.3,-11]},
+    {"id":"agv-2","packageId":"sf.agv","params":{"variant":"engine"},"position":[-18,-1.3,-11]},
+    {"id":"agv-3","packageId":"sf.agv","params":{"variant":"engine"},"position":[-12,-1.3,-11]},
+    {"id":"agv-4","packageId":"sf.agv","params":{"variant":"engine"},"position":[-6,-1.3,-11]},
+    {"id":"agv-5","packageId":"sf.agv","params":{"variant":"engine"},"position":[0,-1.3,-11]},
+    {"id":"agv-6","packageId":"sf.agv","params":{"variant":"engine"},"position":[6,-1.3,-11]},
+    {"id":"agv-7","packageId":"sf.agv","params":{"variant":"engine"},"position":[12,-1.3,-11]},
+    {"id":"agv-8","packageId":"sf.agv","params":{"variant":"engine"},"position":[18,-1.3,-11]},
+    {"id":"nacelle-kit-agv","packageId":"sf.agv","params":{"variant":"kit","length":3.2},"position":[12,-1.3,-23]},
+    {"id":"kit-route","packageId":"sf.floor-arrow","params":{"count":3,"spacing":1.45,"scale":0.6},"position":[13.9,-1.3,-19.5],"rotationY":-1.5708}
+  ],
+  "lines": {
+    "pulse": {
+      "dwell": 14,
+      "move": 4
+    },
+    "engine": {
+      "product": "leap.leap-1a",
+      "firstSerial": 560100,
+      "workCenters": [
+        "station-1",
+        "station-2",
+        "station-3",
+        "station-4",
+        "station-5",
+        "station-6",
+        "station-7"
+      ],
+      "buffer": "engine-in",
+      "exit": "engine-out",
+      "carriers": [
+        "agv-1",
+        "agv-2",
+        "agv-3",
+        "agv-4",
+        "agv-5",
+        "agv-6",
+        "agv-7",
+        "agv-8"
+      ],
+      "nacelleFitOp": "0060"
+    },
+    "nacelle": {
+      "workCenters": [
+        "nacelle-0",
+        "nacelle-1",
+        "nacelle-2",
+        "nacelle-3",
+        "nacelle-4"
+      ],
+      "afp": {
+        "cell": "nacelle-0/afp-cell",
+        "workCenter": "nacelle-0",
+        "product": "leap.inlet-fs-panel"
+      },
+      "fixtures": [
+        {
+          "workCenter": "nacelle-1",
+          "mount": "nacelle-1/turntable",
+          "point": "top",
+          "product": "leap.inlet-cowl",
+          "params": {
+            "orientation": "vertical"
+          }
+        },
+        {
+          "workCenter": "nacelle-2",
+          "mount": "nacelle-2/fixture-lh",
+          "point": "cradle",
+          "product": "leap.fan-cowl",
+          "params": {
+            "side": "lh"
+          },
+          "offset": [
+            -1,
+            0,
+            0
+          ]
+        },
+        {
+          "workCenter": "nacelle-2",
+          "mount": "nacelle-2/fixture-rh",
+          "point": "cradle",
+          "product": "leap.fan-cowl",
+          "params": {
+            "side": "rh"
+          },
+          "offset": [
+            -1,
+            0,
+            0
+          ]
+        },
+        {
+          "workCenter": "nacelle-3",
+          "mount": "nacelle-3/fixture-lh",
+          "point": "cradle",
+          "product": "leap.thrust-reverser",
+          "params": {
+            "side": "lh"
+          },
+          "offset": [
+            -2.06,
+            0,
+            0
+          ]
+        },
+        {
+          "workCenter": "nacelle-3",
+          "mount": "nacelle-3/fixture-rh",
+          "point": "cradle",
+          "product": "leap.thrust-reverser",
+          "params": {
+            "side": "rh"
+          },
+          "offset": [
+            -2.06,
+            0,
+            0
+          ]
+        }
+      ],
+      "buildsForEngineAt": {
+        "nacelle-1": "station-2",
+        "nacelle-2": "station-3",
+        "nacelle-3": "station-4"
+      },
+      "kit": {
+        "carrier": "nacelle-kit-agv",
+        "product": "leap.nacelle-kit",
+        "offset": [
+          -1.3,
+          0,
+          0
+        ],
+        "from": "nacelle-4",
+        "to": "station-6",
+        "parkZ": -16.6
+      }
+    }
+  },
+  "displays": [
+    {
+      "id": "showcase-engine",
+      "product": "leap.leap-1a",
+      "params": {
+        "mode": "display",
+        "shadows": true
+      },
+      "position": [
+        0,
+        0,
+        0
+      ]
+    }
+  ]
+}

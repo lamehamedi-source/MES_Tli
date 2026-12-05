@@ -67,13 +67,36 @@ It starts itself when the page loads. The control panel has:
 - **Mannequin (1.75 m)**: a wooden artist's mannequin standing beside the engine for scale (`src/mannequin.js`). The model uses the LEAP-1A's ~1.98 m fan diameter, so the two are to scale.
 - **Orbit camera**: slowly circles the engine.
 
+## Factory model: asset catalog, product catalog, layout
+
+The scene follows the Open Industry Project's model (part packages and scene instances), with the factory and what
+it makes kept in two separate catalogs:
+
+| | Where | What |
+|---|---|---|
+| **Asset catalog** | [`src/catalog/`](src/catalog) | Packages for the factory: building, bay floor, signs, crane, workbench, tool cart, monitor, turntable, panel fixtures, actuator rig, AGV, operator, robot AFP cell. Ids `sf.*`. |
+| **Product catalog** | [`src/products/`](src/products) | Packages for what the factory makes: LEAP-1A engine (with its BOM and routing), inlet cowl, fan cowl and thrust reverser halves, nacelle kit, AFP inlet panel (with its ply book). Ids `leap.*`. Master data in `productData.json`. |
+| **Layout** | [`src/layout/factory.layout.json`](src/layout/factory.layout.json) | The scene: one line per asset instance `{ id, packageId, params, position, rotationY, parent }`, plus the line configuration (work centres, carriers, fixtures, takt). Asset data in `assetData.json`. |
+| **Lines** | [`src/sim/lines.js`](src/sim/lines.js) | Creates product instances and puts them on the assets' mount points (AGV `carry`, turntable `top`, fixture `cradle`, AFP cell `tool`); moves the carriers; sets each product's build state from its routing. |
+
+A package (`definePackage` in [`src/catalog/catalog.js`](src/catalog/catalog.js)) has an id, kind (`asset` or
+`product`), name, category, a typed **param schema** with defaults (unknown params are dropped and numbers clamped, as
+in OIP), the **tags** it exposes (`dir` in/out, `stType` BOOL/INT/DINT/REAL/STRING), its **mount points**, and a
+`build(params)` function. Product packages add `partNumber`, `bom` and `routing`; the engine's routing (operation →
+work centre → modules installed) also drives the mock MES. Equipment never builds product geometry and products never
+build equipment: for example the AFP cell generates its program from the panel product's ply book, and the laminate
+it lays belongs to the product. The **Catalog** section of the controls lists both catalogs and the instance counts.
+
+To add equipment: define a package in `src/catalog/assets/`, then add instances to the layout. To add a product:
+define it in `src/products/` (geometry, BOM, routing) and reference it from a line in the layout.
+
 ## Component data
 
 Hover over a part to see its name and serial number; click it (or pick it in the **Component** dropdown) to open a panel with its details and a link to its inspection booklet. Press Esc or click empty space to close it.
 
 The nacelle is split into its main panels: inlet cowl, left- and right-hand fan cowls, left- and right-hand thrust reverser halves, core cowl and exhaust plug. The spinner, fan blades, outlet guide vanes, booster, HP compressor, combustor and HP and LP turbines can be selected too.
 
-The data lives in [`src/data/components.json`](src/data/components.json), keyed by component id. Each entry can have `name`, `section`, `partNumber`, `serialNumber`, `status`, `lastInspection`, `nextInspectionDue`, `notes` and `inspectionBooklet` (a URL). **The current values are sample data** (marked `DEMO-`, and links pointing to `example.com`). Replace them with your real records and booklet URLs.
+The data lives in [`src/products/productData.json`](src/products/productData.json), keyed by component id. Each entry can have `name`, `section`, `partNumber`, `serialNumber`, `status`, `lastInspection`, `nextInspectionDue`, `notes` and `inspectionBooklet` (a URL). **The current values are sample data** (marked `DEMO-`, and links pointing to `example.com`). Replace them with your real records and booklet URLs.
 
 ## Factory building
 
@@ -88,7 +111,7 @@ inside always shows. **Building walls** and **Building roof** in the panel turn 
 
 ## Assembly lines
 
-Behind the showcase engine are two lines (`src/assemblyLine.js`): a 7-station engine pulse line, and a 5-station nacelle line behind it that feeds engine station 6. Each bay has operators, a workbench, a tool cart, a station monitor and an overhead sign. An overhead crane runs along the engine line.
+Behind the showcase engine are two lines (layout in `src/layout/factory.layout.json`, logic in `src/sim/lines.js`): a 7-station engine pulse line, and a 5-station nacelle line behind it that feeds engine station 6. Each bay has operators, a workbench, a tool cart, a station monitor and an overhead sign. An overhead crane runs along the engine line.
 
 ### Engine line and AGVs
 
@@ -120,7 +143,7 @@ Once per takt, the **kit AGV** drives the nacelle kit from N4 along the marked r
 
 - **View** flies the camera to the overview of both lines, the nacelle line, the showcase engine, or any station. Clicking a station also flies there.
 - **Run assembly lines** pauses or resumes the AGVs. **Pulse** counts down to the next move.
-- Click a station, an AGV or the kit AGV, or pick it in **Component**, for details. AGV panels update live with the engine serial number, location and build state. Station data is in [`src/data/stations.json`](src/data/stations.json).
+- Click a station, an AGV or the kit AGV, or pick it in **Component**, for details. AGV panels update live with the engine serial number, location and build state. Work-centre data is in [`src/layout/assetData.json`](src/layout/assetData.json). Engines, nacelle parts and the AFP panel are picked on their own (product data); the AGV under an engine is picked separately (asset data).
 - Add `?t=<seconds>` to the URL to start the lines at a given time.
 
 **The station sequences and data are illustrative**, loosely based on public descriptions of the LEAP final assembly lines (pulse lines; the HP core comes from GE Aerospace and the fan and LP modules from Safran). They are not CFM's actual process. Replace them with your own routing.

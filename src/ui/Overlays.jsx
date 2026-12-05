@@ -15,6 +15,7 @@ export function DetailPanel() {
       <header>
         <div>
           <h3>{d.name}</h3>
+          {d.kind && <span className={`badge kind-${d.kind}`}>{d.kind === 'product' ? 'PRODUCT' : 'FACTORY ASSET'}</span>}
           {sample && <span className="badge">SAMPLE DATA</span>}
         </div>
         <button className="x" title="Close (Esc)" onClick={() => factory.actions.select(null)}>×</button>

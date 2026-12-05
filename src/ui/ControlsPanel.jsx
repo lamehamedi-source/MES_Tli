@@ -1,6 +1,7 @@
 // Scene controls (replaces the lil-gui panel): engine, views, display, lines, components, live data.
 import { useMemo, useState } from 'react';
 import { useLive, useTags, useUi } from '../state/store.js';
+import { listPackages } from '../catalog/index.js';
 
 const pct = (x) => `${Math.round(x * 100)} %`;
 const ENGINE_STATE = { off: 'Off', starting: 'Starting…', running: 'Running', stopping: 'Shutting down…' };
@@ -44,6 +45,11 @@ export function ControlsPanel() {
   const components = useMemo(() => (factory
     ? [...factory.components.keys()].map((id) => [id, factory.data[id]?.name ?? id]).sort((a, b) => a[1].localeCompare(b[1]))
     : []), [factory]);
+  const instanceCount = useMemo(() => {
+    const n = {};
+    if (factory) for (const a of factory.assets.instances.values()) n[a.packageId] = (n[a.packageId] ?? 0) + 1;
+    return n;
+  }, [factory]);
   if (!factory) return null;
 
   return (
@@ -102,6 +108,21 @@ export function ControlsPanel() {
             <Toggle k="walls" label="Building walls" />
             <Toggle k="roof" label="Building roof" />
             <Toggle k="mannequin" label="Mannequin (1.75 m)" />
+          </Section>
+          <Section title="Catalog" open={false}>
+            {[['asset', 'Factory assets'], ['product', 'Products']].map(([kind, title]) => (
+              <div key={kind} className="catalog">
+                <div className="muted small">{title}</div>
+                <ul>
+                  {listPackages(kind).map((p) => (
+                    <li key={p.id} title={p.description ?? ''}>
+                      <b>{p.name}</b> <span className="muted small">{p.id} · {p.category}</span>
+                      <span className="count">{kind === 'asset' ? instanceCount[p.id] ?? 0 : p.partNumber}</span>
+                    </li>
+                  ))}
+                </ul>
+              </div>
+            ))}
           </Section>
           <Section title="Component" open={false}>
             <select value={selectedId ?? ''} onChange={(e) => factory.actions.select(e.target.value)}>

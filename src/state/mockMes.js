@@ -2,17 +2,11 @@
 // unit (an SFC / serialized unit) of a production order of 4 engines; its operations are the 7 stations. Events
 // (arrived, work done, left for test) are recorded as the units move. All values are sample data.
 import { useOrders } from './store.js';
+import { LEAP_ROUTING } from '../products/leap1a.js';
 
 export const UNITS_PER_ORDER = 4;
-export const OPERATIONS = [
-  { op: '0010', station: 'station-1', title: 'Core receiving & kitting' },
-  { op: '0020', station: 'station-2', title: 'LP turbine module' },
-  { op: '0030', station: 'station-3', title: 'Fan & booster module' },
-  { op: '0040', station: 'station-4', title: 'Fan blades & spinner' },
-  { op: '0050', station: 'station-5', title: 'Externals dressing' },
-  { op: '0060', station: 'station-6', title: 'Nacelle fit check' },
-  { op: '0070', station: 'station-7', title: 'Final inspection & dispatch' },
-];
+// the engine's routing comes from the product catalog (operation → work centre)
+export const OPERATIONS = LEAP_ROUTING.map(({ op, workCenter, title }) => ({ op, station: workCenter, title }));
 
 // Nacelle parts built for each engine at the nacelle stations (sub-operations of the engine's order). Each station
 // works on the parts of one engine per takt: N1 for the engine at station 2, N2 at station 3, N3 at station 4.

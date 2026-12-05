@@ -5,6 +5,12 @@ import * as THREE from 'three';
 const HOVER = new THREE.Color(0x4fc3ff);
 export const FIELDS = [
   ['description', 'What happens here'],
+  ['package', 'Catalog package'],
+  ['assetNumber', 'Asset number'],
+  ['carrying', 'Carrying'],
+  ['carrier', 'Carried by'],
+  ['builtFor', 'Built for engine'],
+  ['state', 'State'],
   ['esn', 'Engine serial (ESN)'],
   ['location', 'Location'],
   ['buildStage', 'Build state'],

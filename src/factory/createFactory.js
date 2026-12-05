@@ -1,26 +1,23 @@
-// The smart-factory scene: lights, ground, factory building, showcase engine, mannequin, assembly lines and the AFP
-// cell, built into a scene that React Three Fiber owns. React renders and drives the frame loop; this module keeps
+// The smart-factory scene, built OIP-style from two catalogs kept apart: the factory's assets (src/catalog: building,
+// bays, equipment, robots, AGVs, operators), placed by the layout (src/layout/factory.layout.json), and the products
+// (src/products: engine, nacelle parts, AFP panel), which the lines create and put on the assets' mount points.
+// React Three Fiber owns the scene. React renders and drives the frame loop; this module keeps
 // the scene's own logic (engine simulation, line time, camera flights, picking) and exposes actions and state.
 import * as THREE from 'three';
 import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
-import { createEngine } from '../engine.js';
 import { createAirflow } from '../flow.js';
-import { createMannequin } from '../mannequin.js';
-import { createBuilding } from '../building.js';
 import { createInspector } from '../inspector.js';
-import componentData from '../data/components.json';
-import stationData from '../data/stations.json';
-import { createAssemblyLine, TAKT, DWELL } from '../assemblyLine.js';
+import { collectComponents } from '../engine.js';
+import { instantiate } from '../catalog/index.js';
+import { productData } from '../products/index.js';
+import assetData from '../layout/assetData.json';
+import layout from '../layout/factory.layout.json';
+import { loadLayout } from '../layout/loadLayout.js';
+import { createLines } from '../sim/lines.js';
 
 // Scale reference: the fan is ~1.98 m across on a LEAP-1A and 1.8 units here.
 export const UNITS_PER_METER = 1.8 / 1.98;
 
-// nacelle station → slot (0-based station index) of the engine whose parts it is building
-const NACELLE_WORK = [
-  { stationId: 'nacelle-1', engineSlot: 1 },
-  { stationId: 'nacelle-2', engineSlot: 2 },
-  { stationId: 'nacelle-3', engineSlot: 3 },
-];
 
 export function createFactory({ scene, gl, camera, getControls }) {
   const added = [];
@@ -45,31 +42,31 @@ export function createFactory({ scene, gl, camera, getControls }) {
   floor.receiveShadow = true;
   add(floor);
 
-  // Showcase engine: axis along world X, intake toward -X.
-  const engine = createEngine();
-  engine.group.rotation.z = -Math.PI / 2;
-  engine.group.position.x = -2;
-  add(engine.group);
+  // Data shown in the details panel: product master data and asset data; the lines add live entries.
+  const tagKind = (entries, kind) => Object.fromEntries(Object.entries(entries).map(([id, d]) => [id, { kind, ...d }]));
+  const data = { ...tagKind(productData.components, 'product'), ...tagKind(assetData.stations, 'asset') };
+
+  // Showcase engine: a product instance on display (axis along world X, intake toward -X).
+  const display = layout.displays[0];
+  const showcase = instantiate(display.product, { id: display.id, params: display.params, tagMeshes: false });
+  showcase.object.position.fromArray(display.position);
+  add(showcase.object);
+  const engine = showcase.api.engine;
   const airflow = createAirflow();
   engine.group.add(airflow.points);
 
-  // Factory building: 7 × 5 sections of 10 m around the showcase engine and both lines.
-  const building = createBuilding({
-    lengthSections: 7, widthSections: 5, center: new THREE.Vector3(0, -1.3, -8.27),
-    unitsPerMeter: UNITS_PER_METER, docksAtZ: [-11, -23], doorsAt: [1, 5],
+  // The factory: every asset instance of the layout. The AFP cell's workpiece is a product instance.
+  const workpiece = instantiate(layout.lines.nacelle.afp.product, { id: 'inlet-fs-panel' });
+  const assets = loadLayout(layout, {
+    ctx: (a) => (a.id === layout.lines.nacelle.afp.cell ? { workpiece } : {}),
+    selectable: (id) => id in data || /^agv-|kit-agv$/.test(id),
   });
-  add(building.group);
+  add(assets.root);
+  const building = assets.get('building').api;
+  const mannequin = assets.get('showcase-mannequin');
 
-  const mannequin = createMannequin();
-  mannequin.group.scale.setScalar(UNITS_PER_METER);
-  mannequin.group.position.set(-3.4, -1.33, -0.3);
-  mannequin.group.rotation.y = Math.atan2(-5.2 + 3.4, 5.6 + 0.3);
-  add(mannequin.group);
-
-  // Data shown in the details panel; the assembly line adds live AGV entries to it.
-  const data = { ...componentData.components, ...stationData.stations };
-  const line = createAssemblyLine({ data });
-  add(line.group);
+  const line = createLines({ layout, assets, data, afpWorkpiece: workpiece });
+  const { TAKT, DWELL } = line;
   // ?t=<seconds> in the URL starts the lines at that time (handy for screenshots).
   let lineTime = Number(new URLSearchParams(location.search).get('t')) || 0;
 
@@ -77,8 +74,9 @@ export function createFactory({ scene, gl, camera, getControls }) {
   const cutPlane = new THREE.Plane(new THREE.Vector3(0, 0, -1), 0);
   const settings = { cutaway: true, airflow: true, walls: true, roof: true, mannequin: true, orbit: false, lineRunning: true, throttle: 0.5 };
 
-  const components = new Map([...engine.components, ...line.components]);
-  const inspector = createInspector({ camera, renderer: gl, roots: [engine.group, line.group], components, data, panel: false });
+  // pickable things: the showcase engine's components, and every asset and product instance on the lines
+  const components = new Map([...engine.components, ...collectComponents(assets.root)]);
+  const inspector = createInspector({ camera, renderer: gl, roots: [engine.group, assets.root], components, data, panel: false });
 
   // Camera views: the showcase engine, the lines, or one station.
   const views = {
@@ -88,7 +86,7 @@ export function createFactory({ scene, gl, camera, getControls }) {
   };
   for (const st of line.stations) {
     const c = st.center;
-    views[st.id] = { name: stationData.stations[st.id]?.name ?? st.title, pos: new THREE.Vector3(c.x - 3.2, 1.9, c.z + 7), target: new THREE.Vector3(c.x, 0, c.z) };
+    views[st.id] = { name: assetData.stations[st.id]?.name ?? st.title, pos: new THREE.Vector3(c.x - 3.2, 1.9, c.z + 7), target: new THREE.Vector3(c.x, 0, c.z) };
   }
   let flight = null;
   function flyTo(id) {
@@ -134,7 +132,7 @@ export function createFactory({ scene, gl, camera, getControls }) {
       if (key === 'airflow') airflow.points.visible = value;
       if (key === 'walls') building.options.walls = value;
       if (key === 'roof') building.options.roof = value;
-      if (key === 'mannequin') mannequin.group.visible = value;
+      if (key === 'mannequin') mannequin.object.visible = value;
       if (key === 'orbit') { const c = getControls(); if (c) { c.autoRotate = value; c.autoRotateSpeed = 0.8; } }
     },
     setAfpSpeed(v) { line.afp?.setSpeed(v); },
@@ -153,7 +151,7 @@ export function createFactory({ scene, gl, camera, getControls }) {
     const flicker = 1 + (Math.random() - 0.5) * 0.15 * sim.heat;
     for (const m of engine.combustorMaterials) m.emissiveIntensity = sim.heat * (0.8 + 1.6 * sim.n2) * flicker;
     for (const m of engine.turbineMaterials) m.emissiveIntensity = sim.heat * sim.n2 * 0.35;
-    mannequin.update(elapsed);
+    mannequin.api.update(elapsed);
     if (settings.lineRunning) lineTime += dt;
     line.update(lineTime, dt);
     if (flight) {
@@ -180,7 +178,7 @@ export function createFactory({ scene, gl, camera, getControls }) {
       products: line.products.map((p) => p.state()).filter(Boolean),
       // Each nacelle station builds the parts for the engine that reaches station 6 a few takts later: N1 for the
       // engine now at station 2, N2 at station 3, N3 at station 4 (N4 kits it while that engine is at station 5).
-      nacelle: NACELLE_WORK.map(({ stationId, engineSlot }) => {
+      nacelle: line.nacelleWork.map(({ stationId, engineSlot }) => {
         const p = line.products.map((x) => x.state()).find((st) => st && st.slot === engineSlot);
         return { stationId, serial: p ? p.serial : null, moving: p ? p.moving : false, progress: p ? p.progress : 0 };
       }),
@@ -188,7 +186,7 @@ export function createFactory({ scene, gl, camera, getControls }) {
   }
 
   return {
-    update, snapshot, actions, settings, views, data, components, inspector, line, engine,
+    update, snapshot, actions, settings, views, data, components, inspector, line, engine, assets, layout,
     stations: line.stations,
     buildingReady: building.ready.then((r) => ({ ...r, textureFailures: building.textureFailures })),
     dispose() { for (const o of added) scene.remove(o); pmrem.dispose(); },

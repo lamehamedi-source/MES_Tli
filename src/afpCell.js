@@ -7,10 +7,16 @@
 // the rail carries the robot along the tool, and the robot (inverse kinematics) holds the head normal to the surface
 // and aligned with the fibre direction.
 //
-// Built in a bay's local coordinates (floor at FLOOR_Y, the aisle toward +Z). Units are the scene's (1 unit ≈ 1.1 m).
+// Asset/product split: this cell is factory equipment (robot, rail, creel, positioner, layup tool, effectors, dock,
+// kit table). The panel it makes is a product instance (src/products/inletPanel.js) handed to it as the workpiece:
+// the cell generates its program from the workpiece's ply book and reports how much of each ply is laid; the
+// laminate geometry and materials belong to the product.
+//
+// Built in a bay's local coordinates (floor at floorY, the aisle toward +Z). Units are the scene's (1 unit ≈ 1.1 m).
 import * as THREE from 'three';
 import { createSixAxisRobot } from './robot.js';
-import { generateProgram, panelOutline, plyGeometry, HEAD } from './afpProgram.js';
+import { generateProgram, HEAD } from './afpProgram.js';
+import { cylinderPatch as patch } from './products/inletPanel.js';
 
 const deg = THREE.MathUtils.degToRad;
 
@@ -30,11 +36,6 @@ const mat = {
   feed: new THREE.MeshStandardMaterial({ color: 0x30343a, roughness: 0.6, metalness: 0.1 }),
   accent: new THREE.MeshStandardMaterial({ color: 0x1f5fa8, roughness: 0.45, metalness: 0.3 }),
 };
-// Each ply's carbon, with a slight difference between orientations so the plies read apart.
-const plyMaterial = (angle) => new THREE.MeshStandardMaterial({
-  color: { 45: 0x23252a, [-45]: 0x1b1c20, 0: 0x2b2d33, 90: 0x17181b }[angle] ?? 0x202226,
-  roughness: 0.42, metalness: 0.25, side: THREE.DoubleSide,
-});
 
 // Cell layout (bay-local units)
 const TOOL_Z = -0.8;           // positioner axis, along X, toward the back of the bay
@@ -50,19 +51,9 @@ const HOLD = 6;                // s, the finished panel waits before the next cy
 
 // After the AFP plies the robot changes to the ply gripper and places one complete pre-cut prepreg ply (a woven
 // doubler) from the kit table onto the panel, then changes back.
-const PICK_PLACE = {
-  id: 'D01', material: 'WOVEN PREPREG 0/90 (doubler)',
-  sizeX: 0.32, sizeS: 0.27, // half-sizes along the tool axis and around it
-  x: 0.05, s: 0.12,         // centre on the panel (unrolled coordinates)
-  durations: { change: 16, pick: 10, place: 12 },
-};
-const DOUBLER_R = TOOL_R + PLY_STEP * 9.5; // on top of ply 8
-const GRIP_R = DOUBLER_R + 0.0015;         // gripper face curvature: the tool's, at the doubler's top
+// The ply (size and place on the panel) comes from the workpiece's ply book; the timing is the cell's.
+const PP_DURATIONS = { change: 16, pick: 10, place: 12 };
 const FACE_Y = 0.42;                       // gripper face below the flange (robot-model metres)
-
-// Panel: 8-ply quasi-isotropic stack, 0° along the tool axis; inner plies drop off toward the edges.
-const STACK = [45, -45, 0, 90, 90, 0, -45, 45];
-const INSET = [0, 0.02, 0.05, 0.08, 0.08, 0.05, 0.02, 0];
 
 const box = (w, h, d, m) => new THREE.Mesh(new THREE.BoxGeometry(w, h, d), m);
 const cyl = (r, h, m, seg = 24) => new THREE.Mesh(new THREE.CylinderGeometry(r, r, h, seg), m);
@@ -113,54 +104,13 @@ function afpHead() {
   return { head: g, tcp: new THREE.Vector3(0, 0.61, 0.06), feedInlet: new THREE.Vector3(0, 0.12, -0.25), heater };
 }
 
-// Woven (2x2 twill) carbon prepreg look for the complete ply.
-function wovenTexture() {
-  const c = document.createElement('canvas');
-  c.width = c.height = 64;
-  const g = c.getContext('2d');
-  for (let y = 0; y < 8; y++) for (let x = 0; x < 8; x++) {
-    const over = ((x + y) % 4) < 2;
-    g.fillStyle = over ? '#4a4f58' : '#23252a';
-    g.fillRect(x * 8, y * 8, 8, 8);
-    g.fillStyle = over ? 'rgba(255,255,255,0.12)' : 'rgba(255,255,255,0.04)';
-    g.fillRect(x * 8 + 1, y * 8 + 1, over ? 6 : 2, over ? 2 : 6);
-  }
-  const t = new THREE.CanvasTexture(c);
-  t.wrapS = t.wrapT = THREE.RepeatWrapping;
-  t.repeat.set(10, 10);
-  t.colorSpace = THREE.SRGBColorSpace;
-  return t;
-}
-const wovenMat = new THREE.MeshStandardMaterial({ map: wovenTexture(), roughness: 0.32, metalness: 0.35, side: THREE.DoubleSide });
+// Backing film under the pre-cut plies on the kit table (the plies' material is the product's).
 const filmMat = new THREE.MeshStandardMaterial({ color: 0xe8e0b0, roughness: 0.6 });
-
-// A patch of a cylinder surface: around the axis by ±halfArc (radians) and along it by ±halfLen, as a grid.
-// place(a, z) gives each point; the patch faces outward.
-function patch(halfArc, halfLen, place, nu = 24, nv = 12) {
-  const pos = [];
-  const idx = [];
-  for (let j = 0; j <= nv; j++) for (let i = 0; i <= nu; i++) {
-    const p = place(-halfArc + (2 * halfArc * i) / nu, -halfLen + (2 * halfLen * j) / nv);
-    pos.push(p.x, p.y, p.z);
-  }
-  const uv = [];
-  for (let j = 0; j <= nv; j++) for (let i = 0; i <= nu; i++) uv.push(i / nu, j / nv);
-  for (let j = 0; j < nv; j++) for (let i = 0; i < nu; i++) {
-    const a = j * (nu + 1) + i, b = a + 1, c = a + nu + 1, d = c + 1;
-    idx.push(a, c, b, b, c, d);
-  }
-  const geo = new THREE.BufferGeometry();
-  geo.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
-  geo.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2));
-  geo.setIndex(idx);
-  geo.computeVertexNormals();
-  return geo;
-}
 
 // Ply gripper (robot-model metres, flange frame like the AFP head: +Y toward the part). Its local Z runs along the
 // tool axis and its curved vacuum face matches the tool, so it conforms a complete ply to the panel. Returns the
 // gripper, its TCP (centre of the face) and the ply it carries (hidden until picked).
-function plyGripper() {
+function plyGripper(PICK_PLACE, GRIP_R, wovenMat) {
   const g = new THREE.Group();
   const plate = cyl(0.12, 0.04, mat.headDark);
   plate.position.y = 0.02;
@@ -201,15 +151,19 @@ function plyGripper() {
   return { gripper: g, tcp: new THREE.Vector3(0, FACE_Y, 0), carried };
 }
 
-export function createAfpCell(floorY) {
+/**
+ * workpiece: a product instance of leap.inlet-fs-panel (its api.layOn builds the laminate on the tool).
+ */
+export function createAfpCell(floorY, workpiece) {
   const group = new THREE.Group();
   const axisY = floorY + AXIS_Y_ABOVE_FLOOR;
 
   // ---- the program ----
-  const program = generateProgram({
-    plies: STACK.map((angle, i) => ({ angle, outline: panelOutline(0.8, 0.92, 0.22, INSET[i]) })),
-    pickPlace: PICK_PLACE,
-  });
+  const { plyBook, materials } = workpiece.package;
+  const PICK_PLACE = { ...plyBook.doubler, durations: PP_DURATIONS };
+  const STACK = plyBook.plies.map((p) => p.angle);
+  const wovenMat = materials.woven();
+  const program = generateProgram({ plies: plyBook.plies, pickPlace: PICK_PLACE });
   const cycle = program.totalTime + HOLD;
 
   // ---- positioner: headstock, tailstock and the turning layup tool ----
@@ -236,18 +190,11 @@ export function createAfpCell(floorY) {
     tool.add(rib);
   }
 
-  // ---- the laminate: every tow of every ply, revealed in the order the head lays it ----
-  const plies = program.plies.map((ply, i) => {
-    const g = plyGeometry(ply, TOOL_R + PLY_STEP * (i + 1), TOOL_R);
-    const geo = new THREE.BufferGeometry();
-    geo.setAttribute('position', new THREE.BufferAttribute(g.positions, 3));
-    geo.setAttribute('normal', new THREE.BufferAttribute(g.normals, 3));
-    geo.setDrawRange(0, 0);
-    const mesh = new THREE.Mesh(geo, plyMaterial(ply.angle));
-    mesh.frustumCulled = false;
-    tool.add(mesh);
-    return { mesh, geo, ...g };
-  });
+  // ---- the workpiece: the panel product, laid on the tool ----
+  workpiece.api.layOn(program, TOOL_R, PLY_STEP);
+  tool.add(workpiece.object);
+  const plies = workpiece.api.plies;
+  const GRIP_R = workpiece.api.doublerRadius + 0.0015; // gripper face curvature: the tool's, at the doubler's top
 
   // ---- linear rail, carriage and robot ----
   const rail = box(RAIL_LEN + 0.6, 0.12, 0.8, mat.rail);
@@ -305,8 +252,7 @@ export function createAfpCell(floorY) {
 
   // ---- end effectors: the AFP head and the ply gripper, each on the flange or in its dock slot ----
   const { head, tcp: AFP_TCP, feedInlet, heater } = afpHead();
-  const heaterMat = heater.material;
-  const { gripper, tcp: GRIP_TCP, carried } = plyGripper();
+    const { gripper, tcp: GRIP_TCP, carried } = plyGripper(PICK_PLACE, GRIP_R, wovenMat);
   const robot = createSixAxisRobot({ livery: 'white' }); // TCP = flange; tool points are converted below
   robot.root.scale.setScalar(ROBOT_SCALE);
   robot.root.position.y = 0.12 + PEDESTAL;
@@ -372,16 +318,7 @@ export function createAfpCell(floorY) {
   }
   const PICK_TCP = new THREE.Vector3(TABLE.x, TABLE.y + KIT_PLIES * PLY_T, TABLE.z);
 
-  // the placed doubler on the panel (tool frame, like the plies)
-  const placed = new THREE.Mesh(
-    patch(PICK_PLACE.sizeS / TOOL_R, PICK_PLACE.sizeX, (a, z) => {
-      const phi = Math.PI / 2 + PICK_PLACE.s / TOOL_R + a;
-      return new THREE.Vector3(PICK_PLACE.x + z, DOUBLER_R * Math.sin(phi), DOUBLER_R * Math.cos(phi));
-    }),
-    wovenMat,
-  );
-  placed.visible = false;
-  tool.add(placed);
+  const placed = workpiece.api.doubler; // the doubler on the panel belongs to the product
 
   // flexible tow feed bundle from the creel along the arm to the head (straight to the head when it is docked)
   const feed = new THREE.Mesh(new THREE.BufferGeometry(), mat.feed);
@@ -437,8 +374,8 @@ export function createAfpCell(floorY) {
     const curPly = tau >= program.totalTime || step.pp ? plies.length : step.ply;
     status.towsOn = 0;
     plies.forEach((p, i) => {
-      if (i < curPly) { p.geo.setDrawRange(0, p.segmentCount * 6); return; }
-      if (i > curPly) { p.geo.setDrawRange(0, 0); return; }
+      if (i < curPly) { p.setLaid(p.segmentCount); return; }
+      if (i > curPly) { p.setLaid(0); return; }
       const ply = program.plies[i];
       const ci = step.course;
       let count = ci < p.courseIndex.length ? p.courseIndex[ci].start : p.segmentCount;
@@ -454,7 +391,7 @@ export function createAfpCell(floorY) {
       } else if (step.type === 'retract' || step.type === 'inspect') {
         count = ci + 1 < p.courseIndex.length ? p.courseIndex[ci + 1].start : p.segmentCount;
       }
-      p.geo.setDrawRange(0, count * 6);
+      p.setLaid(count);
       status.courses = ply.courses.length;
     });
   }
@@ -563,7 +500,7 @@ export function createAfpCell(floorY) {
       flange = afpFlange(x, yaw, lift, step.ply);
     }
     reveal(done ? program.totalTime : tau, step);
-    heaterMat.emissiveIntensity = status.phase === 'laying' ? 1.6 : 0;
+    heater.material.emissiveIntensity = status.phase === 'laying' ? 1.6 : 0;
 
     // positioner: turn the working point to the top of the tool
     tool.rotation.x = s / TOOL_R;
