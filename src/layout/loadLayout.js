@@ -1,4 +1,4 @@
-// Build the factory from its layout (src/layout/factory.layout.json): create every asset instance from the catalog,
+// Build the factory from its layout (public/layout/factory.layout.json): create every asset instance from the catalog,
 // parent it, place it. Returns the instances by id. Products are not in the layout: the lines put them on mounts.
 import * as THREE from 'three';
 import { instantiate } from '../catalog/index.js';

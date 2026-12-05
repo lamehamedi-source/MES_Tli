@@ -2,6 +2,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { useFrame, useThree } from '@react-three/fiber';
 import { createFactory } from '../factory/createFactory.js';
+import { loadLayoutFile } from '../layout/layoutStore.js';
 import { useLive, useUi } from '../state/store.js';
 import { ingestMes } from '../state/mockMes.js';
 import { ingestSimulated, startMqtt } from '../state/tags.js';
@@ -16,7 +17,19 @@ export function FactoryScene() {
   const [factory, setFactory] = useState(null);
 
   useEffect(() => {
-    const f = createFactory({ scene, gl, camera, getControls: () => get().controls });
+    let f = null;
+    let cancelled = false;
+    let cleanup = () => {};
+    // the layout is a file (public/layout/factory.layout.json, or this browser's saved copy): load it, then build
+    loadLayoutFile().then(({ layout, source }) => {
+      if (cancelled) return;
+      f = createFactory({ scene, gl, camera, getControls: () => get().controls, layout, layoutSource: source });
+      cleanup = start(f);
+    }).catch((e) => useUi.setState({ buildingStatus: { text: e.message, error: true, visible: true } }));
+    return () => { cancelled = true; cleanup(); f?.dispose(); };
+  }, [scene, gl, camera, get]);
+
+  function start(f) {
     setFactory(f);
     useUi.setState({ factory: f });
     f.inspector.onSelect((id) => {
@@ -41,8 +54,10 @@ export function FactoryScene() {
       if (s.loaded && (s.config !== prev.config || s.password !== prev.password || !prev.loaded)) { stopMqtt(); stopMqtt = startMqtt(); }
     });
     loadConfig();
-    return () => { unsubscribe(); stopMqtt(); f.dispose(); };
-  }, [scene, gl, camera, get]);
+    // imported models saved in the layout load after the factory (their files are read back)
+    f.importsReady.then((problems) => useUi.setState((s) => ({ imports: s.imports + 1, importProblems: problems })));
+    return () => { unsubscribe(); stopMqtt(); };
+  }
 
   const acc = useRef(0);
   const tick = useRef(0);

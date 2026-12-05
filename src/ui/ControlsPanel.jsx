@@ -17,8 +17,19 @@ function Section({ title, children, open: initial = true }) {
   );
 }
 
-// Import a 3D XML file (CATIA / 3DEXPERIENCE / SOLIDWORKS, tessellated) as a catalog package and place it.
+const SAVED = {
+  file: 'Saved to the layout (factory.layout.json, file in public/imports).',
+  browser: 'Kept in this browser: the layout file could not be written here',
+  none: 'Not saved: in the scene for this session only',
+};
+
+// Import a 3D XML file (CATIA / 3DEXPERIENCE / SOLIDWORKS, tessellated) as a catalog package, place it and save it
+// to the layout; list the imported models with a Remove button.
 function ImportModel({ factory }) {
+  useUi((s) => s.imports); // re-render when imports change
+  const problems = useUi((s) => s.importProblems);
+  const [removing, setRemoving] = useState(null);
+  const imported = factory.actions.imported();
   const [kind, setKind] = useState('product');
   const [units, setUnits] = useState('mm');
   const [zUp, setZUp] = useState(true);
@@ -37,7 +48,7 @@ function ImportModel({ factory }) {
       if (placeAt === 'showcase') factory.actions.flyToPoint(factory.assets.get(r.id).object.getWorldPosition(new THREE.Vector3()));
       else factory.actions.flyTo(placeAt);
     } catch (e) {
-      setResult({ ok: false, error: e.message });
+      setResult({ ok: false, error: `Could not import: ${e.message}` });
     }
     setBusy(false);
   };
@@ -66,9 +77,31 @@ function ImportModel({ factory }) {
       {result && (result.ok ? (
         <div className="muted small import-result">
           Imported <b>{result.name}</b>: {result.parts} parts, {Math.round(result.triangles).toLocaleString()} triangles, {result.sizeMeters.join(' × ')} m.
+          <div>{SAVED[result.savedTo]}{result.savedTo !== 'file' ? ` (${result.reason}).` : ''}</div>
           {result.warnings.map((w, i) => <div key={i} className="warn">{w}</div>)}
         </div>
-      ) : <div className="small warn">Could not import: {result.error}</div>)}
+      ) : <div className="small warn">{result.error}</div>)}
+      {problems.map((p, i) => <div key={i} className="small warn">Not loaded from the layout: {p}</div>)}
+      {imported.length > 0 && (
+        <div className="catalog">
+          <div className="muted small">In the layout ({factory.layoutSource === 'browser' ? 'this browser\'s copy' : 'factory.layout.json'})</div>
+          <ul>
+            {imported.map((m) => (
+              <li key={m.id}>
+                <button className="link" onClick={() => factory.actions.select(m.id)}>{m.name.replace(' (imported)', '')}</button>
+                <span className="muted small">{m.kind === 'asset' ? 'asset' : 'product'} · {m.location}</span>
+                <button className="count" disabled={removing === m.id} title="Remove from the scene and the layout" onClick={async () => {
+                  setRemoving(m.id);
+                  const r = await factory.actions.removeImported(m.id);
+                  setRemoving(null);
+                  setResult(r ? { ok: false, error: r.savedTo === 'file' ? `Removed ${m.name.replace(' (imported)', '')} from the layout.` : `Removed; kept in this browser (${r.reason}).` } : null);
+                  useUi.setState((s) => ({ imports: s.imports + 1 }));
+                }}>{removing === m.id ? '…' : 'Remove'}</button>
+              </li>
+            ))}
+          </ul>
+        </div>
+      )}
     </div>
   );
 }

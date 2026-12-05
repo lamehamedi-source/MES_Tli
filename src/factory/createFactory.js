@@ -1,5 +1,5 @@
 // The smart-factory scene, built OIP-style from two catalogs kept apart: the factory's assets (src/catalog: building,
-// bays, equipment, robots, AGVs, operators), placed by the layout (src/layout/factory.layout.json), and the products
+// bays, equipment, robots, AGVs, operators), placed by the layout (public/layout/factory.layout.json), and the products
 // (src/products: engine, nacelle parts, AFP panel), which the lines create and put on the assets' mount points.
 // React Three Fiber owns the scene. React renders and drives the frame loop; this module keeps
 // the scene's own logic (engine simulation, line time, camera flights, picking) and exposes actions and state.
@@ -8,11 +8,11 @@ import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
 import { createAirflow } from '../flow.js';
 import { createInspector } from '../inspector.js';
 import { collectComponents } from '../engine.js';
-import { instantiate } from '../catalog/index.js';
+import { instantiate, removePackage } from '../catalog/index.js';
+import { saveLayoutFile, saveImportFile, readImportFile, deleteImportFile } from '../layout/layoutStore.js';
 import { import3DXML } from '../importers/importModel.js';
 import { productData } from '../products/index.js';
 import assetData from '../layout/assetData.json';
-import layout from '../layout/factory.layout.json';
 import { loadLayout } from '../layout/loadLayout.js';
 import { createLines } from '../sim/lines.js';
 
@@ -20,7 +20,11 @@ import { createLines } from '../sim/lines.js';
 export const UNITS_PER_METER = 1.8 / 1.98;
 
 
-export function createFactory({ scene, gl, camera, getControls }) {
+/**
+ * layout: the factory layout (public/layout/factory.layout.json, loaded by the caller). layoutSource: 'file' or
+ * 'browser' (where it came from).
+ */
+export function createFactory({ scene, gl, camera, getControls, layout, layoutSource = 'file' }) {
   const added = [];
   const add = (...objs) => { scene.add(...objs); added.push(...objs); };
 
@@ -58,7 +62,10 @@ export function createFactory({ scene, gl, camera, getControls }) {
 
   // The factory: every asset instance of the layout. The AFP cell's workpiece is a product instance.
   const workpiece = instantiate(layout.lines.nacelle.afp.product, { id: 'inlet-fs-panel' });
-  const assets = loadLayout(layout, {
+  // instances of imported packages wait until their files are read back (restoreImports below)
+  layout.packages ??= [];
+  const importedIds = new Set(layout.packages.map((p) => p.id));
+  const assets = loadLayout({ ...layout, assets: layout.assets.filter((a) => !importedIds.has(a.packageId)) }, {
     ctx: (a) => (a.id === layout.lines.nacelle.afp.cell ? { workpiece } : {}),
     selectable: (id) => id in data || /^agv-|kit-agv$/.test(id),
   });
@@ -124,6 +131,53 @@ export function createFactory({ scene, gl, camera, getControls }) {
     sim.heat = approach(sim.heat, heatTarget, heatTau, dt);
   }
 
+  // ---- imported packages (3D XML) and their instances ----
+  function nextImportId() {
+    let n = 1;
+    while (assets.instances.has(`imported-${n}`) || layout.assets.some((a) => a.id === `imported-${n}`)) n++;
+    return `imported-${n}`;
+  }
+  function placeImported(pkg, entry, report) {
+    const inst = instantiate(pkg.id, { id: entry.id, ctx: { instanceId: entry.id } });
+    inst.object.position.fromArray(entry.position);
+    inst.object.rotation.y = entry.rotationY ?? 0;
+    inst.parent = entry.parent ?? null;
+    (entry.parent ? assets.get(entry.parent).object : assets.root).add(inst.object);
+    assets.instances.set(entry.id, inst);
+    inst.object.traverse((o) => { if (o.isMesh) o.castShadow = false; });
+    // pickable: its parts (or the whole) join the inspector's components, with their own base colours
+    for (const [cid, c] of collectComponents(inst.object)) {
+      for (const m of c.materials.values()) m.userData.baseColor = m.color.clone();
+      components.set(cid, c);
+    }
+    const where = entry.parent ? (data[entry.parent]?.name ?? entry.parent) : 'Showcase area';
+    data[entry.id] = {
+      name: `${pkg.name} (imported)`, kind: pkg.kind, package: pkg.id, location: where,
+      description: `${pkg.description} ${report.parts} parts, ${Math.round(report.triangles).toLocaleString()} triangles, ${report.sizeMeters.join(' × ')} m.`,
+      structure: report.structure, notes: report.warnings.length ? report.warnings.join(' ') : undefined,
+    };
+    for (const p of inst.api.partIds) {
+      data[p.id] = { name: p.name, kind: pkg.kind, package: pkg.id, partOf: `${pkg.name} (${entry.id})`, reference: p.reference, location: where };
+    }
+    return inst;
+  }
+  /** Read the layout's imported packages back from their files and place their instances. → problems found */
+  async function restoreImports() {
+    const problems = [];
+    for (const p of layout.packages) {
+      try {
+        const name = p.source.file.replace(/^imports\//, '');
+        const bytes = await readImportFile(name);
+        const { pkg, report } = await import3DXML({ name: p.source.originalName ?? name, arrayBuffer: async () => bytes },
+          { kind: p.kind, units: p.source.units, zUp: p.source.zUp, id: p.id, name: p.name });
+        for (const entry of layout.assets.filter((a) => a.packageId === p.id)) placeImported(pkg, entry, report);
+      } catch (e) {
+        problems.push(`${p.name}: ${e.message}`);
+      }
+    }
+    return problems;
+  }
+
   const actions = {
     start() { if (sim.state === 'off' || sim.state === 'stopping') sim.state = 'starting'; },
     stop() { if (sim.state !== 'off') sim.state = 'stopping'; },
@@ -141,36 +195,47 @@ export function createFactory({ scene, gl, camera, getControls }) {
     flyToPoint,
     select(id) { inspector.select(id || null); },
     /**
-     * Import a 3D XML file as a catalog package and place one instance: on a work centre's bay (its id) or in the
-     * showcase area. Returns the import report.
+     * Import a 3D XML file as a catalog package, place one instance (on a work centre's bay, or in the showcase
+     * area), and save both to the layout. Returns the import report and where it was saved.
      */
     async importModel(file, { kind, units, zUp, placeAt }) {
-      const { pkg, report } = await import3DXML(file, { kind, units, zUp });
-      const n = [...assets.instances.keys()].filter((k) => k.startsWith('imported-')).length + 1;
-      const id = `imported-${n}`;
-      const inst = instantiate(pkg.id, { id, ctx: { instanceId: id } });
-      const bay = placeAt && placeAt !== 'showcase' ? assets.get(placeAt) : null;
-      // in a bay: the free floor at its front-left corner (the centre holds the line's carriers and fixtures)
-      if (bay) { inst.object.position.set(-1.9, 0, 2.3); bay.object.add(inst.object); }
-      else { inst.object.position.set(4.2 + 3 * ((n - 1) % 3), -1.3, 1.6); assets.root.add(inst.object); }
-      inst.parent = bay ? placeAt : null;
-      assets.instances.set(id, inst);
-      inst.object.traverse((o) => { if (o.isMesh) o.castShadow = false; });
-      // pickable: its parts (or the whole) join the inspector's components, with their own base colours
-      for (const [cid, c] of collectComponents(inst.object)) {
-        for (const m of c.materials.values()) m.userData.baseColor = m.color.clone();
-        components.set(cid, c);
+      const { pkg, bytes, report } = await import3DXML(file, { kind, units, zUp });
+      const fileName = `${pkg.id.replace(/^import\./, '')}.3dxml`;
+      const id = nextImportId();
+      const bay = placeAt && placeAt !== 'showcase' ? placeAt : null;
+      const k = [...assets.instances.values()].filter((a) => a.packageId.startsWith('import.') && a.parent === bay).length;
+      const entry = bay
+        ? { id, packageId: pkg.id, position: [-1.9 + 1.6 * (k % 3), 0, 2.3], parent: bay }
+        : { id, packageId: pkg.id, position: [4.2 + 3 * (k % 3), -1.3, 1.6 + 3 * Math.floor(k / 3)] };
+      placeImported(pkg, entry, report);
+      // save: the file first, then the layout that points to it
+      const savedFile = await saveImportFile(fileName, bytes);
+      layout.packages.push({ id: pkg.id, kind: pkg.kind, name: pkg.name, source: { format: '3DXML', file: `imports/${fileName}`, originalName: file.name, units, zUp } });
+      layout.assets.push(entry);
+      const saved = await saveLayoutFile(layout);
+      return { id, ...report, savedTo: [saved, savedFile].some((x) => x.savedTo === 'none') ? 'none' : saved.savedTo === 'file' && savedFile.savedTo === 'file' ? 'file' : 'browser', reason: saved.reason ?? savedFile.reason };
+    },
+    /** Remove an imported instance from the scene and the layout (and its package and file, if no longer used). */
+    async removeImported(id) {
+      const inst = assets.instances.get(id);
+      if (!inst || !inst.packageId.startsWith('import.')) return null;
+      inst.object.removeFromParent();
+      assets.instances.delete(id);
+      for (const key of [...components.keys()]) if (key === id || key.startsWith(`${id}/`)) { components.delete(key); delete data[key]; }
+      if (inspector.selected === id || inspector.selected?.startsWith(`${id}/`)) inspector.select(null);
+      layout.assets = layout.assets.filter((a) => a.id !== id);
+      if (!layout.assets.some((a) => a.packageId === inst.packageId)) {
+        const pkg = layout.packages.find((p) => p.id === inst.packageId);
+        layout.packages = layout.packages.filter((p) => p.id !== inst.packageId);
+        removePackage(inst.packageId);
+        if (pkg) await deleteImportFile(pkg.source.file.replace(/^imports\//, ''));
       }
-      const where = bay ? (data[placeAt]?.name ?? placeAt) : 'Showcase area';
-      data[id] = {
-        name: `${pkg.name} (imported)`, kind: pkg.kind, package: pkg.id, location: where,
-        description: `${pkg.description} ${report.parts} parts, ${Math.round(report.triangles).toLocaleString()} triangles, ${report.sizeMeters.join(' × ')} m.`,
-        structure: report.structure, notes: report.warnings.length ? report.warnings.join(' ') : undefined,
-      };
-      for (const p of inst.api.partIds) {
-        data[p.id] = { name: p.name, kind: pkg.kind, package: pkg.id, partOf: `${pkg.name} (${id})`, reference: p.reference, location: where };
-      }
-      return { id, ...report };
+      return saveLayoutFile(layout);
+    },
+    /** The imported instances now in the layout. */
+    imported() {
+      return layout.assets.filter((a) => a.packageId.startsWith('import.') && assets.instances.has(a.id))
+        .map((a) => ({ id: a.id, name: data[a.id]?.name ?? a.id, kind: assets.get(a.id).kind, location: data[a.id]?.location ?? '' }));
     },
   };
   actions.set('cutaway', true);
@@ -219,7 +284,8 @@ export function createFactory({ scene, gl, camera, getControls }) {
   }
 
   return {
-    update, snapshot, actions, settings, views, data, components, inspector, line, engine, assets, layout,
+    update, snapshot, actions, settings, views, data, components, inspector, line, engine, assets, layout, layoutSource,
+    importsReady: restoreImports(),
     stations: line.stations,
     buildingReady: building.ready.then((r) => ({ ...r, textureFailures: building.textureFailures })),
     dispose() { for (const o of added) scene.remove(o); pmrem.dispose(); },

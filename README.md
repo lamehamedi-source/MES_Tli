@@ -82,7 +82,7 @@ it makes kept in two separate catalogs:
 |---|---|---|
 | **Asset catalog** | [`src/catalog/`](src/catalog) | Packages for the factory: building, bay floor, signs, crane, workbench, tool cart, monitor, turntable, panel fixtures, actuator rig, AGV, operator, robot AFP cell. Ids `sf.*`. |
 | **Product catalog** | [`src/products/`](src/products) | Packages for what the factory makes: LEAP-1A engine (with its BOM and routing), inlet cowl, fan cowl and thrust reverser halves, nacelle kit, AFP inlet panel (with its ply book). Ids `leap.*`. Master data in `productData.json`. |
-| **Layout** | [`src/layout/factory.layout.json`](src/layout/factory.layout.json) | The scene: one line per asset instance `{ id, packageId, params, position, rotationY, parent }`, plus the line configuration (work centres, carriers, fixtures, takt). Asset data in `assetData.json`. |
+| **Layout** | [`public/layout/factory.layout.json`](public/layout/factory.layout.json) | The scene: one line per asset instance `{ id, packageId, params, position, rotationY, parent }`, plus the line configuration (work centres, carriers, fixtures, takt) and imported packages. Loaded at start-up. Asset data in `assetData.json`. |
 | **Lines** | [`src/sim/lines.js`](src/sim/lines.js) | Creates product instances and puts them on the assets' mount points (AGV `carry`, turntable `top`, fixture `cradle`, AFP cell `tool`); moves the carriers; sets each product's build state from its routing. |
 
 A package (`definePackage` in [`src/catalog/catalog.js`](src/catalog/catalog.js)) has an id, kind (`asset` or
@@ -111,7 +111,15 @@ define it in `src/products/` (geometry, BOM, routing) and reference it from a li
 Each first-level part of the product structure is picked on its own, with its instance name and reference; the whole
 import shows its product structure and any warnings. **Not supported:** CGR (binary) geometry, exact B-rep/NURBS, PMI
 and textures. Export with tessellated ("3D XML for visualization") geometry; parts with CGR geometry are listed in the
-warnings and imported without geometry. Imports last for the session.
+warnings and imported without geometry.
+
+**Imports are saved to the layout.** The file is stored in `public/imports/` and the layout
+([`public/layout/factory.layout.json`](public/layout/factory.layout.json)) gets a `packages` entry pointing to it
+(kind, units, Z up) and an asset instance using it (position, parent work centre), so the model is there again after a
+reload, like the built-in equipment. **Remove** in the Import section takes it out of the scene and the layout (and
+deletes the file when no instance uses it any more). The app's server writes these files (`npm run dev`, `preview`
+or `serve`; `RTFDT_READONLY=1` refuses writes). Where the hosting is read-only (the published page), the layout and
+the files are kept in the browser (IndexedDB) instead. Commit `public/layout/` and `public/imports/` to share them.
 
 ## Component data
 
@@ -134,7 +142,7 @@ inside always shows. **Building walls** and **Building roof** in the panel turn 
 
 ## Assembly lines
 
-Behind the showcase engine are two lines (layout in `src/layout/factory.layout.json`, logic in `src/sim/lines.js`): a 7-station engine pulse line, and a 5-station nacelle line behind it that feeds engine station 6. Each bay has operators, a workbench, a tool cart, a station monitor and an overhead sign. An overhead crane runs along the engine line.
+Behind the showcase engine are two lines (layout in `public/layout/factory.layout.json`, logic in `src/sim/lines.js`): a 7-station engine pulse line, and a 5-station nacelle line behind it that feeds engine station 6. Each bay has operators, a workbench, a tool cart, a station monitor and an overhead sign. An overhead crane runs along the engine line.
 
 ### Engine line and AGVs
 

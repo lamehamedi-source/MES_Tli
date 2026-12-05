@@ -5,5 +5,5 @@ import './assets/transport.js';
 import './assets/people.js';
 import './assets/robotics.js';
 
-export { definePackage, getPackage, listPackages, instantiate, resolveParams } from './catalog.js';
+export { definePackage, getPackage, hasPackage, removePackage, listPackages, instantiate, resolveParams } from './catalog.js';
 export { AXIS_HEIGHT, UNITS_PER_METER } from './assets/common.js';

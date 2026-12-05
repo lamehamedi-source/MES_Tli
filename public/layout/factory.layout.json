@@ -1,7 +1,8 @@
 {
   "format": 1,
-  "_comment": "Factory layout (OIP-style scene): asset instances of catalog packages (src/catalog), each with an id, packageId, params, position (world, or relative to its parent), rotationY and parent. Products are not placed here: the lines put product instances (src/products) on the assets' mount points. Units: 1 unit = 1.1 m; the floor is at y = -1.3.",
+  "_comment": "Factory layout (OIP-style scene): asset instances of catalog packages (src/catalog), each with an id, packageId, params, position (world, or relative to its parent), rotationY and parent. Products are not placed here: the lines put product instances (src/products) on the assets' mount points. \"packages\" holds packages imported from files (3D XML in public/imports), used by instances like the built-in ones. Saved by the app when imports are added or removed. Units: 1 unit = 1.1 m; the floor is at y = -1.3.",
   "floorY": -1.3,
+  "packages": [],
   "assets": [
     {"id":"building","packageId":"sf.building","params":{"lengthSections":7,"widthSections":5,"docksAtZ":"-11,-23","doorsAt":"1,5"},"position":[0,-1.3,-8.27]},
     {"id":"showcase-mannequin","packageId":"sf.operator","position":[-3.4,-1.33,-0.3],"rotationY":-0.2961},

@@ -12,7 +12,8 @@ export const useUi = create((set) => ({
   selectedOrder: null,  // a production order number
   listing: null,        // { title, lines } while the program listing is open
   configOpen: false,    // the Factory configuration dialog
-  imports: 0,           // 3D XML files imported this session (lists refresh on change)
+  imports: 0,           // changes to the imported models (lists refresh on change)
+  importProblems: [],   // imported models in the layout that could not be loaded
   buildingStatus: { text: 'Building: loading…', error: false, visible: true },
   set: (patch) => set(patch),
 }));

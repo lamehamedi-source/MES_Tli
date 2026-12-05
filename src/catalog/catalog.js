@@ -46,6 +46,11 @@ export function getPackage(id) {
   return p;
 }
 
+export const hasPackage = (id) => packages.has(id);
+
+/** Take a package out of the catalog (an imported package whose last instance was removed). */
+export function removePackage(id) { packages.delete(id); }
+
 /** Packages of one kind ('asset' or 'product'), for listings. */
 export function listPackages(kind) {
   return [...packages.values()].filter((p) => !kind || p.kind === kind);

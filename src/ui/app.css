@@ -181,3 +181,6 @@ button:disabled { opacity: 0.5; cursor: not-allowed; }
 .import-result { margin-top: 6px; }
 .warn { color: #ffb84d; margin-top: 3px; }
 .panel .build { padding: 8px 2px 2px; border-top: 1px solid #262c35; margin-top: 6px; font-variant-numeric: tabular-nums; }
+.catalog button.link { background: none; border: 0; padding: 0; color: #cfe6ff; cursor: pointer; font: inherit; text-align: left; }
+.catalog button.link:hover { text-decoration: underline; }
+.catalog li button.count { padding: 1px 6px; font-size: 11px; }

@@ -10,6 +10,10 @@ To release: add your notes under **Unreleased**, then run `npm run release -- pa
 version in `package.json` and turns **Unreleased** into the new version's heading, with the date and commit range.
 
 ## Unreleased
+- Imported 3D XML models are saved to the layout: the file goes to `public/imports/`, the layout gets a package entry
+  and an instance, and the model loads again on start-up. **Remove** takes it out of the scene and the layout.
+- The layout moved to `public/layout/factory.layout.json` and is loaded at start-up; the app's server can write it
+  (keeping the one-instance-per-line format). Read-only hosting keeps the layout and files in the browser instead.
 - This changelog, a build stamp (version, commit, build time) in the app and in `dist/version.json`, and
   `npm run release`.
 
