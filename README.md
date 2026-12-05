@@ -90,6 +90,23 @@ it lays belongs to the product. The **Catalog** section of the controls lists bo
 To add equipment: define a package in `src/catalog/assets/`, then add instances to the layout. To add a product:
 define it in `src/products/` (geometry, BOM, routing) and reference it from a line in the layout.
 
+## Importing 3D XML (CATIA / 3DEXPERIENCE / SOLIDWORKS)
+
+**Import 3D XML** in the controls loads a `.3dxml` file into the catalog as a new package, either a **product** or a
+**factory asset**, and places one instance in the showcase area or on a work centre's bay. The importer
+([`src/importers/threeDxml.js`](src/importers/threeDxml.js)) reads:
+
+- the ZIP archive and its `Manifest.xml`, the product structure (`Reference3D`, `Instance3D` with `RelativeMatrix`,
+  `ReferenceRep`, `InstanceRep`), assemblies of any depth, parts used several times;
+- tessellated geometry in `.3DRep` files (or inline): nested `Rep`s, faces as triangles, strips and fans, normals,
+  per-rep and per-face colours (the full-detail faces; coarser `PolygonalLOD`s are skipped);
+- units (mm, cm, m, inch) and Z-up → Y-up, chosen in the panel.
+
+Each first-level part of the product structure is picked on its own, with its instance name and reference; the whole
+import shows its product structure and any warnings. **Not supported:** CGR (binary) geometry, exact B-rep/NURBS, PMI
+and textures. Export with tessellated ("3D XML for visualization") geometry; parts with CGR geometry are listed in the
+warnings and imported without geometry. Imports last for the session.
+
 ## Component data
 
 Hover over a part to see its name and serial number; click it (or pick it in the **Component** dropdown) to open a panel with its details and a link to its inspection booklet. Press Esc or click empty space to close it.

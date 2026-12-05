@@ -1,5 +1,6 @@
 // Scene controls (replaces the lil-gui panel): engine, views, display, lines, components, live data.
 import { useMemo, useState } from 'react';
+import * as THREE from 'three';
 import { useLive, useTags, useUi } from '../state/store.js';
 import { listPackages } from '../catalog/index.js';
 
@@ -13,6 +14,62 @@ function Section({ title, children, open: initial = true }) {
       <button className="sec-head" onClick={() => setOpen(!open)} aria-expanded={open}>{open ? '▾' : '▸'} {title}</button>
       {open && <div className="sec-body">{children}</div>}
     </section>
+  );
+}
+
+// Import a 3D XML file (CATIA / 3DEXPERIENCE / SOLIDWORKS, tessellated) as a catalog package and place it.
+function ImportModel({ factory }) {
+  const [kind, setKind] = useState('product');
+  const [units, setUnits] = useState('mm');
+  const [zUp, setZUp] = useState(true);
+  const [placeAt, setPlaceAt] = useState('showcase');
+  const [busy, setBusy] = useState(false);
+  const [result, setResult] = useState(null);
+  const run = async (file) => {
+    if (!file) return;
+    setBusy(true);
+    setResult(null);
+    try {
+      const r = await factory.actions.importModel(file, { kind, units, zUp, placeAt });
+      setResult({ ok: true, ...r });
+      useUi.setState((s) => ({ imports: s.imports + 1 }));
+      factory.actions.select(r.id);
+      if (placeAt === 'showcase') factory.actions.flyToPoint(factory.assets.get(r.id).object.getWorldPosition(new THREE.Vector3()));
+      else factory.actions.flyTo(placeAt);
+    } catch (e) {
+      setResult({ ok: false, error: e.message });
+    }
+    setBusy(false);
+  };
+  return (
+    <div className="import">
+      <label className="row">Import as
+        <select value={kind} onChange={(e) => setKind(e.target.value)}>
+          <option value="product">Product</option><option value="asset">Factory asset</option>
+        </select>
+      </label>
+      <label className="row">File units
+        <select value={units} onChange={(e) => setUnits(e.target.value)}>
+          <option value="mm">mm</option><option value="cm">cm</option><option value="m">m</option><option value="in">inch</option>
+        </select>
+      </label>
+      <label className="row toggle"><input type="checkbox" checked={zUp} onChange={(e) => setZUp(e.target.checked)} /> Z up (CATIA)</label>
+      <label className="row">Place at
+        <select value={placeAt} onChange={(e) => setPlaceAt(e.target.value)}>
+          <option value="showcase">Showcase area</option>
+          {factory.stations.map((st) => <option key={st.id} value={st.id}>{factory.views[st.id]?.name ?? st.id}</option>)}
+        </select>
+      </label>
+      <label className={`file-btn row ${busy ? 'busy' : ''}`}>{busy ? 'Importing…' : 'Choose a .3dxml file…'}
+        <input type="file" accept=".3dxml,.xml" hidden disabled={busy} onChange={(e) => { run(e.target.files[0]); e.target.value = ''; }} />
+      </label>
+      {result && (result.ok ? (
+        <div className="muted small import-result">
+          Imported <b>{result.name}</b>: {result.parts} parts, {Math.round(result.triangles).toLocaleString()} triangles, {result.sizeMeters.join(' × ')} m.
+          {result.warnings.map((w, i) => <div key={i} className="warn">{w}</div>)}
+        </div>
+      ) : <div className="small warn">Could not import: {result.error}</div>)}
+    </div>
   );
 }
 
@@ -37,6 +94,7 @@ export function ControlsPanel() {
   const afpSpeed = useUi((s) => s.afpSpeed);
   const labels = useUi((s) => s.labels);
   const selectedId = useUi((s) => s.selectedId);
+  const imports = useUi((s) => s.imports);
   const engine = useLive((s) => s.engine);
   const takt = useLive((s) => s.takt);
   const mqtt = useTags((s) => s.mqtt);
@@ -44,12 +102,12 @@ export function ControlsPanel() {
 
   const components = useMemo(() => (factory
     ? [...factory.components.keys()].map((id) => [id, factory.data[id]?.name ?? id]).sort((a, b) => a[1].localeCompare(b[1]))
-    : []), [factory]);
+    : []), [factory, imports]); // eslint-disable-line react-hooks/exhaustive-deps
   const instanceCount = useMemo(() => {
     const n = {};
     if (factory) for (const a of factory.assets.instances.values()) n[a.packageId] = (n[a.packageId] ?? 0) + 1;
     return n;
-  }, [factory]);
+  }, [factory, imports]); // eslint-disable-line react-hooks/exhaustive-deps
   if (!factory) return null;
 
   return (
@@ -109,12 +167,15 @@ export function ControlsPanel() {
             <Toggle k="roof" label="Building roof" />
             <Toggle k="mannequin" label="Mannequin (1.75 m)" />
           </Section>
+          <Section title="Import 3D XML" open={false}>
+            <ImportModel factory={factory} />
+          </Section>
           <Section title="Catalog" open={false}>
             {[['asset', 'Factory assets'], ['product', 'Products']].map(([kind, title]) => (
               <div key={kind} className="catalog">
                 <div className="muted small">{title}</div>
                 <ul>
-                  {listPackages(kind).map((p) => (
+                  {listPackages(kind).map((p) => ( // (re-listed after each import)
                     <li key={p.id} title={p.description ?? ''}>
                       <b>{p.name}</b> <span className="muted small">{p.id} · {p.category}</span>
                       <span className="count">{kind === 'asset' ? instanceCount[p.id] ?? 0 : p.partNumber}</span>

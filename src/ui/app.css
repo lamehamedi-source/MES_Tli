@@ -175,3 +175,8 @@ button:hover { background: #2f3b4e; }
 button.primary { background: var(--blue); border-color: var(--blue); color: #fff; font-weight: 600; }
 button:disabled { opacity: 0.5; cursor: not-allowed; }
 @media (max-width: 700px) { .modal.cfg { inset: 2%; } }
+.import .file-btn { display: block; text-align: center; padding: 5px 8px; border: 1px dashed #4a5563; border-radius: 4px; cursor: pointer; margin-top: 4px; }
+.import .file-btn:hover { border-color: #4fc3ff; color: #fff; }
+.import .file-btn.busy { opacity: .6; cursor: progress; }
+.import-result { margin-top: 6px; }
+.warn { color: #ffb84d; margin-top: 3px; }

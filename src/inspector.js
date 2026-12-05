@@ -24,6 +24,9 @@ export const FIELDS = [
   ['taktTime', 'Takt time'],
   ['tooling', 'Tooling'],
   ['layup', 'Layup (AFP program)'],
+  ['partOf', 'Part of'],
+  ['reference', 'Reference (part number)'],
+  ['structure', 'Product structure'],
   ['tasks', 'Tasks'],
   ['notes', 'Notes'],
 ];

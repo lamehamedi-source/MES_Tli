@@ -82,7 +82,7 @@ export function resolveParams(pkg, params = {}) {
 export function instantiate(packageId, { id, params, ctx = {}, tagMeshes = true } = {}) {
   const pkg = getPackage(packageId);
   const resolved = resolveParams(pkg, params);
-  const built = pkg.build(resolved, ctx);
+  const built = pkg.build(resolved, { instanceId: id, ...ctx });
   const object = built.object;
   object.name = id ?? pkg.id;
   object.userData.instanceId = id;

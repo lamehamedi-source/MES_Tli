@@ -9,6 +9,7 @@ import { createAirflow } from '../flow.js';
 import { createInspector } from '../inspector.js';
 import { collectComponents } from '../engine.js';
 import { instantiate } from '../catalog/index.js';
+import { import3DXML } from '../importers/importModel.js';
 import { productData } from '../products/index.js';
 import assetData from '../layout/assetData.json';
 import layout from '../layout/factory.layout.json';
@@ -139,6 +140,38 @@ export function createFactory({ scene, gl, camera, getControls }) {
     flyTo,
     flyToPoint,
     select(id) { inspector.select(id || null); },
+    /**
+     * Import a 3D XML file as a catalog package and place one instance: on a work centre's bay (its id) or in the
+     * showcase area. Returns the import report.
+     */
+    async importModel(file, { kind, units, zUp, placeAt }) {
+      const { pkg, report } = await import3DXML(file, { kind, units, zUp });
+      const n = [...assets.instances.keys()].filter((k) => k.startsWith('imported-')).length + 1;
+      const id = `imported-${n}`;
+      const inst = instantiate(pkg.id, { id, ctx: { instanceId: id } });
+      const bay = placeAt && placeAt !== 'showcase' ? assets.get(placeAt) : null;
+      // in a bay: the free floor at its front-left corner (the centre holds the line's carriers and fixtures)
+      if (bay) { inst.object.position.set(-1.9, 0, 2.3); bay.object.add(inst.object); }
+      else { inst.object.position.set(4.2 + 3 * ((n - 1) % 3), -1.3, 1.6); assets.root.add(inst.object); }
+      inst.parent = bay ? placeAt : null;
+      assets.instances.set(id, inst);
+      inst.object.traverse((o) => { if (o.isMesh) o.castShadow = false; });
+      // pickable: its parts (or the whole) join the inspector's components, with their own base colours
+      for (const [cid, c] of collectComponents(inst.object)) {
+        for (const m of c.materials.values()) m.userData.baseColor = m.color.clone();
+        components.set(cid, c);
+      }
+      const where = bay ? (data[placeAt]?.name ?? placeAt) : 'Showcase area';
+      data[id] = {
+        name: `${pkg.name} (imported)`, kind: pkg.kind, package: pkg.id, location: where,
+        description: `${pkg.description} ${report.parts} parts, ${Math.round(report.triangles).toLocaleString()} triangles, ${report.sizeMeters.join(' × ')} m.`,
+        structure: report.structure, notes: report.warnings.length ? report.warnings.join(' ') : undefined,
+      };
+      for (const p of inst.api.partIds) {
+        data[p.id] = { name: p.name, kind: pkg.kind, package: pkg.id, partOf: `${pkg.name} (${id})`, reference: p.reference, location: where };
+      }
+      return { id, ...report };
+    },
   };
   actions.set('cutaway', true);
 
