@@ -191,6 +191,9 @@ export function ControlsPanel() {
               {components.map(([id, name]) => <option key={id} value={id}>{name}</option>)}
             </select>
           </Section>
+          <div className="build muted small" title={`Branch ${__BUILD__.branch} · built ${__BUILD__.builtAt}${__BUILD__.uncommittedChanges ? ' · with uncommitted changes' : ''} · see CHANGELOG.md`}>
+            v{__BUILD__.version} · build {__BUILD__.commit}{__BUILD__.uncommittedChanges ? '+' : ''} · {__BUILD__.builtAt.slice(0, 16).replace('T', ' ')} UTC
+          </div>
         </div>
       )}
     </aside>

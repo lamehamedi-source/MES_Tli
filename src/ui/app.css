@@ -180,3 +180,4 @@ button:disabled { opacity: 0.5; cursor: not-allowed; }
 .import .file-btn.busy { opacity: .6; cursor: progress; }
 .import-result { margin-top: 6px; }
 .warn { color: #ffb84d; margin-top: 3px; }
+.panel .build { padding: 8px 2px 2px; border-top: 1px solid #262c35; margin-top: 6px; font-variant-numeric: tabular-nums; }

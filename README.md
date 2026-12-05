@@ -67,6 +67,12 @@ It starts itself when the page loads. The control panel has:
 - **Mannequin (1.75 m)**: a wooden artist's mannequin standing beside the engine for scale (`src/mannequin.js`). The model uses the LEAP-1A's ~1.98 m fan diameter, so the two are to scale.
 - **Orbit camera**: slowly circles the engine.
 
+## Versions and changes
+
+See [`CHANGELOG.md`](CHANGELOG.md) for every version and its commits. Each build shows its version, commit and
+build time at the bottom of the **Smart Factory** panel and writes them to `version.json` in `dist/`. To release a
+version: `npm run release -- patch|minor|major`.
+
 ## Factory model: asset catalog, product catalog, layout
 
 The scene follows the Open Industry Project's model (part packages and scene instances), with the factory and what
