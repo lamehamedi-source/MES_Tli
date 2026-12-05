@@ -367,11 +367,13 @@ export function createAssemblyLine({ data = {} } = {}) {
   const kitStationX = slotX(NACELLE_INSTALL_STATION);
   const nacelleX = (i) => kitStationX - (NACELLE_STATIONS.length - 1 - i) * BAY_WIDTH;
   let turntable = null;
+  const nacelleBays = {};
   let afp = null;
   NACELLE_STATIONS.forEach((st, i) => {
     const bay = new THREE.Group();
     bay.position.x = nacelleX(i);
     nacelleLine.add(bay);
+    nacelleBays[st.id] = bay;
     bay.add(bayFloor(st.label));
     furnishBay(bay, `NACELLE ${st.label}`, st.title);
     // the AFP cell needs one operator, clear of the robot's reach; the other stations two
@@ -556,6 +558,8 @@ export function createAssemblyLine({ data = {} } = {}) {
     group, components, stations, changed, update, afp: afp?.cell ?? null,
     // the products on the line: each engine (the order data belongs to it), the AGV carrying it, and live state
     products: products.map((p) => ({ agvId: p.id, engine: p.eng.group, state: () => p.state })),
+    // nacelle stations: their bays (labels anchor on the parts in them) and the takt timing they work to
+    nacelleBays,
     takt: () => ({ cycle: Math.floor(lastT / TAKT), inTakt: lastT % TAKT, dwell: DWELL, takt: TAKT }),
   };
 }

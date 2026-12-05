@@ -3,7 +3,7 @@
 import { useMemo, useState } from 'react';
 import * as THREE from 'three';
 import { useLive, useOrders, useUi } from '../state/store.js';
-import { OPERATIONS } from '../state/mockMes.js';
+import { OPERATIONS, nacellePartsFor } from '../state/mockMes.js';
 
 const clock = (sec) => `${Math.floor(sec / 60)}:${String(Math.floor(sec % 60)).padStart(2, '0')}`;
 
@@ -59,6 +59,21 @@ function OrderDetail({ order }) {
             </div>
           );
         })}
+      </div>
+      <h4>Nacelle parts</h4>
+      <div className="ops">
+        {nacellePartsFor(mine[0]).map((row, r) => (
+          <div key={row.name} className="op" title={`${row.op} ${row.title}`}>
+            <span className="op-no">{row.op}</span>
+            <span className="op-title">{row.name}</span>
+            <span className="op-cells">
+              {mine.map((u, k) => {
+                const p = nacellePartsFor(u.status === 'planned' ? null : u)[r];
+                return <i key={k} title={`${p.serial ?? '—'}: ${p.status}`} className={p.status === 'done' ? 'done' : p.status === 'in work' ? 'work' : ''} />;
+              })}
+            </span>
+          </div>
+        ))}
       </div>
       <h4>Events</h4>
       <ul className="events">

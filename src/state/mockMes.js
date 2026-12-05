@@ -14,6 +14,25 @@ export const OPERATIONS = [
   { op: '0070', station: 'station-7', title: 'Final inspection & dispatch' },
 ];
 
+// Nacelle parts built for each engine at the nacelle stations (sub-operations of the engine's order). Each station
+// works on the parts of one engine per takt: N1 for the engine at station 2, N2 at station 3, N3 at station 4.
+export const NACELLE_OPS = [
+  { op: 'N010', station: 'nacelle-1', title: 'Inlet cowl assembly', engineSlot: 1, parts: [{ name: 'Inlet cowl', prefix: 'IC' }] },
+  { op: 'N020', station: 'nacelle-2', title: 'Fan cowl assembly', engineSlot: 2, parts: [{ name: 'Fan cowl LH', prefix: 'FCL' }, { name: 'Fan cowl RH', prefix: 'FCR' }] },
+  { op: 'N030', station: 'nacelle-3', title: 'Thrust reverser assembly', engineSlot: 3, parts: [{ name: 'Thrust reverser LH', prefix: 'TRL' }, { name: 'Thrust reverser RH', prefix: 'TRR' }] },
+];
+export const partSerial = (prefix, engineSerial) => `DEMO-${prefix}-${engineSerial}`;
+
+/** The nacelle parts of an engine and their status, from where the engine is on the line. */
+export function nacellePartsFor(unit) {
+  return NACELLE_OPS.flatMap((n) => n.parts.map((part) => {
+    const slot = unit?.slot ?? -2;
+    const done = unit?.status === 'complete' || slot > n.engineSlot || (slot === n.engineSlot && unit.progress >= 1);
+    const status = done ? 'done' : slot === n.engineSlot ? 'in work' : 'waiting';
+    return { op: n.op, title: n.title, station: n.station, name: part.name, serial: partSerial(part.prefix, unit?.serial), status };
+  }));
+}
+
 const FIRST_SERIAL = 560100;
 export const esnOf = (serial) => `DEMO-ESN-${serial}`;
 export const orderOf = (serial) => `DEMO-PO-${4100 + Math.floor((serial - FIRST_SERIAL) / UNITS_PER_ORDER)}`;
@@ -33,6 +52,8 @@ function newOrder(orderNo) {
     due: new Date(Date.UTC(2026, 11, 8 + i)).toISOString().slice(0, 10),
   };
 }
+
+const doneNacelle = new Set(); // station:engine pairs whose parts are logged as completed
 
 /** Feed one live snapshot (from the factory) into the orders store. */
 export function ingestMes(snap) {
@@ -67,6 +88,25 @@ export function ingestMes(snap) {
     }
     units[serial] = u;
   }
+  // nacelle parts in work at N1–N3, each for one engine (and its order)
+  const parts = {};
+  for (const w of snap.nacelle ?? []) {
+    const n = NACELLE_OPS.find((x) => x.station === w.stationId);
+    if (!n || w.serial == null) continue;
+    const working = !w.moving;
+    const progress = working ? Math.min(1, w.progress / 0.5) : 1;
+    parts[w.stationId] = n.parts.map((part) => ({
+      id: partSerial(part.prefix, w.serial), name: part.name, op: n.op, opTitle: n.title, stationId: w.stationId,
+      engineSerial: w.serial, esn: esnOf(w.serial), orderNo: orderOf(w.serial),
+      status: progress >= 1 ? 'done' : 'in work', progress,
+    }));
+    const key = `${w.stationId}:${w.serial}`;
+    if (progress >= 1 && !doneNacelle.has(key)) {
+      doneNacelle.add(key);
+      log(w.serial, 'nacelle', `${n.parts.map((pt) => `${pt.name} ${partSerial(pt.prefix, w.serial)}`).join(' and ')} ${n.parts.length > 1 ? 'were' : 'was'} completed (${n.op}) for ${esnOf(w.serial)}`);
+    }
+  }
+
   // units no longer on the line after the last station have gone to the test cell
   for (const [serial, u] of Object.entries(units)) {
     if (!seen.has(Number(serial)) && u.status !== 'complete') {
@@ -86,5 +126,5 @@ export function ingestMes(snap) {
       progress: ops / (o.quantity * OPERATIONS.length),
     };
   }
-  useOrders.setState({ units, orders, events: events.slice(-300) });
+  useOrders.setState({ units, orders, parts, events: events.slice(-300) });
 }

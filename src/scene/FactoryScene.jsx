@@ -7,6 +7,7 @@ import { ingestMes } from '../state/mockMes.js';
 import { ingestSimulated, startMqtt } from '../state/tags.js';
 import { ProductLabels } from './ProductLabels.jsx';
 import { TagBoards } from './TagBoards.jsx';
+import { NacellePartLabels } from './NacellePartLabels.jsx';
 
 const SAMPLE_EVERY = 0.2; // s
 
@@ -57,6 +58,7 @@ export function FactoryScene() {
   return factory ? (
     <>
       <ProductLabels factory={factory} />
+      <NacellePartLabels factory={factory} />
       <TagBoards factory={factory} />
     </>
   ) : null;

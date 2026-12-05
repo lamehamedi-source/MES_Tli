@@ -23,10 +23,12 @@ function Board({ board, point, title }) {
   const [level, setLevel] = useState(2);
   const showBoards = useUi((s) => s.labels.tags);
   const selectedOrder = useUi((s) => s.selectedOrder);
-  const orderHere = useTags((s) => (board.station ? s.tags[`${board.id}.order`]?.value : null));
+  const orderHere = useTags((s) => (board.station || board.nacelle ? s.tags[`${board.id}.order`]?.value : null));
   const live = useTags((s) => (board.tags ?? []).some((id) => s.tags[id]?.source === 'mqtt'));
   const rows = board.station
     ? bindings.stationTags.map((st) => [`${board.id}.${st.suffix}`, st])
+    : board.nacelle
+    ? [...bindings.nacelleTags.map((st) => [`${board.id}.${st.suffix}`, st]), ...(board.extraTags ?? []).map((id) => [id, bindings.tags[id] ?? { label: id }])]
     : board.tags.map((id) => [id, bindings.tags[id] ?? { label: id }]);
   const mine = selectedOrder && orderHere === selectedOrder;
   if (!showBoards) return null;
@@ -62,7 +64,8 @@ export function TagBoards({ factory }) {
       const a = b.anchor;
       const st = a.station ? centres[a.station] : null;
       const point = st ? [st.center.x + a.offset[0], st.center.y + a.offset[1], st.center.z + a.offset[2]] : a.world;
-      const title = b.title ?? (st ? `${st.id.replace('station-', 'Station ')} · ${st.title}` : b.id);
+      const name = st ? st.id.replace('station-', 'Station ').replace(/^nacelle-(\d)$/, 'Nacelle N$1') : b.id;
+      const title = b.title ?? (st ? `${name} · ${st.title}` : b.id);
       return { board: b, point, title };
     });
   }, [factory]);

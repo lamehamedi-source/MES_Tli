@@ -109,6 +109,8 @@ button:hover { background: #2f3b4e; }
 .plabel-meta { color: var(--muted); font-size: 11px; }
 .plabel-bar { margin: 2px 0; }
 
+.plabel.part { border-left-color: #a855f7; }
+.plabel.part.done { border-left-color: var(--done); }
 .plabel.compact { min-width: 0; flex-direction: row; gap: 6px; padding: 2px 6px; font-size: 11px; border-left-width: 3px; }
 .plabel.compact .plabel-esn { font-size: 11px; }
 

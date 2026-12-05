@@ -24,6 +24,11 @@ panels. The demo scene is a simplified LEAP-style high-bypass turbofan built pro
 - **On the products.** Each engine carries its own label wherever it is carried: serial number, order, current
   operation, progress and build state (the AGV is shown only as its current carrier). Far away the label shrinks to a
   chip (serial and operation). Click a label to select its order.
+- **Nacelle parts (N1–N3).** Each nacelle station builds the parts for one engine per takt (N1 for the engine at
+  station 2, N2 at station 3, N3 at station 4), as operations N010 inlet cowl, N020 fan cowls and N030 thrust
+  reversers of that engine's order. Each part carries its own label (part serial, order, engine it is for, operation,
+  progress), and the N1–N3 tag boards show state, parts, order, engine, work and one process value each (turntable,
+  latches rigged, actuator test). The order panel shows each engine's nacelle parts.
 - **Orders panel (left).** Orders with status and progress, filter and search by order or serial; the selected
   order's engines, an operations grid (done / in work per engine) and its events. Selecting an order rings its engines,
   highlights the stations holding them and flies the camera there.

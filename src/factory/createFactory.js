@@ -15,6 +15,13 @@ import { createAssemblyLine, TAKT, DWELL } from '../assemblyLine.js';
 // Scale reference: the fan is ~1.98 m across on a LEAP-1A and 1.8 units here.
 export const UNITS_PER_METER = 1.8 / 1.98;
 
+// nacelle station → slot (0-based station index) of the engine whose parts it is building
+const NACELLE_WORK = [
+  { stationId: 'nacelle-1', engineSlot: 1 },
+  { stationId: 'nacelle-2', engineSlot: 2 },
+  { stationId: 'nacelle-3', engineSlot: 3 },
+];
+
 export function createFactory({ scene, gl, camera, getControls }) {
   const added = [];
   const add = (...objs) => { scene.add(...objs); added.push(...objs); };
@@ -171,6 +178,12 @@ export function createFactory({ scene, gl, camera, getControls }) {
       takt: { untilMove, moving: untilMove <= 0, takt: TAKT, dwell: DWELL },
       afp: line.afp ? { ...line.afp.status } : null,
       products: line.products.map((p) => p.state()).filter(Boolean),
+      // Each nacelle station builds the parts for the engine that reaches station 6 a few takts later: N1 for the
+      // engine now at station 2, N2 at station 3, N3 at station 4 (N4 kits it while that engine is at station 5).
+      nacelle: NACELLE_WORK.map(({ stationId, engineSlot }) => {
+        const p = line.products.map((x) => x.state()).find((st) => st && st.slot === engineSlot);
+        return { stationId, serial: p ? p.serial : null, moving: p ? p.moving : false, progress: p ? p.progress : 0 };
+      }),
     };
   }
 

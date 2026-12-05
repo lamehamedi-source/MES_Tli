@@ -2,7 +2,7 @@
 // broker over WebSocket and overrides the simulated values it covers while they are fresh.
 import bindings from '../data/bindings.json';
 import { useTags } from './store.js';
-import { orderOf, esnOf } from './mockMes.js';
+import { orderOf, esnOf, NACELLE_OPS, partSerial } from './mockMes.js';
 
 const clock = (sec) => `${Math.floor(sec / 60)}:${String(Math.floor(sec % 60)).padStart(2, '0')}`;
 const STATIONS = ['station-1', 'station-2', 'station-3', 'station-4', 'station-5', 'station-6', 'station-7'];
@@ -29,6 +29,21 @@ export function ingestSimulated(snap, dt) {
     put(`${id}.order`, a ? orderOf(a.serial) : '—');
     put(`${id}.esn`, a ? esnOf(a.serial) : '—');
     put(`${id}.progress`, working ? Math.min(100, (a.progress / 0.5) * 100) : a?.moving ? 100 : 0);
+  }
+  // nacelle stations N1–N3: the parts in work and the engine and order they are for
+  for (const w of snap.nacelle ?? []) {
+    const id = w.stationId;
+    const n = NACELLE_OPS.find((x) => x.station === id);
+    const progress = w.serial == null ? 0 : w.moving ? 100 : Math.min(100, (w.progress / 0.5) * 100);
+    put(`${id}.state`, w.serial == null ? 'Waiting for order' : w.moving ? 'Changeover' : progress < 100 ? 'Working' : 'Work done');
+    put(`${id}.parts`, w.serial == null ? '—' : n.parts.map((pt) => partSerial(pt.prefix, w.serial).replace('DEMO-', '')).join(', '));
+    put(`${id}.order`, w.serial == null ? '—' : orderOf(w.serial));
+    put(`${id}.esn`, w.serial == null ? '—' : esnOf(w.serial));
+    put(`${id}.progress`, progress);
+    // one station-specific process value each (simulated)
+    if (id === 'nacelle-1') put(`${id}.turntable`, w.serial != null && !w.moving && progress < 100 ? 1.4 : 0);
+    if (id === 'nacelle-2') put(`${id}.latches`, Math.round((progress / 100) * 8));
+    if (id === 'nacelle-3') put(`${id}.actuators`, progress < 60 ? 'Not tested' : progress < 100 ? 'Stroke test' : 'Passed');
   }
   const f = snap.afp;
   if (f) {

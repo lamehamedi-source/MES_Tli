@@ -26,7 +26,8 @@ export const useLive = create(() => ({
 }));
 
 /** Production orders, their units (engines, by serial) and their operation events. */
-export const useOrders = create(() => ({ orders: {}, units: {}, events: [] }));
+// parts: nacelle parts in work, by nacelle station → [{ id, name, op, engineSerial, orderNo, status, progress }]
+export const useOrders = create(() => ({ orders: {}, units: {}, parts: {}, events: [] }));
 
 /** Tag values: id → { value, quality: 'good' | 'stale' | 'bad', ts, source }. */
 export const useTags = create(() => ({ tags: {}, mqtt: { state: 'off', detail: '' } }));
