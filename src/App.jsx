@@ -1,0 +1,28 @@
+// The app: the 3D factory in a React Three Fiber canvas, with production-order and tag data shown in the scene and
+// in panels.
+import { Canvas } from '@react-three/fiber';
+import { OrbitControls } from '@react-three/drei';
+import { FactoryScene } from './scene/FactoryScene.jsx';
+import { ControlsPanel } from './ui/ControlsPanel.jsx';
+import { OrdersPanel } from './ui/OrdersPanel.jsx';
+import { DetailPanel, ListingModal, BuildingStatus } from './ui/Overlays.jsx';
+
+export function App() {
+  return (
+    <>
+      <Canvas
+        shadows="percentage"
+        camera={{ fov: 40, near: 0.05, far: 100, position: [-5.2, 1.4, 5.6] }}
+        gl={{ antialias: true }}
+      >
+        <OrbitControls makeDefault enableDamping target={[-0.8, -0.3, 0]} />
+        <FactoryScene />
+      </Canvas>
+      <OrdersPanel />
+      <ControlsPanel />
+      <DetailPanel />
+      <ListingModal />
+      <BuildingStatus />
+    </>
+  );
+}

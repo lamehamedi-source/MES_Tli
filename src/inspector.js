@@ -3,7 +3,7 @@
 import * as THREE from 'three';
 
 const HOVER = new THREE.Color(0x4fc3ff);
-const FIELDS = [
+export const FIELDS = [
   ['description', 'What happens here'],
   ['esn', 'Engine serial (ESN)'],
   ['location', 'Location'],
@@ -47,7 +47,8 @@ const css = `
 `;
 
 // roots: objects to pick from. components: Map(id -> { meshes, materials }).
-export function createInspector({ camera, renderer, roots, components, data }) {
+// panel: false leaves the details panel to the caller (the React app); picking, highlight and tooltip stay here.
+export function createInspector({ camera, renderer, roots, components, data, panel: ownPanel = true }) {
   document.head.appendChild(Object.assign(document.createElement('style'), { textContent: css }));
   const tip = document.body.appendChild(Object.assign(document.createElement('div'), { className: 'insp-tip' }));
   const panel = document.body.appendChild(Object.assign(document.createElement('div'), { className: 'insp-panel' }));
@@ -157,6 +158,7 @@ export function createInspector({ camera, renderer, roots, components, data }) {
   }
 
   function renderPanel() {
+    if (!ownPanel) return;
     if (!selected) { panel.style.display = 'none'; return; }
     const d = info(selected);
     const el = (tag, props = {}, ...children) => {

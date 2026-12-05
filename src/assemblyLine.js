@@ -464,7 +464,9 @@ export function createAssemblyLine({ data = {} } = {}) {
   }
 
   // t: line time in seconds (stops while the line is paused).
+  let lastT = 0;
   function update(t, dt) {
+    lastT = t;
     changed.clear();
     operators.forEach((op, i) => op.update(t + i * 1.7));
     if (turntable) turntable.rotation.y = t * 0.15;
@@ -505,6 +507,16 @@ export function createAssemblyLine({ data = {} } = {}) {
       for (const { pivot, sign } of p.cowls) pivot.rotation.y = sign * p.cowlAngle;
       setBeacon(p.beacon, moving, t);
 
+      // live state for data displays (orders, labels): which engine, where, how far
+      p.state = {
+        agvId: p.id,
+        serial: 560100 + generation * PRODUCT_COUNT + p.k, // unique, increasing engine number
+        slot, moving, travel, progress, stage,
+        stationId: slot >= 0 ? STATIONS[slot].id : null,
+        stationTitle: slot >= 0 ? STATIONS[slot].title : 'Incoming buffer',
+        nextStationId: slot + 1 < STATIONS.length ? STATIONS[slot + 1].id : null,
+        done: STATIONS[stage].done,
+      };
       const here = slot >= 0 ? `Station ${slot + 1} · ${STATIONS[slot].title}` : 'Incoming buffer';
       const next = slot + 1 < STATIONS.length ? `Station ${slot + 2} · ${STATIONS[slot + 1].title}` : 'Test cell';
       setData(p.id, {
@@ -540,7 +552,12 @@ export function createAssemblyLine({ data = {} } = {}) {
   }
 
   update(0, 0); // fill in the AGV data before anything reads it
-  return { group, components, stations, changed, update, afp: afp?.cell ?? null };
+  return {
+    group, components, stations, changed, update, afp: afp?.cell ?? null,
+    // the products on the line: each engine (the order data belongs to it), the AGV carrying it, and live state
+    products: products.map((p) => ({ agvId: p.id, engine: p.eng.group, state: () => p.state })),
+    takt: () => ({ cycle: Math.floor(lastT / TAKT), inTakt: lastT % TAKT, dwell: DWELL, takt: TAKT }),
+  };
 }
 
 // Dashed arrows on the floor marking the kit AGV's route.

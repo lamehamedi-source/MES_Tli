@@ -8,7 +8,39 @@ npm run dev     # start dev server
 npm run build   # production build into dist/
 ```
 
-The demo is a simplified LEAP-style high-bypass turbofan built procedurally from three.js primitives (`src/engine.js`).
+The app is React with [React Three Fiber](https://r3f.docs.pmnd.rs/) (`src/App.jsx`): the 3D factory renders in an
+R3F canvas, and production-order data and live tags are shown on the products and equipment in the scene and in
+panels. The demo scene is a simplified LEAP-style high-bypass turbofan built procedurally from three.js primitives
+(`src/engine.js`), in a factory with two assembly lines (below).
+
+### Production orders and live tags
+
+- **Structure.** `src/factory/createFactory.js` builds the scene (the original three.js modules, unchanged in
+  behaviour) into the R3F scene; `src/scene/FactoryScene.jsx` runs it every frame and samples it into zustand stores
+  (`src/state/store.js`) five times a second. React components read the stores.
+- **Production orders (mock MES, `src/state/mockMes.js`).** Each engine on the pulse line is one unit (serial number)
+  of a production order of 4 engines; its operations 0010–0070 are the 7 stations. Order status, progress and
+  operation events (arrived, completed, left for the test cell) follow the simulated line. Sample data.
+- **On the products.** Each engine carries its own label wherever it is carried: serial number, order, current
+  operation, progress and build state (the AGV is shown only as its current carrier). Far away the label shrinks to a
+  chip (serial and operation). Click a label to select its order.
+- **Orders panel (left).** Orders with status and progress, filter and search by order or serial; the selected
+  order's engines, an operations grid (done / in work per engine) and its events. Selecting an order rings its engines,
+  highlights the stations holding them and flies the camera there.
+- **Tag boards in the scene.** Defined in [`src/data/bindings.json`](src/data/bindings.json): which tags exist (label,
+  unit, decimals), which board lists them and where each board is anchored (a station or a world position). Each row
+  shows value, unit and quality (green good, amber stale, red no value) and the board shows its source (SIM or LIVE).
+  Add a tag and a board there to show new data without code changes.
+- **Tags.** Simulated from the scene (`src/state/tags.js`): engine N1/N2/EGT, pulse countdown and engines in work,
+  each station's state, order, engine and work progress, and the AFP cell's phase, ply, course, tows feeding, lay
+  speed, heater temperature, compaction and program time.
+- **Live tags over MQTT (optional).** Open the app with `?mqtt=ws://host:port` (and `&prefix=oip` if needed) to
+  subscribe to a broker over WebSocket, for example the Open Industry Project's MQTT publisher. Topics under
+  `<prefix>/tags/` that `bindings.json` maps to a tag override the simulated values while fresh, and turn stale after
+  5 s without updates. The MQTT library loads only when a broker is given. The published claude.ai page cannot open
+  connections to other servers, so it always shows simulated data.
+- **Panels (right).** Engine, views, data display, lines (pulse, AFP speed, program listing), building and component
+  selection. Clicking a component in the scene opens its details at the bottom right.
 
 It starts itself when the page loads. The control panel has:
 
