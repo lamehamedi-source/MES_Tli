@@ -1,0 +1,175 @@
+{
+  "_comment": "Illustrative sample data for the assembly line stations, loosely based on public descriptions of LEAP final assembly (pulse lines; core from GE, fan and LP modules from Safran). It is not CFM's actual process. Set \"sample\" to false once the entries hold real data.",
+  "stations": {
+    "nacelle-0": {
+      "name": "Nacelle N0 \u00b7 AFP layup: inlet fixed-structure panel",
+      "sample": true,
+      "description": "Robot-based automated fibre placement cell, laid out like a Coriolis Composites robot cell (proposed supplier): an industrial robot on a riser and a creel cabinet ride one rail car along a long linear track; a flexible tow bundle feeds 8 tows from the creel along the arm into a compact head on a quick-change plate, with a docking station for head changes; a positioner turns the curved layup tool so each course is laid straight down. The laid-up inlet fixed-structure panel then goes to cure before inlet cowl assembly at N1.",
+      "operators": 1,
+      "taktTime": "1 shift (sample value)",
+      "tooling": "Robot on rail car with riser, creel cabinet, tow feed bundle, compact 8-tow AFP head and conformable vacuum ply gripper on quick-change plates, two-slot docking station, kit table of pre-cut plies, positioner, curved inlet panel layup tool",
+      "tasks": [
+        "Clean and prepare the curved layup tool; load it on the positioner",
+        "Load the carbon prepreg tow spools in the creel",
+        "Run the AFP program: 8 plies, course by course",
+        "In-process inspection of tow placement after each ply",
+        "Head change to the ply gripper; pick the pre-cut woven doubler from the kit table and place it on the panel",
+        "Head change back to the AFP head; unload the laid-up panel and send it to cure"
+      ]
+    },
+    "station-1": {
+      "name": "Station 1 \u00b7 Core receiving & kitting",
+      "sample": true,
+      "description": "The HP core module (HP compressor, combustor, HP turbine) arrives from the core supplier and is placed on the line's AGV cart.",
+      "operators": 2,
+      "taktTime": "1 shift (sample value)",
+      "tooling": "Overhead crane, transfer fixture, RFID reader, borescope",
+      "tasks": [
+        "Receive the core module on its transport stand and transfer it to the AGV cradle",
+        "Check serial numbers and module records against the build order",
+        "Kit the parts for this engine into RFID-tagged bins",
+        "Inspect flanges and ports for damage and contamination"
+      ]
+    },
+    "station-2": {
+      "name": "Station 2 \u00b7 LP turbine module",
+      "sample": true,
+      "description": "The LP turbine module and LP shaft are installed behind the core.",
+      "operators": 2,
+      "taktTime": "1 shift (sample value)",
+      "tooling": "Shaft insertion tool, torque multiplier, laser projector",
+      "tasks": [
+        "Install the LP turbine module on the turbine rear flange",
+        "Insert the LP shaft through the core",
+        "Torque and lock the coupling nut; record torque values",
+        "Fit the exhaust plug"
+      ]
+    },
+    "station-3": {
+      "name": "Station 3 \u00b7 Fan & booster module",
+      "sample": true,
+      "description": "The fan hub frame and booster (LP compressor) are mated to the front of the core.",
+      "operators": 3,
+      "taktTime": "1 shift (sample value)",
+      "tooling": "Module mating fixture, run-out gauges, overhead crane",
+      "tasks": [
+        "Mate the fan hub frame and booster to the core front flange",
+        "Couple the LP shaft to the booster/fan disk",
+        "Install the outlet guide vanes",
+        "Check rotor run-out and tip clearances"
+      ]
+    },
+    "station-4": {
+      "name": "Station 4 \u00b7 Fan blades & spinner",
+      "sample": true,
+      "description": "The composite fan blades are fitted to the fan disk, then the spinner.",
+      "operators": 2,
+      "taktTime": "1 shift (sample value)",
+      "tooling": "Blade installation tool, balance weights, torque wrenches",
+      "tasks": [
+        "Install the 18 fan blades in their moment-weighted order",
+        "Install blade retainers and platforms",
+        "Fit the spinner",
+        "Trim balance check of the fan"
+      ]
+    },
+    "station-5": {
+      "name": "Station 5 \u00b7 Externals dressing",
+      "sample": true,
+      "description": "Engine 'dressing': the accessory gearbox, harnesses, tubes and sensors are installed, then the core cowl.",
+      "operators": 3,
+      "taktTime": "1 shift (sample value)",
+      "tooling": "Harness boards, torque-controlled tools, leak tester",
+      "tasks": [
+        "Install the accessory gearbox and its drive",
+        "Route electrical harnesses and connect sensors",
+        "Install fuel, oil and air tubes; leak-check connections",
+        "Fit the core cowl"
+      ]
+    },
+    "station-6": {
+      "name": "Station 6 \u00b7 Nacelle fit check",
+      "sample": true,
+      "description": "The nacelle kit arrives from the nacelle line on the kit AGV. The panels are fitted and adjusted: inlet cowl, fan cowls (opened on their top hinges for access) and thrust reverser halves.",
+      "operators": 3,
+      "taktTime": "1 shift (sample value)",
+      "tooling": "Cowl handling dollies, gap and step gauges",
+      "tasks": [
+        "Fit the inlet cowl to the fan case",
+        "Hang the fan cowls; check hinge and latch adjustment",
+        "Fit the thrust reverser halves",
+        "Close-up check: steps and gaps between panels"
+      ]
+    },
+    "station-7": {
+      "name": "Station 7 \u00b7 Final inspection & dispatch",
+      "sample": true,
+      "description": "Final quality checks before the engine leaves the line for the test cell and shipping.",
+      "operators": 2,
+      "taktTime": "1 shift (sample value)",
+      "tooling": "Vision inspection cameras, borescope, build-record terminal",
+      "tasks": [
+        "Automated vision inspection of the externals",
+        "Borescope inspection of the gas path",
+        "Close out the build record and sign-offs",
+        "Prepare the engine and transport stand for the test cell"
+      ]
+    },
+    "nacelle-1": {
+      "name": "Nacelle N1 \u00b7 Inlet cowl assembly",
+      "sample": true,
+      "description": "The inlet cowl is assembled lip-down on a turning table: lip skin, acoustic inner barrel and outer barrel.",
+      "operators": 2,
+      "taktTime": "1 shift (sample value)",
+      "tooling": "Turning assembly table, drilling templates, contour gauges",
+      "tasks": [
+        "Fit the acoustic inner barrel to the forward and aft bulkheads",
+        "Install the lip skin and anti-ice duct",
+        "Fit the outer barrel; drill and fasten",
+        "Inspect lip contour and surface finish"
+      ]
+    },
+    "nacelle-2": {
+      "name": "Nacelle N2 \u00b7 Fan cowl assembly",
+      "sample": true,
+      "description": "The left- and right-hand fan cowl halves are assembled on fixtures, with hinges and latches.",
+      "operators": 2,
+      "taktTime": "1 shift (sample value)",
+      "tooling": "Cowl fixtures, latch rigging tools",
+      "tasks": [
+        "Install hinge fittings on the upper edge",
+        "Install latches on the lower edge",
+        "Fit hold-open rods",
+        "Check panel shape on the fixture"
+      ]
+    },
+    "nacelle-3": {
+      "name": "Nacelle N3 \u00b7 Thrust reverser assembly",
+      "sample": true,
+      "description": "The thrust reverser halves are assembled on fixtures: translating sleeve, cascades and actuators.",
+      "operators": 3,
+      "taktTime": "1 shift (sample value)",
+      "tooling": "Reverser fixtures, actuator rig, functional test box",
+      "tasks": [
+        "Install the cascade segments",
+        "Fit the translating sleeve on its tracks",
+        "Install and rig the actuators",
+        "Function-check deploy and stow travel"
+      ]
+    },
+    "nacelle-4": {
+      "name": "Nacelle N4 \u00b7 Nacelle kit check & dispatch",
+      "sample": true,
+      "description": "The panels for one engine are checked and loaded onto the kit AGV, which delivers them to engine station 6 once per takt.",
+      "operators": 1,
+      "taktTime": "1 shift (sample value)",
+      "tooling": "Kit AGV, RFID reader",
+      "tasks": [
+        "Check part and serial numbers against the engine build order",
+        "Load the inlet cowl, fan cowls and reverser halves on the kit AGV",
+        "Release the kit AGV to station 6",
+        "Receive the empty AGV back"
+      ]
+    }
+  }
+}

@@ -1,0 +1,7 @@
+node_modules/
+dist/
+public/config/rtfdt.xml.bak
+public/config/rtfdt.xml.tmp
+public/layout/*.bak
+public/layout/*.tmp
+public/imports/*.tmp

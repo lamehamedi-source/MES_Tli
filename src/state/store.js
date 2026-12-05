@@ -1,0 +1,36 @@
+// Application state (zustand). The scene writes live snapshots a few times a second; the adapters turn them into
+// production orders and tags; React components read what they show.
+import { create } from 'zustand';
+
+/** UI: display settings, selections, panels. */
+export const useUi = create((set) => ({
+  settings: { cutaway: true, airflow: true, walls: true, roof: true, mannequin: true, orbit: false, lineRunning: true, throttle: 0.5 },
+  afpSpeed: 25,
+  view: 'engine',
+  labels: { orders: true, tags: true },
+  selectedId: null,     // a component / station / AGV picked in the scene
+  selectedOrder: null,  // a production order number
+  listing: null,        // { title, lines } while the program listing is open
+  configOpen: false,    // the Factory configuration dialog
+  imports: 0,           // changes to the imported models (lists refresh on change)
+  importProblems: [],   // imported models in the layout that could not be loaded
+  buildingStatus: { text: 'Building: loading…', error: false, visible: true },
+  set: (patch) => set(patch),
+}));
+
+/** Live scene state, sampled from the factory. */
+export const useLive = create(() => ({
+  tick: 0,
+  lineTime: 0,
+  engine: { state: 'off', n1: 0, n2: 0, heat: 0, throttle: 0.5 },
+  takt: { untilMove: 0, moving: false },
+  afp: null,
+  products: [],
+}));
+
+/** Production orders, their units (engines, by serial) and their operation events. */
+// parts: nacelle parts in work, by nacelle station → [{ id, name, op, engineSerial, orderNo, status, progress }]
+export const useOrders = create(() => ({ orders: {}, units: {}, parts: {}, events: [] }));
+
+/** Tag values: id → { value, quality: 'good' | 'stale' | 'bad', ts, source }. */
+export const useTags = create(() => ({ tags: {}, mqtt: { state: 'off', detail: '' } }));

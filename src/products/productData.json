@@ -1,0 +1,156 @@
+{
+  "_comment": "Sample data. Replace the values with real records and the inspectionBooklet links with real URLs. Keys must match the component ids in src/engine.js.",
+  "components": {
+    "inlet-cowl": {
+      "name": "Inlet cowl",
+      "section": "Nacelle",
+      "partNumber": "DEMO-NAC-IN-001",
+      "serialNumber": "DEMO-SN-01000",
+      "status": "Serviceable",
+      "lastInspection": "2026-09-15",
+      "nextInspectionDue": "2027-03-15",
+      "inspectionBooklet": "https://example.com/inspection/inlet-cowl"
+    },
+    "fan-cowl-lh": {
+      "name": "Fan cowl, left-hand",
+      "section": "Nacelle",
+      "partNumber": "DEMO-NAC-FC-L-001",
+      "serialNumber": "DEMO-SN-01037",
+      "status": "Serviceable",
+      "lastInspection": "2026-09-15",
+      "nextInspectionDue": "2027-03-15",
+      "inspectionBooklet": "https://example.com/inspection/fan-cowl-lh"
+    },
+    "fan-cowl-rh": {
+      "name": "Fan cowl, right-hand",
+      "section": "Nacelle",
+      "partNumber": "DEMO-NAC-FC-R-001",
+      "serialNumber": "DEMO-SN-01074",
+      "status": "Serviceable",
+      "lastInspection": "2026-09-15",
+      "nextInspectionDue": "2027-03-15",
+      "inspectionBooklet": "https://example.com/inspection/fan-cowl-rh"
+    },
+    "thrust-reverser-lh": {
+      "name": "Thrust reverser, left-hand half",
+      "section": "Nacelle",
+      "partNumber": "DEMO-NAC-TR-L-001",
+      "serialNumber": "DEMO-SN-01111",
+      "status": "Serviceable",
+      "lastInspection": "2026-09-15",
+      "nextInspectionDue": "2027-03-15",
+      "inspectionBooklet": "https://example.com/inspection/thrust-reverser-lh"
+    },
+    "thrust-reverser-rh": {
+      "name": "Thrust reverser, right-hand half",
+      "section": "Nacelle",
+      "partNumber": "DEMO-NAC-TR-R-001",
+      "serialNumber": "DEMO-SN-01148",
+      "status": "Serviceable",
+      "lastInspection": "2026-09-15",
+      "nextInspectionDue": "2027-03-15",
+      "inspectionBooklet": "https://example.com/inspection/thrust-reverser-rh"
+    },
+    "core-cowl": {
+      "name": "Core cowl",
+      "section": "Nacelle",
+      "partNumber": "DEMO-NAC-CC-001",
+      "serialNumber": "DEMO-SN-01185",
+      "status": "Serviceable",
+      "lastInspection": "2026-09-15",
+      "nextInspectionDue": "2027-03-15",
+      "inspectionBooklet": "https://example.com/inspection/core-cowl"
+    },
+    "exhaust-plug": {
+      "name": "Exhaust plug",
+      "section": "Nacelle",
+      "partNumber": "DEMO-NAC-PLG-001",
+      "serialNumber": "DEMO-SN-01222",
+      "status": "Serviceable",
+      "lastInspection": "2026-09-15",
+      "nextInspectionDue": "2027-03-15",
+      "inspectionBooklet": "https://example.com/inspection/exhaust-plug"
+    },
+    "spinner": {
+      "name": "Spinner",
+      "section": "Fan module",
+      "partNumber": "DEMO-FAN-SPN-001",
+      "serialNumber": "DEMO-SN-01259",
+      "status": "Serviceable",
+      "lastInspection": "2026-09-15",
+      "nextInspectionDue": "2027-03-15",
+      "inspectionBooklet": "https://example.com/inspection/spinner"
+    },
+    "fan": {
+      "name": "Fan blade set (18)",
+      "section": "Fan module",
+      "partNumber": "DEMO-FAN-BLD-001",
+      "serialNumber": "DEMO-SN-01296",
+      "status": "Inspect at next shop visit",
+      "lastInspection": "2026-09-15",
+      "nextInspectionDue": "2027-03-15",
+      "inspectionBooklet": "https://example.com/inspection/fan",
+      "notes": "Sample note: leading-edge erosion within limits."
+    },
+    "ogv": {
+      "name": "Outlet guide vanes",
+      "section": "Fan module",
+      "partNumber": "DEMO-FAN-OGV-001",
+      "serialNumber": "DEMO-SN-01333",
+      "status": "Serviceable",
+      "lastInspection": "2026-09-15",
+      "nextInspectionDue": "2027-03-15",
+      "inspectionBooklet": "https://example.com/inspection/ogv"
+    },
+    "booster": {
+      "name": "Booster (LP compressor)",
+      "section": "Core",
+      "partNumber": "DEMO-CORE-LPC-001",
+      "serialNumber": "DEMO-SN-01370",
+      "status": "Serviceable",
+      "lastInspection": "2026-09-15",
+      "nextInspectionDue": "2027-03-15",
+      "inspectionBooklet": "https://example.com/inspection/booster"
+    },
+    "hpc": {
+      "name": "HP compressor",
+      "section": "Core",
+      "partNumber": "DEMO-CORE-HPC-001",
+      "serialNumber": "DEMO-SN-01407",
+      "status": "Serviceable",
+      "lastInspection": "2026-09-15",
+      "nextInspectionDue": "2027-03-15",
+      "inspectionBooklet": "https://example.com/inspection/hpc"
+    },
+    "combustor": {
+      "name": "Combustor",
+      "section": "Core",
+      "partNumber": "DEMO-CORE-CMB-001",
+      "serialNumber": "DEMO-SN-01444",
+      "status": "Serviceable",
+      "lastInspection": "2026-09-15",
+      "nextInspectionDue": "2027-03-15",
+      "inspectionBooklet": "https://example.com/inspection/combustor"
+    },
+    "hpt": {
+      "name": "HP turbine",
+      "section": "Core",
+      "partNumber": "DEMO-CORE-HPT-001",
+      "serialNumber": "DEMO-SN-01481",
+      "status": "Serviceable",
+      "lastInspection": "2026-09-15",
+      "nextInspectionDue": "2027-03-15",
+      "inspectionBooklet": "https://example.com/inspection/hpt"
+    },
+    "lpt": {
+      "name": "LP turbine",
+      "section": "LP turbine module",
+      "partNumber": "DEMO-LPT-001",
+      "serialNumber": "DEMO-SN-01518",
+      "status": "Serviceable",
+      "lastInspection": "2026-09-15",
+      "nextInspectionDue": "2027-03-15",
+      "inspectionBooklet": "https://example.com/inspection/lpt"
+    }
+  }
+}
