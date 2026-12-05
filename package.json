@@ -6,7 +6,8 @@
     "dev": "vite",
     "build": "vite build",
     "preview": "vite preview",
-    "build:artifact": "VITE_MODEL_EXT=.json vite build --base=./ && node scripts/glb-to-json.cjs dist/models/building/*.glb dist/models/robot/*.glb"
+    "build:artifact": "VITE_MODEL_EXT=.json vite build --base=./ && node scripts/glb-to-json.cjs dist/models/building/*.glb dist/models/robot/*.glb",
+    "serve": "node server/serve.mjs"
   },
   "repository": {
     "type": "git",

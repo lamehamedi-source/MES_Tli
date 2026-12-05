@@ -138,3 +138,34 @@ button:hover { background: #2f3b4e; }
   .panel.left.collapsed, .panel.right.collapsed { width: auto; }
   .panel.detail { width: calc(100vw - 24px); bottom: 70px; }
 }
+
+/* factory configuration dialog */
+.modal.cfg { inset: 4% 10%; }
+.modal.cfg header { flex-wrap: wrap; }
+.modal.cfg header strong { flex: none; }
+.modal.cfg header .muted { flex: 1; }
+.tabs { display: flex; gap: 2px; }
+.tabs button.on { background: var(--blue); border-color: var(--blue); }
+.cfg-body { flex: 1; overflow: auto; padding: 4px 16px 12px; }
+.cfg-body section { border-bottom: 1px solid #2c333d; padding: 8px 0 12px; }
+.cfg-body h3 { margin: 6px 0 8px; font-size: 14px; }
+.cfg-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 10px 14px; margin: 6px 0; }
+.cfg-field { display: flex; flex-direction: column; gap: 3px; }
+.cfg-label { color: var(--muted); font-size: 12px; }
+.cfg-hint { color: #7c8794; font-size: 11px; }
+.cfg-field input, .cfg-table input, .cfg-table select { background: #1c222a; border: 1px solid var(--line); border-radius: 5px; padding: 6px 8px; min-height: 32px; width: 100%; font-size: 13px; }
+.cfg-table-wrap { overflow-x: auto; margin: 6px 0 8px; }
+.cfg-table { border-collapse: collapse; width: 100%; min-width: 640px; }
+.cfg-table th { text-align: left; color: var(--muted); font-weight: 500; padding: 4px; font-size: 12px; }
+.cfg-table td { padding: 3px 4px; }
+.cfg-table td:nth-child(4), .cfg-table td:nth-child(5) { width: 90px; }
+.cfg-table td:last-child { width: 40px; }
+.cfg-xml { margin: 8px 0; padding: 12px; background: #111418; border: 1px solid var(--line); border-radius: 6px; font: 12px/1.5 ui-monospace, Menlo, Consolas, monospace; white-space: pre; overflow: auto; user-select: text; }
+.cfg-problems { margin: 8px 0 0; padding: 8px 12px 8px 28px; background: #3b1414; border: 1px solid #7f1d1d; border-radius: 6px; color: #fecaca; }
+.cfg-error { margin: 8px 0; padding: 8px 12px; background: #3b2a14; border: 1px solid #7c5a1d; border-radius: 6px; color: #fde68a; }
+.modal footer { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; padding: 10px 14px; border-top: 1px solid #2c333d; }
+.modal footer > span { flex: 1; min-width: 160px; }
+.file-btn { background: #263040; border: 1px solid var(--line); border-radius: 5px; padding: 6px 10px; cursor: pointer; min-height: 32px; display: inline-flex; align-items: center; }
+button.primary { background: var(--blue); border-color: var(--blue); color: #fff; font-weight: 600; }
+button:disabled { opacity: 0.5; cursor: not-allowed; }
+@media (max-width: 700px) { .modal.cfg { inset: 2%; } }

@@ -11,6 +11,7 @@ export const useUi = create((set) => ({
   selectedId: null,     // a component / station / AGV picked in the scene
   selectedOrder: null,  // a production order number
   listing: null,        // { title, lines } while the program listing is open
+  configOpen: false,    // the Factory configuration dialog
   buildingStatus: { text: 'Building: loading…', error: false, visible: true },
   set: (patch) => set(patch),
 }));

@@ -1,6 +1,6 @@
 // Tag feeds. The simulated feed derives tags from the scene's live snapshot; the MQTT feed (optional) subscribes to a
 // broker over WebSocket and overrides the simulated values it covers while they are fresh.
-import bindings from '../data/bindings.json';
+import { useConfig } from '../config/factoryConfig.js';
 import { useTags } from './store.js';
 import { orderOf, esnOf, NACELLE_OPS, partSerial } from './mockMes.js';
 
@@ -58,53 +58,72 @@ export function ingestSimulated(snap, dt) {
     put('afp.compaction', laying ? 450 : 0);
     put('afp.time', `${clock(f.programTime)} / ${clock(f.totalTime)}`);
   }
+  // tags fed by MQTT topics show no simulated value when the configuration says so
+  const cfg = useConfig.getState().config;
+  if (!cfg.data.simulateWhenOffline) for (const t of cfg.topics) delete v[t.tag];
   // live MQTT values win while fresh
   const prev = useTags.getState().tags;
   for (const [id, t] of Object.entries(prev)) if (t.source === 'mqtt') v[id] = t;
   useTags.setState({ tags: v });
 }
 
-/** Optional live feed: ?mqtt=ws://host:port[&prefix=oip]. Returns a stop function. */
+/**
+ * Live feed from the MQTT broker in the factory configuration (rtfdt.xml): connects when MQTT is enabled there (or
+ * when the URL has ?mqtt=ws://…), subscribes to the configured topics, and writes their values over the simulated
+ * ones. Returns a stop function; FactoryScene restarts it when the configuration changes.
+ */
 export function startMqtt() {
+  const { config, password } = useConfig.getState();
   const params = new URLSearchParams(location.search);
-  const url = params.get('mqtt');
-  if (!url) return () => {};
-  const cfg = bindings.mqtt;
-  const prefix = params.get('prefix') || cfg.prefix;
+  const m = config.mqtt;
+  const url = params.get('mqtt') || (m.enabled ? m.url : '');
   const setState = (state, detail = '') => useTags.setState({ mqtt: { state, detail } });
+  if (!url) { setState('off'); return () => {}; }
+  const prefix = params.get('prefix') || m.topicPrefix;
+  const statusTopic = `${prefix}/${m.statusTopic}`;
+  const byTopic = new Map(config.topics.map((t) => [`${prefix}/${t.path}`, t]));
   setState('connecting', url);
   let client = null;
   let stopped = false;
-  let timer = null;
-  // the MQTT library is loaded only when a broker is given
+  // the MQTT library is loaded only when a broker is configured
   import('mqtt').then(({ default: mqtt }) => {
     if (stopped) return;
-    client = mqtt.connect(url, { reconnectPeriod: 3000, connectTimeout: 8000 });
-    wire(client);
+    client = mqtt.connect(url, {
+      clientId: `${m.clientId}-${Math.random().toString(16).slice(2, 8)}`,
+      username: m.username || undefined,
+      password: password || undefined,
+      reconnectPeriod: m.reconnectSeconds * 1000,
+      keepalive: m.keepAliveSeconds,
+      connectTimeout: 8000,
+    });
+    let sourceStatus = 'running';
+    client.on('connect', () => {
+      setState('connected', url);
+      client.subscribe([statusTopic, ...byTopic.keys()]);
+    });
+    client.on('error', (err) => setState('error', String(err.message ?? err)));
+    client.on('close', () => { if (!stopped) setState('disconnected', url); });
+    client.on('message', (topic, payload) => {
+      const raw = payload.toString();
+      if (topic === statusTopic) { sourceStatus = raw; return; }
+      const map = byTopic.get(topic);
+      if (!map) return;
+      let value = raw;
+      if (map.type === 'number') {
+        const n = Number(raw);
+        if (!Number.isFinite(n)) return;
+        value = n * map.scale + map.offset;
+      } else if (map.type === 'boolean') {
+        value = raw === 'true' || raw === '1';
+      }
+      const tags = { ...useTags.getState().tags };
+      tags[map.tag] = { value, quality: sourceStatus === 'running' ? 'good' : 'stale', ts: Date.now(), source: 'mqtt' };
+      useTags.setState({ tags });
+    });
   }).catch((err) => setState('error', String(err.message ?? err)));
-  function wire(client) {
-  client.on('connect', () => {
-    setState('connected', url);
-    client.subscribe([`${prefix}/tags/#`, `${prefix}/status`]);
-  });
-  client.on('error', (err) => setState('error', String(err.message ?? err)));
-  client.on('close', () => setState('disconnected', url));
-  let simulatorStatus = 'running';
-  client.on('message', (topic, payload) => {
-    const text = payload.toString();
-    if (topic === `${prefix}/status`) { simulatorStatus = text; return; }
-    const id = cfg.topics[topic.slice(`${prefix}/tags/`.length)];
-    if (!id) return;
-    const num = Number(text);
-    const value = text === 'true' ? true : text === 'false' ? false : Number.isFinite(num) ? num : text;
-    const tags = { ...useTags.getState().tags };
-    tags[id] = { value, quality: simulatorStatus === 'running' ? 'good' : 'stale', ts: Date.now(), source: 'mqtt' };
-    useTags.setState({ tags });
-  });
-  }
   // mark live values stale when they stop arriving
-  timer = setInterval(() => {
-    const limit = cfg.staleAfterSeconds * 1000;
+  const timer = setInterval(() => {
+    const limit = useConfig.getState().config.data.staleAfterSeconds * 1000;
     const tags = { ...useTags.getState().tags };
     let changed = false;
     for (const [id, t] of Object.entries(tags)) {
@@ -112,7 +131,14 @@ export function startMqtt() {
     }
     if (changed) useTags.setState({ tags });
   }, 1000);
-  return () => { stopped = true; clearInterval(timer); client?.end(true); };
+  return () => {
+    stopped = true;
+    clearInterval(timer);
+    client?.end(true);
+    // drop live values, so the simulated ones (if enabled) take over again
+    const tags = Object.fromEntries(Object.entries(useTags.getState().tags).filter(([, t]) => t.source !== 'mqtt'));
+    useTags.setState({ tags, mqtt: { state: 'off', detail: '' } });
+  };
 }
 
 /** Display a tag value with its binding's unit and decimals. */

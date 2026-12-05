@@ -1,5 +1,5 @@
 {
-  "_comment": "Which tags exist, how they are shown, where in the 3D scene each board is anchored, and which MQTT topics feed them. Add a tag here and a board that lists it to show new data, without code changes. Anchors: 'world' is a scene position; 'station' is a station centre plus 'offset'. Station boards ('station': true) list stationTags, nacelle boards ('nacelle': true) list nacelleTags plus their extraTags.",
+  "_comment": "Which tags exist, how they are shown, where in the 3D scene each board is anchored,. Add a tag here and a board that lists it to show new data, without code changes. Anchors: 'world' is a scene position; 'station' is a station centre plus 'offset'. Station boards ('station': true) list stationTags, nacelle boards ('nacelle': true) list nacelleTags plus their extraTags. MQTT server, topics and refresh settings are in public/config/rtfdt.xml (Factory configuration).",
   "tags": {
     "engine.state": {
       "label": "State"
@@ -279,16 +279,6 @@
       }
     }
   ],
-  "mqtt": {
-    "_comment": "Live tags from an MQTT broker over WebSocket (for example the Open Industry Project's publisher): open the app with ?mqtt=ws://host:port and optionally &prefix=oip. Each topic below <prefix>/tags/ feeds a tag; values override the simulated ones while fresh.",
-    "prefix": "oip",
-    "staleAfterSeconds": 5,
-    "topics": {
-      "Main/N1": "engine.n1",
-      "Main/N2": "engine.n2",
-      "Main/EGT": "engine.egt"
-    }
-  },
   "nacelleTags": [
     {
       "suffix": "state",

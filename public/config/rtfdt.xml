@@ -1,0 +1,42 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!--
+  Real-time factory data (RTFDT) configuration for Smart Factory 3D.
+  The app loads this file at start; the "Factory configuration" dialog edits it and saves back to this file through
+  the app's server (npm run dev, npm run preview or npm run serve). Where the app is hosted read-only, dialog changes
+  are kept in the browser instead.
+  Passwords are never stored here: the MQTT password is typed in the dialog for the session only.
+-->
+<factoryConfiguration version="1">
+  <!-- MQTT broker, reached over WebSocket (ws:// or wss://) from the browser -->
+  <mqtt enabled="false">
+    <url>ws://localhost:9001</url>
+    <clientId>smart-factory-3d</clientId>
+    <username></username>
+    <!-- every topic below is relative to this prefix: <topicPrefix>/<path> -->
+    <topicPrefix>oip</topicPrefix>
+    <!-- topic that says whether the data source is running (running / stopped / offline) -->
+    <statusTopic>status</statusTopic>
+    <reconnectSeconds>3</reconnectSeconds>
+    <keepAliveSeconds>30</keepAliveSeconds>
+  </mqtt>
+
+  <!-- how the app samples and shows data -->
+  <data>
+    <!-- how often the scene's data, the panels and the boards refresh (times per second) -->
+    <refreshRateHz>5</refreshRateHz>
+    <!-- a live value turns stale when no update arrives for this long -->
+    <staleAfterSeconds>5</staleAfterSeconds>
+    <!-- show simulated values for tags that have no live value (otherwise they show no value) -->
+    <simulateWhenOffline>true</simulateWhenOffline>
+  </data>
+
+  <!-- topic → tag mappings. path is relative to the prefix; tag is a tag id from src/data/bindings.json;
+       type is number, text or boolean; a number is multiplied by scale and then offset is added. -->
+  <topics>
+    <topic path="tags/Main/N1" tag="engine.n1" type="number" scale="1" offset="0" />
+    <topic path="tags/Main/N2" tag="engine.n2" type="number" scale="1" offset="0" />
+    <topic path="tags/Main/EGT" tag="engine.egt" type="number" scale="1" offset="0" />
+    <topic path="tags/AFP/HeaterTemp" tag="afp.heater" type="number" scale="1" offset="0" />
+    <topic path="tags/AFP/Compaction" tag="afp.compaction" type="number" scale="1" offset="0" />
+  </topics>
+</factoryConfiguration>

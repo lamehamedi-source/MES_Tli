@@ -39,11 +39,22 @@ panels. The demo scene is a simplified LEAP-style high-bypass turbofan built pro
 - **Tags.** Simulated from the scene (`src/state/tags.js`): engine N1/N2/EGT, pulse countdown and engines in work,
   each station's state, order, engine and work progress, and the AFP cell's phase, ply, course, tows feeding, lay
   speed, heater temperature, compaction and program time.
-- **Live tags over MQTT (optional).** Open the app with `?mqtt=ws://host:port` (and `&prefix=oip` if needed) to
-  subscribe to a broker over WebSocket, for example the Open Industry Project's MQTT publisher. Topics under
-  `<prefix>/tags/` that `bindings.json` maps to a tag override the simulated values while fresh, and turn stale after
-  5 s without updates. The MQTT library loads only when a broker is given. The published claude.ai page cannot open
-  connections to other servers, so it always shows simulated data.
+- **Factory configuration (`rtfdt.xml`).** The MQTT server, topics and data settings live in
+  [`public/config/rtfdt.xml`](public/config/rtfdt.xml), loaded at start and edited in the **Factory configuration**
+  dialog (Controls panel → Data in the scene):
+  - *MQTT server:* connect on/off, WebSocket URL (`ws://` or `wss://`), client ID, user name, password (typed for the
+    session only, never saved), topic prefix, status topic, reconnect and keep-alive times.
+  - *Data:* refresh rate (how often data, panels and boards update, 1–20 per second), stale timeout, and whether tags
+    without a live value show simulated values.
+  - *Topics:* each `<prefix>/<path>` feeds a tag, with type (number, text, boolean), scale and offset.
+  The dialog validates the settings, applies them at once (the MQTT connection restarts) and **saves them to
+  `rtfdt.xml`** through the app's server: `npm run dev`, `npm run preview` and `npm run serve` (production: serves
+  `dist/`, local only unless `--host 0.0.0.0`) accept `PUT /config/rtfdt.xml`, check that it is a factory
+  configuration and keep the previous version as `rtfdt.xml.bak` (`RTFDT_READONLY=1` refuses writes). Where the app is
+  hosted read-only, such as the published claude.ai page, the dialog keeps the configuration in the browser instead
+  and says so. It can also import an XML file, show and copy the XML, and reload the file. `?mqtt=ws://…` in the URL
+  still overrides the server URL. The published page cannot open connections to other servers, so it shows simulated
+  data.
 - **Panels (right).** Engine, views, data display, lines (pulse, AFP speed, program listing), building and component
   selection. Clicking a component in the scene opens its details at the bottom right.
 

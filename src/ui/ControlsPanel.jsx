@@ -82,6 +82,7 @@ export function ControlsPanel() {
               </label>
             ))}
             <div className="row kv"><span>Tag source</span><b>{mqtt.state === 'off' ? 'Simulated' : `MQTT: ${mqtt.state}`}</b></div>
+            <button className="row" onClick={() => useUi.setState({ configOpen: true })}>Factory configuration…</button>
           </Section>
           <Section title="Lines" open={false}>
             <Toggle k="lineRunning" label="Run assembly lines" />

@@ -5,11 +5,11 @@ import { createFactory } from '../factory/createFactory.js';
 import { useLive, useUi } from '../state/store.js';
 import { ingestMes } from '../state/mockMes.js';
 import { ingestSimulated, startMqtt } from '../state/tags.js';
+import { loadConfig, useConfig } from '../config/factoryConfig.js';
 import { ProductLabels } from './ProductLabels.jsx';
 import { TagBoards } from './TagBoards.jsx';
 import { NacellePartLabels } from './NacellePartLabels.jsx';
 
-const SAMPLE_EVERY = 0.2; // s
 
 export function FactoryScene() {
   const { scene, gl, camera, get } = useThree();
@@ -35,8 +35,13 @@ export function FactoryScene() {
         }
       }, 1500);
     });
-    const stopMqtt = startMqtt();
-    return () => { stopMqtt(); f.dispose(); };
+    // live data: (re)start the MQTT feed whenever the factory configuration (rtfdt.xml) changes
+    let stopMqtt = () => {};
+    const unsubscribe = useConfig.subscribe((s, prev) => {
+      if (s.loaded && (s.config !== prev.config || s.password !== prev.password || !prev.loaded)) { stopMqtt(); stopMqtt = startMqtt(); }
+    });
+    loadConfig();
+    return () => { unsubscribe(); stopMqtt(); f.dispose(); };
   }, [scene, gl, camera, get]);
 
   const acc = useRef(0);
@@ -46,7 +51,8 @@ export function FactoryScene() {
     const dt = Math.min(delta, 0.1);
     factory.update(dt);
     acc.current += dt;
-    if (acc.current >= SAMPLE_EVERY) {
+    // refresh rate from the factory configuration
+    if (acc.current >= 1 / useConfig.getState().config.data.refreshRateHz) {
       const snap = factory.snapshot();
       useLive.setState({ ...snap, tick: ++tick.current });
       ingestMes(snap);

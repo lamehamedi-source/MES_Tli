@@ -6,6 +6,7 @@ import { FactoryScene } from './scene/FactoryScene.jsx';
 import { ControlsPanel } from './ui/ControlsPanel.jsx';
 import { OrdersPanel } from './ui/OrdersPanel.jsx';
 import { DetailPanel, ListingModal, BuildingStatus } from './ui/Overlays.jsx';
+import { FactoryConfigDialog } from './ui/FactoryConfigDialog.jsx';
 
 export function App() {
   return (
@@ -22,6 +23,7 @@ export function App() {
       <ControlsPanel />
       <DetailPanel />
       <ListingModal />
+      <FactoryConfigDialog />
       <BuildingStatus />
     </>
   );
