@@ -4,6 +4,7 @@ import { useEffect } from 'react';
 import { FIELDS } from '../inspector.js';
 import { useLive, useUi } from '../state/store.js';
 import { chooseLine } from '../scene/FactoryScene.jsx';
+import { WorkCenterPeople } from './PeopleWindow.jsx';
 
 export function DetailPanel() {
   const factory = useUi((s) => s.factory);
@@ -30,6 +31,7 @@ export function DetailPanel() {
           </div>
         ) : null)}
       </dl>
+      <WorkCenterPeople workCenterId={id} />
       {d.inspectionBooklet && (
         <a className="booklet" href={d.inspectionBooklet} target="_blank" rel="noopener noreferrer">Open inspection booklet ↗</a>
       )}

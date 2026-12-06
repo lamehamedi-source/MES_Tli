@@ -35,9 +35,14 @@ Read this before any action, plan or answer about the project. It is the owner's
   3. Update `README.md` and the **Unreleased** section of `CHANGELOG.md`.
   4. Commit and push.
   5. Republish the published page (the artifact) when the app changed.
+- **Data layer:**
+  - The database is the source of truth for the site, lines, work centres, equipment and people. The files are for
+    the first start and for export: run `npm run export:factory` before committing data changes and before
+    republishing the published page.
+  - Keep it consistent: new tables follow `server/db.mjs` (rows deactivated, not deleted; `active`, `created_at`,
+    `updated_at`, `removed_at`; references registered so a row in use can't be removed; changes audited; the shared
+    API router and file format), and the server checks every write.
 - **Data files:**
-  - The database is the master copy of the site and lines; run `npm run export:factory` before committing factory
-    changes and before republishing the published page.
   - Keep the files in `public/factory/` in the app's own format (one asset instance per line).
   - Instance ids must stay unique across the site and all lines.
 
@@ -45,8 +50,11 @@ Read this before any action, plan or answer about the project. It is the owner's
 
 | What | Where |
 |---|---|
-| Lines, work centres, equipment (master copy) | Database tables `production_lines`, `work_centers`, `equipment`, `site_settings` (`data/factory.db`), `server/factoryDb.mjs` |
-| Site and line files (first start, export) | `public/factory/site.json`, `lines/`; `npm run export:factory` writes them from the database |
+| Data layer (shared) | `server/db.mjs`: one database (`data/factory.db`), API router, audit log, reference checks, file format |
+| Lines, work centres, equipment (source of truth) | Database tables `production_lines`, `work_centers`, `equipment`, `site_settings`, `server/factoryDb.mjs` |
+| Employees, roles, qualifications (source of truth) | Database tables `employees`, `departments`, `shifts`, `crews`, `job_roles`, `employee_roles`, `qualification_types`, `employee_qualifications`, `inspection_stamps`, `work_center_requirements`, `server/peopleDb.mjs`; shared logic `src/people/peopleModel.js` |
+| Who changed what | Database table `audit_log` |
+| Site, line and people files (first start, export) | `public/factory/site.json`, `lines/`, `people.json`; `npm run export:factory` writes them from the database |
 | Catalog, 3D models | `public/factory/packages/`, `models/` (files) |
 | Server for saving files | `server/factoryRepo.mjs`, `server/configFile.mjs` |
 | User preferences | Database table `personalization` (`data/factory.db`, SQLite), `server/personalization.mjs` |
@@ -63,7 +71,7 @@ Read this before any action, plan or answer about the project. It is the owner's
 | Identity server | **Own Keycloak**, run in Docker; a realm export in the repository, no secrets in it |
 | Hosting | Local first; for the internet, a small server with HTTPS in front |
 | Sign-in | **Through the app's own server**: login tokens stay on the server, the browser has a session cookie only |
-| Model | Fine-grained **permissions** (Keycloak client roles), bundled into **job roles** (composite roles); **line access** through groups (`/lines/<line-id>`) |
+| Model | Fine-grained **permissions** bundled into **job roles**; job roles and **line / work-centre access** are assignments in the app's database (`employee_roles`, with dates). Keycloak only signs people in (decision A) |
 | Enforcement | The server checks every request; the UI only hides what a role can't use |
 | Administrator | The owner: Factory configuration (MQTT) and Keycloak setup |
 | Published page | Stays an open demo with sample data and no login |
@@ -116,15 +124,30 @@ Read this before any action, plan or answer about the project. It is the owner's
 
 | Data | Where |
 |---|---|
-| Identity, job role, assigned lines | Keycloak |
-| Qualifications, inspection stamps | The app's database (sample data; there is no separate MES or training system) |
-| Preferences | `personalization` table, keyed by the Keycloak account id |
-| Who changed what | An audit table in the app's database (to add) |
+| Sign-in account | Keycloak (linked to an employee through `employees.account_id`) |
+| Employees, organisation (departments, crews, shifts) | The app's database |
+| Job roles and assigned lines / work centres | The app's database (`employee_roles`): several roles per person, per line or work centre, with dates |
+| Qualifications, inspection stamps, work-centre requirements | The app's database (sample data; there is no separate MES or training system) |
+| Preferences | `personalization` table, keyed by the account id |
+| Who changed what | `audit_log` table in the app's database |
+
+### People model decisions (settled)
+
+| # | Decision |
+|---|---|
+| A | The app's database holds job roles and line / work-centre assignments; Keycloak only signs people in |
+| B | One person can have several roles, different per line or work centre (closes former open decision 1) |
+| C | Inspection stamps in their own table (unique stamp numbers, suspended or withdrawn) |
+| D | Shifts and crews are in the data, as a filter only (open decision 5 still open) |
+| E | Work-centre requirements are recorded and shown as warnings; blocking comes with the future MES actions |
+| F | Audit log now, for the factory and the people |
+| G | The fictional employees are on the published page (read-only, from `people.json`) |
+| H | Linking the 3D operator figures to employees: later |
+| I | Minimal personal fields (name, badge, number, dates); no email or phone |
 
 ### Open decisions
 
-1. Can one person have more than one role (for example operator and inspector), or different roles on different
-   lines? (If yes: groups per line and role, `/lines/<line-id>/<role>`.)
+1. ~~Several roles per person, per line?~~ Settled: yes (people model decision B).
 2. Do operators see the whole line, or only their own work centre?
 3. Is the AFP program listing restricted to engineers and AFP operators?
 4. Do routing and ply book changes need quality engineer approval (draft, then approved)?

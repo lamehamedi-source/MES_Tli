@@ -195,3 +195,36 @@ button:disabled { opacity: 0.5; cursor: not-allowed; }
 .src { padding: 0 4px; border-radius: 3px; background: #2b3240; }
 .src-server { background: #1f4a6b; }
 .src-imported { background: #5a3d1a; }
+
+/* Employees window and work-centre people */
+.modal.people { inset: 4% 6%; }
+.modal.people header { flex-wrap: wrap; }
+.modal.people header strong { flex: none; }
+.modal.people header .muted { flex: 1; }
+.people-filters { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; padding: 8px 14px; border-bottom: 1px solid #2c333d; }
+.people-filters select, .people-filters input { width: auto; margin: 0; }
+.people-filters input[type=search] { min-width: 180px; }
+.people-filters .toggle { display: flex; align-items: center; gap: 4px; font-size: 12px; }
+.people-body { flex: 1; display: flex; min-height: 0; }
+.people-list { flex: 3; overflow: auto; }
+.people-detail { flex: 2; overflow: auto; padding: 8px 14px; border-left: 1px solid #2c333d; min-width: 280px; }
+.people-detail h3 { margin: 4px 0 8px; font-size: 15px; }
+.people-detail h4, .wc-people h4 { margin: 12px 0 4px; font-size: 12px; text-transform: uppercase; letter-spacing: 0.04em; color: var(--muted); }
+.modal.people table { width: 100%; border-collapse: collapse; font-size: 12px; }
+.modal.people th { position: sticky; top: 0; background: #1b2028; text-align: left; font-weight: 600; padding: 5px 8px; border-bottom: 1px solid #2c333d; }
+.modal.people td { padding: 4px 8px; border-bottom: 1px solid #262c35; vertical-align: top; }
+.people-list tbody tr { cursor: pointer; }
+.people-list tbody tr:hover { background: #222a35; }
+.people-list tbody tr.sel { background: #26344a; }
+.people-detail ul.warn { margin: 8px 0; padding-left: 18px; }
+.state { display: inline-block; padding: 0 6px; border-radius: 8px; font-size: 11px; margin-left: 4px; background: #2b3a2e; color: #9fe0a8; }
+.state-expiring { background: #4a3d1f; color: #ffd27a; }
+.state-expired, .state-revoked, .state-withdrawn { background: #4a2323; color: #ff9b9b; }
+.state-suspended, .state-on-leave, .state-left { background: #3b3442; color: #d5c3ff; }
+.state-no-expiry { background: #2a303a; color: #b5c0cc; }
+.wc-people { padding: 0 14px 8px; }
+.wc-people ul { list-style: none; margin: 4px 0 0; padding: 0; }
+.wc-people li { padding: 2px 0; border-bottom: 1px solid #262c35; }
+.wc-people button.link, .people-detail button.link { background: none; border: 0; padding: 0; color: #cfe6ff; cursor: pointer; font: inherit; }
+.wc-people .ok { color: #7fd88a; }
+@media (max-width: 700px) { .modal.people { inset: 2%; } .people-body { flex-direction: column; } .people-detail { border-left: 0; border-top: 1px solid #2c333d; } }

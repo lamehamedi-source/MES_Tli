@@ -9,9 +9,11 @@
 //                     its package, line, work centre or parent, parameters, position (local to its work centre)
 //   site_settings     key/value: site name, default line, displays, camera views
 //
-// Rows are deactivated, not deleted (active = 0, removed_at), so references to them stay valid.
+// Rows are deactivated, not deleted (active = 0, removed_at), so references to them stay valid. The shared data layer
+// (server/db.mjs) gives the router, the audit log and the reference checks (the people's assignments, crews,
+// stamps and requirements reference lines and work centres: those are not deactivated while they are used).
 //
-// API (writes refused with RTFDT_READONLY=1):
+// API (writes refused with RTFDT_READONLY=1, each written to audit_log):
 //   GET  /api/factory                      → { site, lines: { id: line document }, source: 'database' }
 //   GET  /api/lines | /api/work-centers | /api/equipment[?line=<id>]   the rows (active ones; ?all=1 for every row)
 //   POST /api/lines | /api/work-centers | /api/equipment               create (JSON body, see validate* below)
@@ -22,11 +24,12 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { database, dbProblem, onOpen, transaction } from './db.mjs';
+import {
+  database, dbProblem, onOpen, transaction, now, toJson as j, fromJson as p, bad, checkReferences, apiMiddleware, formatDoc, writeIfChanged,
+} from './db.mjs';
 
 export const FACTORY_DIR = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..', 'public', 'factory');
 const ID = /^[A-Za-z0-9][A-Za-z0-9._/-]{0,120}$/;
-const MAX_BODY = 1024 * 1024;
 
 const SCHEMA = `
 CREATE TABLE IF NOT EXISTS production_lines (
@@ -102,9 +105,6 @@ CREATE TABLE IF NOT EXISTS site_settings (
   updated_at TEXT NOT NULL
 );`;
 
-const now = () => new Date().toISOString();
-const j = (v) => (v === undefined || v === null ? null : JSON.stringify(v));
-const p = (s) => (s === null || s === undefined ? undefined : JSON.parse(s));
 const readJson = (rel) => JSON.parse(fs.readFileSync(path.join(FACTORY_DIR, rel), 'utf8'));
 
 // the package's catalog category → the equipment category
@@ -180,8 +180,6 @@ onOpen((d) => { d.exec(SCHEMA); seed(d); });
 
 // ---------------------------------------------------------------------------------------------------------------
 // The documents the app reads (the same shape as the files)
-
-const ACTIVE = (all) => (all ? '' : ' AND active = 1');
 
 function entryOf(row, wcIds) {
   const e = { id: row.id, packageId: row.package_id ?? row.bay_package_id };
@@ -264,8 +262,6 @@ const rowOut = {
     active: Boolean(e.active), createdAt: e.created_at, updatedAt: e.updated_at, removedAt: e.removed_at }),
 };
 
-class Bad extends Error { constructor(status, msg) { super(msg); this.status = status; } }
-const bad = (msg, status = 400) => { throw new Bad(status, msg); };
 
 const isPos = (v) => Array.isArray(v) && v.length === 3 && v.every(Number.isFinite);
 const idTaken = (d, id) => Boolean(d.prepare('SELECT 1 FROM equipment WHERE id = ? UNION SELECT 1 FROM work_centers WHERE id = ?').get(id, id));
@@ -440,6 +436,8 @@ function removeLine(d, id) {
   if (d.prepare('SELECT 1 FROM production_lines WHERE feeds_line_id = ? AND active = 1').get(id)) bad(`a feeder line still feeds ${id}`, 409);
   const def = d.prepare("SELECT value FROM site_settings WHERE key = 'defaultLine'").get();
   if (def && JSON.parse(def.value) === id) bad(`${id} is the site's default line`, 409);
+  // its work centres go with it: none may still be used (assignments, requirements)
+  for (const w of d.prepare('SELECT id FROM work_centers WHERE line_id = ? AND active = 1').all(id)) checkReferences(d, 'work_centers', w.id);
   const t = now();
   // the line goes with its work centres and equipment (deactivated, still there)
   transaction(d, () => {
@@ -461,99 +459,25 @@ export async function packageUses(packageId) {
 // ---------------------------------------------------------------------------------------------------------------
 // HTTP
 
-const send = (res, status, body) => {
-  res.statusCode = status;
-  res.setHeader('Content-Type', typeof body === 'string' ? 'text/plain; charset=utf-8' : 'application/json; charset=utf-8');
-  res.setHeader('Cache-Control', 'no-store');
-  res.end(typeof body === 'string' ? body : JSON.stringify(body));
-};
-
-function readBody(req) {
-  return new Promise((resolve, reject) => {
-    let size = 0;
-    const chunks = [];
-    req.on('data', (c) => {
-      size += c.length;
-      if (size > MAX_BODY) { reject(new Bad(413, 'too large')); req.destroy(); return; }
-      chunks.push(c);
-    });
-    req.on('end', () => {
-      try { resolve(JSON.parse(Buffer.concat(chunks).toString('utf8') || '{}')); } catch { reject(new Bad(400, 'The body is not JSON.')); }
-    });
-    req.on('error', reject);
-  });
-}
-
 const RESOURCES = {
   lines: { table: 'production_lines', out: rowOut.line, create: createLine, update: updateLine, remove: removeLine, order: 'sort_order, id' },
-  'work-centers': { table: 'work_centers', out: rowOut.wc, create: createWorkCenter, update: updateWorkCenter, remove: removeWorkCenter, order: 'line_id, kind, seq, id' },
-  equipment: { table: 'equipment', out: rowOut.eq, create: createEquipment, update: updateEquipment, remove: removeEquipment, order: 'layout_order' },
+  'work-centers': { table: 'work_centers', out: rowOut.wc, create: createWorkCenter, update: updateWorkCenter, remove: removeWorkCenter, order: 'line_id, kind, seq, id', filters: { line: 'line_id' } },
+  equipment: { table: 'equipment', out: rowOut.eq, create: createEquipment, update: updateEquipment, remove: removeEquipment, order: 'layout_order', filters: { line: 'line_id', 'work-center': 'work_center_id' } },
 };
 
 /** Connect-style middleware for /api/factory, /api/lines, /api/work-centers, /api/equipment. */
-export function factoryDbMiddleware(base = '/') {
-  const prefix = base.replace(/\/$/, '');
-  return async (req, res, next) => {
-    const [rawPath, query = ''] = (req.url || '').split('?');
-    let url = rawPath;
-    if (prefix && url.startsWith(prefix + '/')) url = url.slice(prefix.length);
-    const m = url.match(/^\/api\/(factory|lines|work-centers|equipment)(?:\/(.+))?$/);
-    if (!m) return next();
-    const d = await database();
-    if (!d) return send(res, 503, dbProblem());
-    const [, kind, rawId] = m;
-    const id = rawId ? decodeURIComponent(rawId) : null;
-    const q = new URLSearchParams(query);
-    try {
-      if (kind === 'factory') {
-        if (req.method !== 'GET' || id) return send(res, 405, 'GET /api/factory only');
-        return send(res, 200, { ...factoryDocs(d), source: 'database' });
-      }
-      const r = RESOURCES[kind];
-      if (req.method === 'GET') {
-        if (id) {
-          const row = d.prepare(`SELECT * FROM ${r.table} WHERE id = ?`).get(id);
-          return row ? send(res, 200, r.out(row)) : send(res, 404, 'Not found');
-        }
-        const line = q.get('line');
-        const where = [`1 = 1${ACTIVE(q.get('all') === '1')}`];
-        const vals = [];
-        if (line && kind !== 'lines') { where.push('line_id = ?'); vals.push(line); }
-        return send(res, 200, d.prepare(`SELECT * FROM ${r.table} WHERE ${where.join(' AND ')} ORDER BY ${r.order}`).all(...vals).map(r.out));
-      }
-      if (process.env.RTFDT_READONLY === '1') return send(res, 403, 'This server does not allow changing the factory.');
-      if (req.method === 'POST' && !id) return send(res, 201, r.create(d, await readBody(req)));
-      if (req.method === 'PUT' && id) return send(res, 200, r.update(d, id, await readBody(req)));
-      if (req.method === 'DELETE' && id) return send(res, 200, r.remove(d, id));
-      res.setHeader('Allow', id ? 'GET, PUT, DELETE' : 'GET, POST');
-      return send(res, 405, 'Method not allowed');
-    } catch (e) {
-      return send(res, e.status ?? 500, e.status ? e.message : `Factory database: ${e.message}`);
-    }
-  };
-}
+export const factoryDbMiddleware = (base = '/') => apiMiddleware(base, { docs: { factory: factoryDocs }, resources: RESOURCES });
 
 // ---------------------------------------------------------------------------------------------------------------
 // Export to the files (npm run export:factory)
 
-/** A document as the repository files keep it: JSON, two-space indents, the "assets" list one instance per line. */
-export function formatDoc(doc) {
-  if (!Array.isArray(doc.assets)) return JSON.stringify(doc, null, 2) + '\n';
-  const text = JSON.stringify({ ...doc, assets: '__LIST_assets__' }, null, 2);
-  const body = doc.assets.length ? `[\n${doc.assets.map((x) => `    ${JSON.stringify(x)}`).join(',\n')}\n  ]` : '[]';
-  return text.replace('"__LIST_assets__"', body) + '\n';
-}
+export { formatDoc };
 
 /** Write site.json and lines/<id>.json from the database into dir (default public/factory). → the files written */
 export async function exportFactory(dir = FACTORY_DIR) {
   const { site, lines } = await loadFactory();
   const written = [];
-  const write = (rel, doc) => {
-    const file = path.join(dir, rel);
-    fs.mkdirSync(path.dirname(file), { recursive: true });
-    const text = formatDoc(doc);
-    if (!fs.existsSync(file) || fs.readFileSync(file, 'utf8') !== text) { fs.writeFileSync(file, text); written.push(rel); }
-  };
+  const write = (rel, doc) => { if (writeIfChanged(path.join(dir, rel), formatDoc(doc))) written.push(rel); };
   write('site.json', site);
   for (const l of site.lines) write(l.file, lines[l.id]);
   return written;

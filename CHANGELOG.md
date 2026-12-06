@@ -10,6 +10,20 @@ To release: add your notes under **Unreleased**, then run `npm run release -- pa
 version in `package.json` and turns **Unreleased** into the new version's heading, with the date and commit range.
 
 ## Unreleased
+- **Employees, Apriso-style, in the database** (source of truth): `employees` (separate from sign-in accounts),
+  `departments`, `shifts`, `crews`, `job_roles` (the 7 roles), `employee_roles` (several roles per person, per line
+  or work centre, with dates), `qualification_types`, `employee_qualifications` (levels, expiry), `inspection_stamps`
+  and `work_center_requirements`. Filled on first start from `public/factory/people.json` (88 fictional employees on
+  the three lines, two shifts); `npm run export:factory` writes it back (identical when nothing changed). API
+  `/api/people` and one route per table, with checks: assignments by role scope and on active lines and work
+  centres, no overlapping duplicates, levels within the type, expiry after grant, no self-granted qualification,
+  stamps only for inspectors of that line.
+- **Employees window** (People section): the people of the line monitored or all lines, filtered by crew, role, text
+  or warnings; one employee's roles, qualifications and stamps with expiry states. **Work-centre details** list its
+  requirements and the operators assigned, with ✓ or what they lack.
+- **One data layer** (`server/db.mjs`) for the factory and the people: shared API router, `audit_log` of every change
+  (who, when, before, after), reference checks across tables (a line or work centre that people are assigned to
+  cannot be removed), one file format for the seed and export files.
 - **Factory database: production lines, work centres and equipment in their own tables** (`production_lines`,
   `work_centers`, `equipment`, `site_settings`) in the app's database `data/factory.db`, which is now the master copy
   of the site and lines. Filled from `public/factory/` on first start; `npm run export:factory` writes the files back

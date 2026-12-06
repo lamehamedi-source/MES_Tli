@@ -13,7 +13,7 @@
 //   PUT    /api/personalization/user         body: { "name": "…" } → use that user (cookie); returns its preferences
 // The table is in the app's database (server/db.mjs: data/factory.db, RTFDT_DB sets another path). RTFDT_READONLY=1 refuses writes.
 import crypto from 'node:crypto';
-import { database, dbProblem, onOpen, DB_FILE } from './db.mjs';
+import { database, dbProblem, onOpen, send, DB_FILE } from './db.mjs';
 
 export { DB_FILE };
 
@@ -31,13 +31,6 @@ onOpen((d) => d.exec(`CREATE TABLE IF NOT EXISTS personalization (
   updated_at TEXT NOT NULL,
   PRIMARY KEY (user_id, pref_key)
 )`));
-
-const send = (res, status, body) => {
-  res.statusCode = status;
-  res.setHeader('Content-Type', typeof body === 'string' ? 'text/plain; charset=utf-8' : 'application/json; charset=utf-8');
-  res.setHeader('Cache-Control', 'no-store');
-  res.end(typeof body === 'string' ? body : JSON.stringify(body));
-};
 
 function readBody(req) {
   return new Promise((resolve, reject) => {

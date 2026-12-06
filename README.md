@@ -150,11 +150,12 @@ the files `site.json` and `lines/*.json` are for the first start and for export.
 Every table has `active`, `created_at`, `updated_at` and `removed_at`: rows are **deactivated, not deleted**, so ids
 stay unique and references stay valid. The catalog (`packages/`) and the 3D models stay files.
 
-- **First start:** when the tables are empty, they are filled from `public/factory/site.json` and `lines/*.json`.
-  To start again from the files, stop the server and delete `data/factory.db` (this also deletes the preferences).
+- **First start:** when the tables are empty, they are filled from `public/factory/site.json` and `lines/*.json`
+  (and the people from `people.json`). To start again from the files, stop the server and delete `data/factory.db`
+  (this also deletes the preferences and the audit log).
 - **The app** reads the site and lines from `GET /api/factory`, as the same documents as the files; it falls back to
   the files where there is no database.
-- **Export:** `npm run export:factory` writes `site.json` and `lines/*.json` from the database, in the app's format
+- **Export:** `npm run export:factory` writes `site.json`, `lines/*.json` and `people.json` from the database, in the app's format
   (one asset instance per line), for git and for the published page, which reads the files. Seeding from the files
   and exporting back gives identical files.
 - While the database is the master, the server refuses to write `site.json` and `lines/*.json` (409), and refuses
@@ -170,6 +171,52 @@ stay unique and references stay valid. The catalog (`packages/`) and the 3D mode
 | `DELETE /api/<table>/<id>` | Deactivates. Refused (409) for an AGV that is a line's carrier, equipment a line's flow uses or that holds other equipment, a buffer or exit, a station of an active pulse line's routing, a work centre with equipment, the default line, and a line that is fed by another. |
 
 `RTFDT_READONLY=1` refuses the writes.
+
+## People: employees, roles and qualifications (Apriso-style)
+
+The people are in the app's database too, the source of truth ([`server/peopleDb.mjs`](server/peopleDb.mjs)), modelled
+on Apriso's personnel side: an **employee** is a person on the shop floor, separate from a sign-in account (the
+optional `account_id` links them); job roles are **assignments** with dates, on a line or a work centre; skills and
+certifications have **levels and expiry dates**; work centres say what their operators need. All of it is sample data:
+fictional people, filled on first start from [`public/factory/people.json`](public/factory/people.json) and written
+back by `npm run export:factory`. The published page reads that file.
+
+| Table | One row per | Main columns |
+|---|---|---|
+| `employees` | person | `id` (employee number), names, `badge_id` (unique), `job_title`, `department_id`, `crew_id`, `supervisor_id`, `status` (active / on-leave / left), `hire_date`, `account_id` |
+| `departments`, `shifts`, `crews` | unit, shift pattern, team | a crew is on a line and a shift, with a leader |
+| `job_roles` | role | operator, inspector, supervisor, line manager, manufacturing engineer, quality engineer, administrator; `scope`: work-center, line or site |
+| `employee_roles` | assignment | `employee_id`, `role_id`, `line_id` (none: all lines), `work_center_id` (operators), `valid_from`, `valid_to`. Several per person. |
+| `qualification_types` | skill or certification | `kind`, `validity_months`, `max_level` |
+| `employee_qualifications` | qualification held | `level`, `granted_on`, `expires_on` (from the validity if not given), `granted_by`, `status` (valid / suspended / revoked) |
+| `inspection_stamps` | stamp | `stamp_no`, `employee_id`, `line_id`, `issued_on`, `expires_on`, `status` |
+| `work_center_requirements` | requirement | `work_center_id`, `qualification_id`, `min_level` |
+
+**Rules the server checks:** an operator is assigned to a line (and optionally one of its work centres), the other
+roles to a line or all lines, the administrator to the site; no overlapping duplicate assignment; nothing new for
+someone who has left; a level within the type's levels; expiry after the grant; nobody grants their own
+qualification or supervises themselves; a stamp only for an inspector of that line on the day it is issued; unique
+badges, accounts and stamp numbers. A row still used elsewhere (an employee with assignments, a work centre or line
+people are assigned to) is not removed.
+
+**In the app:** the **People** section shows how many people work on the line monitored and how many have warnings;
+**Employees…** opens the list (filter by line, crew, role, text, or only with warnings) and one employee's roles,
+qualifications and stamps, with their state (valid, expiring within 60 days, expired, suspended). A work centre's
+details list what it requires and the operators assigned to it, with ✓ or what they lack. The logic is shared by the
+server and the app ([`src/people/peopleModel.js`](src/people/peopleModel.js)).
+
+| API | What |
+|---|---|
+| `GET /api/people` | The whole document, the same shape as `people.json`. |
+| `/api/employees`, `/api/departments`, `/api/shifts`, `/api/crews`, `/api/qualification-types`, `/api/employee-roles`, `/api/employee-qualifications`, `/api/inspection-stamps`, `/api/work-center-requirements` | `GET` (filters such as `?employee=`, `?line=`, `?work-center=`, `?crew=`; `?all=1`), `POST`, `PUT /<id>`, `DELETE /<id>` (deactivates). `/api/job-roles` is read-only. |
+
+### One data layer
+
+The factory, the people and the preferences share one database and one data layer
+([`server/db.mjs`](server/db.mjs)): rows are deactivated, not deleted; references between tables (also between the
+factory and the people) keep a row in use from being removed; every change through the API is written to
+**`audit_log`** (who: the sign-on user or the user chosen under Personalization, when, the table and row, before and
+after); and the seed and export files share one format. `RTFDT_READONLY=1` refuses every write.
 
 ## User preferences (database table `personalization`)
 

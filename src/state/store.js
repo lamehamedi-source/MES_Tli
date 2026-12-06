@@ -12,6 +12,7 @@ export const useUi = create((set) => ({
   selectedOrder: null,  // a production order number
   listing: null,        // { title, lines } while the program listing is open
   configOpen: false,    // the Factory configuration dialog
+  peopleOpen: null,     // the Employees window: { lineId?, employeeId? } while open
   imports: 0,           // changes to the imported models (lists refresh on change)
   importProblems: [],   // what could not be loaded from the factory repository (files, packages)
   lineSelection: null,  // the line monitored (a line id from site.json) or 'all'; set when the repository loads

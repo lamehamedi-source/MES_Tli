@@ -5,6 +5,7 @@ import { readFileSync } from 'node:fs';
 import { configFileMiddleware } from './server/configFile.mjs';
 import { factoryRepoMiddleware } from './server/factoryRepo.mjs';
 import { factoryDbMiddleware } from './server/factoryDb.mjs';
+import { peopleDbMiddleware } from './server/peopleDb.mjs';
 import { personalizationMiddleware } from './server/personalization.mjs';
 
 // Build stamp: version (package.json), commit, and build time. Shown in the app and written to dist/version.json.
@@ -22,7 +23,7 @@ const buildStamp = () => ({
 });
 
 // Lets the app save rtfdt.xml (Factory configuration), the factory repository (public/factory) and the users'
-// preferences, plus the factory tables (lines, work centres, equipment), all in data/factory.db, from
+// preferences, plus the factory tables (lines, work centres, equipment) and the people, all in data/factory.db, from
 // `npm run dev` and `npm run preview`.
 const rtfdtFile = () => ({
   name: 'rtfdt-config-file',
@@ -30,12 +31,14 @@ const rtfdtFile = () => ({
     server.middlewares.use(configFileMiddleware(server.config.base));
     server.middlewares.use(factoryRepoMiddleware(server.config.base));
     server.middlewares.use(factoryDbMiddleware(server.config.base));
+    server.middlewares.use(peopleDbMiddleware(server.config.base));
     server.middlewares.use(personalizationMiddleware(server.config.base));
   },
   configurePreviewServer(server) {
     server.middlewares.use(configFileMiddleware(server.config.base));
     server.middlewares.use(factoryRepoMiddleware(server.config.base));
     server.middlewares.use(factoryDbMiddleware(server.config.base));
+    server.middlewares.use(peopleDbMiddleware(server.config.base));
     server.middlewares.use(personalizationMiddleware(server.config.base));
   },
 });

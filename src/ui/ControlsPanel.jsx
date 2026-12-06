@@ -3,6 +3,8 @@ import { useMemo, useState } from 'react';
 import * as THREE from 'three';
 import { useLive, useTags, useUi } from '../state/store.js';
 import { usePrefs, switchUser, resetPersonalization } from '../state/personalization.js';
+import { usePeople } from '../state/people.js';
+import { employeesOfLine, employeeView, todayIso } from '../people/peopleModel.js';
 
 const pct = (x) => `${Math.round(x * 100)} %`;
 const ENGINE_STATE = { off: 'Off', starting: 'Starting…', running: 'Running', stopping: 'Shutting down…' };
@@ -170,6 +172,25 @@ function Catalog({ factory }) {
   );
 }
 
+// The people of the line monitored: how many, how many with warnings (expiring qualifications or stamps, gaps
+// against work-centre requirements), and the Employees window.
+function People() {
+  const { ix, storage, error } = usePeople();
+  const line = useUi((s) => s.lineSelection);
+  if (!ix) return <div className="muted small">Not available{error ? `: ${error}` : ''}.</div>;
+  const on = todayIso();
+  const people = employeesOfLine(ix, line ?? 'all', on);
+  const warned = people.filter((e) => employeeView(ix, e.id, on).warnings.length).length;
+  return (
+    <>
+      <div className="row kv"><span>Employees ({line === 'all' ? 'all lines' : 'this line'})</span><b>{people.length}</b></div>
+      <div className="row kv"><span>With warnings</span><b className={warned ? 'warn' : ''}>{warned}</b></div>
+      <div className="row kv"><span>Source</span><b>{storage === 'database' ? 'Database' : 'Exported file'}</b></div>
+      <button className="row" onClick={() => useUi.setState({ peopleOpen: { lineId: line } })}>Employees…</button>
+    </>
+  );
+}
+
 // The user's preferences (line, display settings, labels, panels, filters), saved in the database table
 // "personalization": who they are saved for, where, and a way back to the defaults.
 function Personalization() {
@@ -291,6 +312,9 @@ export function ControlsPanel() {
                 Show AFP program
               </button>
             )}
+          </Section>
+          <Section title="People" open={false}>
+            <People />
           </Section>
           <Section title="Personalization" open={false}>
             <Personalization />

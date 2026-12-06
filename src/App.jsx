@@ -7,6 +7,7 @@ import { ControlsPanel } from './ui/ControlsPanel.jsx';
 import { OrdersPanel } from './ui/OrdersPanel.jsx';
 import { DetailPanel, ListingModal, BuildingStatus, LinePicker } from './ui/Overlays.jsx';
 import { FactoryConfigDialog } from './ui/FactoryConfigDialog.jsx';
+import { PeopleWindow } from './ui/PeopleWindow.jsx';
 
 export function App() {
   return (
@@ -24,6 +25,7 @@ export function App() {
       <DetailPanel />
       <ListingModal />
       <FactoryConfigDialog />
+      <PeopleWindow />
       <BuildingStatus />
       <LinePicker />
     </>
