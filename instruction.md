@@ -17,7 +17,10 @@ Read this before any action, plan or answer about the project. It is the owner's
 
 ## How to work
 
-- **Don't ask; decide.** When something is unclear, pick the sensible option, say what was chosen, and carry on.
+- **Suggest an execution plan and ask for the owner's decisions before doing the work.**
+  - For each request, first propose the plan: the steps, the files affected, and the choices to make.
+  - Give a recommendation for each choice, with the options, and ask the owner to decide.
+  - Start the work only once the owner has approved the plan and made the decisions.
 - **When the owner asks for a plan, answers or "no changes", change nothing:** no edits, no commits, no publishing.
 - **Pending decisions stay on hold** until the owner settles them (see "Open decisions" below). Don't implement a
   choice that is still open.
