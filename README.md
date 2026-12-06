@@ -93,7 +93,7 @@ routing, BOM and supplier nacelle).
 
 **Choosing the line to monitor.** The **Monitoring** picker at the top lists the site's lines and **All lines**. The
 app builds only the chosen line's assets and simulation (plus the building and the showcase), and the production
-orders, labels and tag boards are those of that line. The choice is kept in the browser and in the URL
+orders, labels and tag boards are those of that line. The choice is kept for the browser session and in the URL
 (`?line=leap1b-engine`, `?line=all`). A feeder line shown on its own still works for the engines of the line it feeds:
 both follow the same pulse schedule ([`src/sim/schedule.js`](src/sim/schedule.js)), computed from the fed line's file.
 
@@ -117,8 +117,15 @@ imported package no instance uses (manifest and model file).
 
 **Saving.** The app's server writes these files (`npm run dev`, `preview` or `serve`, through
 [`server/factoryRepo.mjs`](server/factoryRepo.mjs); a `.bak` of each JSON file is kept; `RTFDT_READONLY=1` refuses
-writes). Where the hosting is read-only (the published page), changed files are kept in the browser (IndexedDB)
-instead and read from there first. Commit `public/factory/` to share the changes.
+writes). Where the hosting is read-only (the published page), changed files are kept in the browser instead and read
+from there first. Commit `public/factory/` to share the changes.
+
+**The browser keeps one store, for one session.** Everything the app keeps in the browser (copies of files the server
+could not save, the Factory configuration when `rtfdt.xml` cannot be written, the line last monitored) is in a single
+IndexedDB database, `smart-factory` ([`src/state/browserStore.js`](src/state/browserStore.js)). The server is the
+source of truth: when a new browser session starts (a new tab or window), that store is cleared and the factory,
+catalog and configuration are read from the server again. Reloading within a session keeps the copies. Stores of
+earlier versions are removed.
 
 To add a line: add a `lines/<id>.json` file (copy one of the sample lines; ids must be unique across the site) and
 list it in `site.json`. To add equipment or a product type: add a builder in `src/catalog/assets/` or `src/products/`

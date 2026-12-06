@@ -10,6 +10,10 @@ To release: add your notes under **Unreleased**, then run `npm run release -- pa
 version in `package.json` and turns **Unreleased** into the new version's heading, with the date and commit range.
 
 ## Unreleased
+- The browser keeps all its data in one store (IndexedDB `smart-factory`): copies of repository files the server could
+  not save, the Factory configuration (moved from localStorage) and the line last monitored. It is cleared when a new
+  browser session starts, so each session starts from the server's files; reloads within a session keep it. The
+  stores of earlier versions are removed.
 - **Several production lines, one to monitor at a time.** The factory is stored on the server in `public/factory/`:
   `site.json` (building, showcase, list of lines, default line), `lines/<id>.json` (one per line: flow, takt, MES
   numbering, work-centre data, asset instances), `packages/` (the package catalog, one manifest per package, with

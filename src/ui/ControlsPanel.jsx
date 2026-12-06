@@ -18,7 +18,7 @@ function Section({ title, children, open: initial = true }) {
 
 const SAVED = {
   server: 'Saved on the server (public/factory).',
-  browser: 'Kept in this browser: the server could not save it',
+  browser: 'Kept in this browser until the session ends: the server could not save it',
   none: 'Not saved: in the scene for this session only',
 };
 const savedText = (r) => `${SAVED[r.savedTo]}${r.savedTo !== 'server' && r.reason ? ` (${r.reason}).` : ''}`;

@@ -13,7 +13,7 @@ function knownTagIds() {
   return [...new Set(ids)].sort();
 }
 
-const SOURCE = { file: 'rtfdt.xml', browser: 'this browser (rtfdt.xml could not be written)', defaults: 'built-in defaults' };
+const SOURCE = { file: 'rtfdt.xml', browser: 'this browser, for this session (rtfdt.xml could not be written)', defaults: 'built-in defaults' };
 
 function Field({ label, hint, children }) {
   return (
@@ -65,7 +65,7 @@ export function FactoryConfigDialog() {
     setDirty(false);
     setNote(r.savedTo === 'file'
       ? 'Applied and saved to rtfdt.xml.'
-      : `Applied. rtfdt.xml could not be written here (${r.reason}), so the configuration is kept in this browser.`);
+      : `Applied. rtfdt.xml could not be written here (${r.reason}), so the configuration is kept in this browser until the session ends.`);
   };
   const reset = async () => {
     await resetConfig();

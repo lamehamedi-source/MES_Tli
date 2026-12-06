@@ -5,6 +5,7 @@ import { useEffect, useRef, useState } from 'react';
 import { useFrame, useThree } from '@react-three/fiber';
 import { createFactory, linesOf } from '../factory/createFactory.js';
 import { loadRepository } from '../factory/repoStore.js';
+import * as store from '../state/browserStore.js';
 import { applyCatalog, loadImported } from '../factory/loadCatalog.js';
 import { useLive, useOrders, useTags, useUi } from '../state/store.js';
 import { ingestMes, configureMes } from '../state/mockMes.js';
@@ -14,26 +15,27 @@ import { ProductLabels } from './ProductLabels.jsx';
 import { TagBoards } from './TagBoards.jsx';
 import { NacellePartLabels } from './NacellePartLabels.jsx';
 
-const LINE_KEY = 'smart-factory-line';
+const LINE_KEY = 'ui/line'; // the line last monitored, in the app's browser store (for this browser session)
 
 // the repository is read once per page (a reload reads it again); imported models once per session
 let repoPromise = null;
 const importReports = {};
 let built = 0;
 function repository() {
-  return (repoPromise ??= loadRepository().then((repo) => {
+  return (repoPromise ??= Promise.all([loadRepository(), store.get(LINE_KEY)]).then(([repo, lastLine]) => {
     repo.problems.push(...applyCatalog(repo));
     const choices = [...repo.site.lines.filter((l) => repo.lines[l.id]).map((l) => ({ id: l.id, name: l.name, type: l.type })), { id: 'all', name: 'All lines', type: 'all' }];
-    const wanted = new URLSearchParams(location.search).get('line') ?? localStorage.getItem(LINE_KEY) ?? repo.site.defaultLine;
+    const wanted = new URLSearchParams(location.search).get('line') ?? lastLine ?? repo.site.defaultLine;
     const selection = choices.some((c) => c.id === wanted) ? wanted : repo.site.defaultLine;
+    store.put(LINE_KEY, selection).catch(() => {});
     useUi.setState({ lineChoices: choices, lineSelection: useUi.getState().lineSelection ?? selection, siteName: repo.site.name });
     return repo;
   }));
 }
 
-/** Choose the line to monitor ('all' for every line); remembered in this browser. */
+/** Choose the line to monitor ('all' for every line); remembered for this browser session and in the URL. */
 export function chooseLine(id) {
-  try { localStorage.setItem(LINE_KEY, id); } catch { /* private mode */ }
+  store.put(LINE_KEY, id).catch(() => {});
   const url = new URL(location.href);
   url.searchParams.set('line', id);
   history.replaceState(null, '', url);

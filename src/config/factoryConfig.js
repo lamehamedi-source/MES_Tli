@@ -1,10 +1,11 @@
 // Factory configuration (rtfdt.xml): MQTT server, topics and data settings. The app loads public/config/rtfdt.xml;
 // the Factory configuration dialog saves back to that file through the app's server (npm run dev / preview / serve,
-// see server/configFile.mjs). Where the app is hosted read-only, changes are kept in this browser instead.
+// see server/configFile.mjs). Where the app is hosted read-only, changes are kept in this browser for the session.
 import { create } from 'zustand';
+import * as store from '../state/browserStore.js';
 
 export const CONFIG_URL = `${import.meta.env.BASE_URL}config/rtfdt.xml`;
-const STORAGE_KEY = 'smart-factory-3d:rtfdt.xml';
+const STORAGE_KEY = 'config/rtfdt.xml'; // in the app's browser store (src/state/browserStore.js)
 const TYPES = ['number', 'text', 'boolean'];
 
 export const DEFAULT_CONFIG = {
@@ -114,7 +115,7 @@ ${c.topics.map((t) => `    <topic path="${esc(t.path)}" tag="${esc(t.tag)}" type
 `;
 }
 
-const readSaved = () => { try { return localStorage.getItem(STORAGE_KEY); } catch { return null; } };
+const readSaved = () => store.get(STORAGE_KEY);
 
 /** Load the shipped file, then the version saved in this browser if there is one. */
 export async function loadConfig() {
@@ -131,7 +132,7 @@ export async function loadConfig() {
   } catch (e) {
     error = `rtfdt.xml could not be loaded (${e.message}); using built-in defaults.`;
   }
-  const saved = readSaved();
+  const saved = await readSaved();
   if (saved) {
     try { config = parseConfig(saved); source = 'browser'; } catch (e) { error = `The configuration saved in this browser is invalid (${e.message}); using rtfdt.xml.`; }
   }
@@ -147,11 +148,11 @@ export async function saveConfig(config) {
   try {
     const res = await fetch(CONFIG_URL, { method: 'PUT', headers: { 'Content-Type': 'application/xml' }, body: xml });
     if (!res.ok) throw new Error((await res.text().catch(() => '')) || `HTTP ${res.status}`);
-    try { localStorage.removeItem(STORAGE_KEY); } catch { /* ignore */ }
+    await store.del(STORAGE_KEY);
     useConfig.setState({ config, source: 'file', error: '', fileXml: xml });
     return { savedTo: 'file' };
   } catch (e) {
-    try { localStorage.setItem(STORAGE_KEY, xml); } catch { /* storage unavailable: applies for this session */ }
+    try { await store.put(STORAGE_KEY, xml); } catch { /* storage unavailable: applies to this page only */ }
     useConfig.setState({ config, source: 'browser', error: '' });
     return { savedTo: 'browser', reason: e.message };
   }
@@ -159,6 +160,6 @@ export async function saveConfig(config) {
 
 /** Forget this browser's version and reload rtfdt.xml from the app's server. */
 export async function resetConfig() {
-  try { localStorage.removeItem(STORAGE_KEY); } catch { /* ignore */ }
+  await store.del(STORAGE_KEY);
   await loadConfig();
 }

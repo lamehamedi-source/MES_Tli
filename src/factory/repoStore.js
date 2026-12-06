@@ -1,44 +1,28 @@
 // The factory repository, as the app reads and writes it: public/factory/ on the server (site.json, lines/<id>.json,
 // packages/<id>.json with packages/index.json, models/<name>.3dxml). Writes go to the app's server (npm run dev /
 // preview / serve, see server/factoryRepo.mjs). Where the hosting is read-only, changed files are kept in this browser
-// (IndexedDB) instead and read from there first, so the factory looks the same after a reload.
+// instead and read from there first, so the factory looks the same after a reload, until the browser session ends:
+// a new session reads everything from the server again.
+import * as store from '../state/browserStore.js';
+
 const BASE = import.meta.env.BASE_URL;
+
 const urlOf = (rel) => `${BASE}factory/${rel.split('/').map(encodeURIComponent).join('/')}`;
 
-// ---- IndexedDB: one store, key = the file's path in the repository ----
-let dbp = null;
-function db() {
-  if (!globalThis.indexedDB) return Promise.reject(new Error('no IndexedDB'));
-  return (dbp ??= new Promise((resolve, reject) => {
-    const r = indexedDB.open('smart-factory-repo', 1);
-    r.onupgradeneeded = () => r.result.createObjectStore('files');
-    r.onsuccess = () => resolve(r.result);
-    r.onerror = () => reject(r.error);
-  }));
-}
-async function idb(mode, fn) {
-  const d = await db();
-  return new Promise((resolve, reject) => {
-    const tx = d.transaction('files', mode);
-    const req = fn(tx.objectStore('files'));
-    tx.oncomplete = () => resolve(req?.result);
-    tx.onerror = () => reject(tx.error);
-  });
-}
-const idbGet = (key) => idb('readonly', (s) => s.get(key)).catch(() => undefined);
-const idbPut = (key, value) => idb('readwrite', (s) => s.put(value, key));
-const idbDel = (key) => idb('readwrite', (s) => s.delete(key)).catch(() => {});
+// copies in this browser (one store for the app, cleared at the start of each browser session: src/state/browserStore.js)
+const key = (rel) => `factory/${rel}`;
+const idbGet = (rel) => store.get(key(rel));
+const idbPut = (rel, value) => store.put(key(rel), value);
+const idbDel = (rel) => store.del(key(rel));
 const DELETED = '__deleted__';
 
-/** Which files this browser holds instead of the server (for the UI). */
+/** Which repository files this browser holds instead of the server (for the UI). */
 export async function browserCopies() {
-  return (await idb('readonly', (s) => s.getAllKeys()).catch(() => [])) ?? [];
+  return (await store.keys('factory/')).map((k) => k.slice('factory/'.length));
 }
 
 /** Forget this browser's copies (the server's files are untouched). */
-export async function forgetBrowserCopies() {
-  await idb('readwrite', (s) => s.clear()).catch(() => {});
-}
+export const forgetBrowserCopies = () => store.clear('factory/');
 
 /** Read a JSON file: this browser's copy if there is one, else the server's. → { doc, source: 'server' | 'browser' } */
 export async function readJson(rel) {
