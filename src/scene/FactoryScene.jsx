@@ -26,7 +26,7 @@ function repository() {
     const choices = [...repo.site.lines.filter((l) => repo.lines[l.id]).map((l) => ({ id: l.id, name: l.name, type: l.type })), { id: 'all', name: 'All lines', type: 'all' }];
     const wanted = new URLSearchParams(location.search).get('line') ?? useUi.getState().preferredLine ?? repo.site.defaultLine;
     const selection = choices.some((c) => c.id === wanted) ? wanted : repo.site.defaultLine;
-    useUi.setState({ lineChoices: choices, lineSelection: selection, siteName: repo.site.name });
+    useUi.setState({ lineChoices: choices, lineSelection: selection, siteName: repo.site.name, factoryStorage: repo.storage });
     return repo;
   }));
 }

@@ -3,6 +3,10 @@
 // preview / serve, see server/factoryRepo.mjs). Where the hosting is read-only, changed files are kept in this browser
 // instead and read from there first, so the factory looks the same after a reload, until the browser session ends:
 // a new session reads everything from the server again.
+//
+// Where the server has the app's database (server/factoryDb.mjs), the site and lines come from there (GET
+// /api/factory: the same documents as the files) and placed or removed items are saved as rows (/api/equipment);
+// the catalog and 3D models stay files. Without it (the published page), the files are read as before.
 import * as store from '../state/browserStore.js';
 
 const BASE = import.meta.env.BASE_URL;
@@ -108,16 +112,58 @@ export async function remove(rel) {
   }
 }
 
+async function api(method, path, body) {
+  const res = await fetch(`${BASE}api/${path}`, {
+    method, cache: 'no-store', credentials: 'same-origin',
+    headers: body === undefined ? {} : { 'Content-Type': 'application/json' },
+    body: body === undefined ? undefined : JSON.stringify(body),
+  });
+  const text = await res.text();
+  if (!res.ok) throw new Error(text || `HTTP ${res.status}`);
+  try { return JSON.parse(text); } catch { throw new Error('no factory database on this server'); }
+}
+
+/** The site and lines from the factory database, or null where there is none (static hosting, no database). */
+async function loadFromDatabase() {
+  try {
+    const r = await api('GET', 'factory');
+    return r?.source === 'database' && r.site ? r : null;
+  } catch { return null; }
+}
+
 /**
- * Load the whole repository: the site, every line (all are read: a feeder line needs the line it feeds, and the
+ * Add an item to the factory database. body: { packageId, lineId?, workCenterId?, position, rotationY?, params?,
+ * idPrefix } → { row, savedTo: 'database' } or { savedTo: 'none', reason } (the server says why it refused).
+ */
+export async function addEquipment(body) {
+  try { return { row: await api('POST', 'equipment', body), savedTo: 'database' }; } catch (e) { return { savedTo: 'none', reason: e.message }; }
+}
+
+/** Remove (deactivate) an item in the factory database. → { savedTo: 'database' } or { savedTo: 'none', reason } */
+export async function removeEquipment(id) {
+  try { await api('DELETE', `equipment/${encodeURIComponent(id)}`); return { savedTo: 'database' }; } catch (e) { return { savedTo: 'none', reason: e.message }; }
+}
+
+/**
+ * Load the whole repository (storage: 'database' | 'files'): the site, every line (all are read: a feeder line needs the line it feeds, and the
  * line picker lists them) and the catalog index with its manifests.
  */
 export async function loadRepository() {
-  const { doc: site, source: siteSource } = await readJson('site.json');
-  const lines = {};
+  const fromDb = await loadFromDatabase();
   const problems = [];
-  const sources = { 'site.json': siteSource };
-  await Promise.all(site.lines.map(async (l) => {
+  let site;
+  let lines = {};
+  const sources = {};
+  if (fromDb) {
+    ({ site, lines } = fromDb);
+    sources['site.json'] = 'database';
+    for (const l of site.lines) sources[l.file] = 'database';
+  } else {
+    const r = await readJson('site.json');
+    site = r.doc;
+    sources['site.json'] = r.source;
+  }
+  if (!fromDb) await Promise.all(site.lines.map(async (l) => {
     try {
       const { doc, source } = await readJson(l.file);
       lines[l.id] = doc;
@@ -129,5 +175,5 @@ export async function loadRepository() {
   await Promise.all(index.packages.map(async (p) => {
     try { manifests[p.id] = (await readJson(p.file)).doc; } catch (e) { problems.push(e.message); }
   }));
-  return { site, lines, index, manifests, problems, sources };
+  return { site, lines, index, manifests, problems, sources, storage: fromDb ? 'database' : 'files' };
 }

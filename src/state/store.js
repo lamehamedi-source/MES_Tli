@@ -20,6 +20,7 @@ export const useUi = create((set) => ({
   ordersFilter: 'active', // the orders list: active, complete or all
   lineChoices: [],      // [{ id, name, type }] the lines of the site, and 'all'
   siteName: '',
+  factoryStorage: null, // where the site and lines come from: 'database' (the app's server) or 'files'
   buildingStatus: { text: 'Building: loading…', error: false, visible: true },
   set: (patch) => set(patch),
 }));

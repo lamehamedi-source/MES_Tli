@@ -10,6 +10,13 @@ To release: add your notes under **Unreleased**, then run `npm run release -- pa
 version in `package.json` and turns **Unreleased** into the new version's heading, with the date and commit range.
 
 ## Unreleased
+- **Factory database: production lines, work centres and equipment in their own tables** (`production_lines`,
+  `work_centers`, `equipment`, `site_settings`) in the app's database `data/factory.db`, which is now the master copy
+  of the site and lines. Filled from `public/factory/` on first start; `npm run export:factory` writes the files back
+  (identical when nothing changed). The app reads `GET /api/factory` and saves placed or removed items as rows;
+  without a database it reads the files as before. API `/api/lines`, `/api/work-centers`, `/api/equipment` with
+  checks (catalog package, active line and work centre, unique ids); rows are deactivated, not deleted. The catalog
+  and 3D models stay files; a package still in use cannot be deleted. Shared database code in `server/db.mjs`.
 - **User preferences in the database table `personalization`** (SQLite via `node:sqlite`, `data/factory.db`): line
   monitored, display settings, scene labels, AFP speed, collapsed panels and orders filter, one row per user and
   preference. Users come from a sign-on header, a user name chosen under **Personalization**, or an anonymous cookie.

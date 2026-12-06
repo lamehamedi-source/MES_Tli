@@ -22,7 +22,7 @@ const SAVED = {
   browser: 'Kept in this browser until the session ends: the server could not save it',
   none: 'Not saved: in the scene for this session only',
 };
-const savedText = (r) => `${SAVED[r.savedTo]}${r.savedTo !== 'server' && r.reason ? ` (${r.reason}).` : ''}`;
+const savedText = (r) => `${r.savedTo === 'server' && useUi.getState().factoryStorage === 'database' ? 'Saved in the factory database.' : SAVED[r.savedTo]}${r.savedTo !== 'server' && r.reason ? ` (${r.reason}).` : ''}`;
 
 /** Where an instance can be placed: the showcase area or a work centre of the lines shown. */
 function PlaceAt({ factory, value, onChange }) {

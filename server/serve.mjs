@@ -1,12 +1,13 @@
 // Production server: serves the built app (dist/) and reads/writes the factory configuration (rtfdt.xml), the factory
 // repository (public/factory: site, lines, package catalog, 3D models) and the users' preferences (database
-// table personalization in data/factory.db), so the app can save them. Usage: npm run build && npm run serve [-- --port 8080 --host 0.0.0.0]
+// table personalization) and the factory tables (lines, work centres, equipment), both in data/factory.db, so the app can save them. Usage: npm run build && npm run serve [-- --port 8080 --host 0.0.0.0]
 import http from 'node:http';
 import fs from 'node:fs/promises';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { configFileMiddleware, CONFIG_FILE } from './configFile.mjs';
 import { factoryRepoMiddleware, FACTORY_DIR } from './factoryRepo.mjs';
+import { factoryDbMiddleware } from './factoryDb.mjs';
 import { personalizationMiddleware, DB_FILE } from './personalization.mjs';
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..', 'dist');
@@ -17,9 +18,10 @@ const TYPES = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript', '
 const config = configFileMiddleware('/');
 const factoryRepo = factoryRepoMiddleware('/');
 const personalization = personalizationMiddleware('/');
+const factoryDb = factoryDbMiddleware('/');
 
 http.createServer((req, res) => {
-  config(req, res, () => factoryRepo(req, res, () => personalization(req, res, async () => {
+  config(req, res, () => factoryRepo(req, res, () => personalization(req, res, () => factoryDb(req, res, async () => {
     if (req.method !== 'GET' && req.method !== 'HEAD') { res.statusCode = 405; return res.end(); }
     let rel = decodeURIComponent((req.url || '/').split('?')[0]);
     if (rel.endsWith('/')) rel += 'index.html';
@@ -33,7 +35,7 @@ http.createServer((req, res) => {
       res.statusCode = 404;
       res.end('Not found');
     }
-  })));
+  }))));
 }).listen(port, host, () => {
-  console.log(`Smart Factory 3D on http://${host}:${port}  (configuration: ${CONFIG_FILE}, factory: ${FACTORY_DIR}, preferences: ${DB_FILE})`);
+  console.log(`Smart Factory 3D on http://${host}:${port}  (configuration: ${CONFIG_FILE}, factory: ${FACTORY_DIR}, database: ${DB_FILE})`);
 });

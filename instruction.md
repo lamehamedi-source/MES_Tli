@@ -36,6 +36,8 @@ Read this before any action, plan or answer about the project. It is the owner's
   4. Commit and push.
   5. Republish the published page (the artifact) when the app changed.
 - **Data files:**
+  - The database is the master copy of the site and lines; run `npm run export:factory` before committing factory
+    changes and before republishing the published page.
   - Keep the files in `public/factory/` in the app's own format (one asset instance per line).
   - Instance ids must stay unique across the site and all lines.
 
@@ -43,7 +45,9 @@ Read this before any action, plan or answer about the project. It is the owner's
 
 | What | Where |
 |---|---|
-| Site, lines, catalog, 3D models | `public/factory/` (`site.json`, `lines/`, `packages/`, `models/`) |
+| Lines, work centres, equipment (master copy) | Database tables `production_lines`, `work_centers`, `equipment`, `site_settings` (`data/factory.db`), `server/factoryDb.mjs` |
+| Site and line files (first start, export) | `public/factory/site.json`, `lines/`; `npm run export:factory` writes them from the database |
+| Catalog, 3D models | `public/factory/packages/`, `models/` (files) |
 | Server for saving files | `server/factoryRepo.mjs`, `server/configFile.mjs` |
 | User preferences | Database table `personalization` (`data/factory.db`, SQLite), `server/personalization.mjs` |
 | Browser storage | One IndexedDB store (`smart-factory`), cleared at each new browser session |

@@ -115,10 +115,12 @@ many instances use it across all lines. **Place** adds an instance of an asset (
 of the lines shown and saves it to that line's file (or to `site.json` for the showcase area); **Delete** removes an
 imported package no instance uses (manifest and model file).
 
-**Saving.** The app's server writes these files (`npm run dev`, `preview` or `serve`, through
-[`server/factoryRepo.mjs`](server/factoryRepo.mjs); a `.bak` of each JSON file is kept; `RTFDT_READONLY=1` refuses
-writes). Where the hosting is read-only (the published page), changed files are kept in the browser instead and read
-from there first. Commit `public/factory/` to share the changes.
+**Saving.** Where the app's server has its database (`npm run dev`, `preview` or `serve`), the site and lines are
+kept there (see [Factory database](#factory-database-lines-work-centres-equipment) below) and a placed or removed item
+is saved as a row. The catalog and 3D models stay files, written through
+[`server/factoryRepo.mjs`](server/factoryRepo.mjs) (a `.bak` of each JSON file is kept; `RTFDT_READONLY=1` refuses
+writes). Without a database (the published page, static hosting) the app reads the files, and changed files are kept
+in the browser instead and read from there first.
 
 **The browser keeps one store, for one session.** Everything the app keeps in the browser (copies of files the server
 could not save, the Factory configuration when `rtfdt.xml` cannot be written, the user's preferences when there is no personalization database) is in a single
@@ -128,8 +130,46 @@ catalog and configuration are read from the server again. Reloading within a ses
 earlier versions are removed.
 
 To add a line: add a `lines/<id>.json` file (copy one of the sample lines; ids must be unique across the site) and
-list it in `site.json`. To add equipment or a product type: add a builder in `src/catalog/assets/` or `src/products/`
+list it in `site.json`, then start with a new database (or add it through `POST /api/lines` and
+`/api/work-centers`). To add equipment or a product type: add a builder in `src/catalog/assets/` or `src/products/`
 and its manifest in `packages/`.
+
+## Factory database: lines, work centres, equipment
+
+The production lines, their work centres and the equipment are kept in the app's database (the same SQLite file as
+the preferences, `data/factory.db`; [`server/factoryDb.mjs`](server/factoryDb.mjs)). The database is the master copy;
+the files `site.json` and `lines/*.json` are for the first start and for export.
+
+| Table | One row per | Main columns |
+|---|---|---|
+| `production_lines` | line | `id`, `name`, `type` (`pulse` / `feeder`), `product_package_id`, `feeds_line_id`, `takt_dwell_s`, `takt_move_s`, `tag_prefix`, `sort_order`; as JSON: `mes` (numbering), `flow` (line-specific setup: nacelle fit operation, AFP cell, fixtures, kit, operations), `view`, `board` |
+| `work_centers` | station, buffer or exit | `id`, `line_id`, `kind` (`station` / `buffer` / `exit`), `seq` (routing order), `name`, `description`, `operators`, `takt_time`, `tooling`, `tasks` (JSON), where its bay stands (`pos_x/y/z`, `rotation_y`, `bay_package_id`, `bay_params`) |
+| `equipment` | placed item: machines, AGVs, robots, fixtures, tools, floor markings, signs, figures, the building | `id`, `package_id`, `line_id` (none for site items), `work_center_id`, `parent_id`, `params` (JSON), `pos_x/y/z` (local to its work centre), `rotation_y`, `category` (`equipment` / `transport` / `structure` / `figure`, from the package), `carrier_seq` (AGVs), `asset_number` |
+| `site_settings` | setting | `key`, `value` (JSON): site name, default line, displays, camera views |
+
+Every table has `active`, `created_at`, `updated_at` and `removed_at`: rows are **deactivated, not deleted**, so ids
+stay unique and references stay valid. The catalog (`packages/`) and the 3D models stay files.
+
+- **First start:** when the tables are empty, they are filled from `public/factory/site.json` and `lines/*.json`.
+  To start again from the files, stop the server and delete `data/factory.db` (this also deletes the preferences).
+- **The app** reads the site and lines from `GET /api/factory`, as the same documents as the files; it falls back to
+  the files where there is no database.
+- **Export:** `npm run export:factory` writes `site.json` and `lines/*.json` from the database, in the app's format
+  (one asset instance per line), for git and for the published page, which reads the files. Seeding from the files
+  and exporting back gives identical files.
+- While the database is the master, the server refuses to write `site.json` and `lines/*.json` (409), and refuses
+  to delete a package that is still in use.
+
+| API | What |
+|---|---|
+| `GET /api/factory` | `{ site, lines, source: "database" }`: the site and every active line as documents. |
+| `GET /api/lines`, `/api/work-centers`, `/api/equipment` | The active rows (`?line=<id>` for one line, `?all=1` to include deactivated rows); `/<id>` for one row. |
+| `POST /api/equipment` | Places an item: `{ packageId, lineId?, workCenterId?, parentId?, position: [x, y, z], rotationY?, params?, id? or idPrefix? }`. The package must be in the catalog, the line and work centre active, the id unused (with `idPrefix` the server picks the next free one). |
+| `POST /api/work-centers`, `POST /api/lines` | Adds a work centre (`{ id, lineId, kind?, seq?, position, name?, … }`; later stations move one on) or a line (`{ id, name, type, productPackageId \| feedsLineId, mes, … }`). |
+| `PUT /api/<table>/<id>` | Changes fields (position, params, names, data, takt, views…). |
+| `DELETE /api/<table>/<id>` | Deactivates. Refused (409) for an AGV that is a line's carrier, equipment a line's flow uses or that holds other equipment, a buffer or exit, a station of an active pulse line's routing, a work centre with equipment, the default line, and a line that is fed by another. |
+
+`RTFDT_READONLY=1` refuses the writes.
 
 ## User preferences (database table `personalization`)
 

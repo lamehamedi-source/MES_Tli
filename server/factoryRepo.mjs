@@ -6,9 +6,14 @@
 //   packages/<id>.json         GET/PUT/DELETE   a package manifest (DELETE: imported packages only)
 //   models/<name>.3dxml        GET/PUT/DELETE   an imported package's 3D file (up to 100 MB)
 // JSON files keep a .bak of the previous version. Set RTFDT_READONLY=1 to refuse writes.
+// When the app's database is available it is the master copy of the site and lines (server/factoryDb.mjs): then
+// site.json and lines/*.json are refused here (409; change the factory through /api/lines, /api/work-centers,
+// /api/equipment, and write the files with npm run export:factory), and a package still in use cannot be deleted.
 import fs from 'node:fs/promises';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { database } from './db.mjs';
+import { packageUses } from './factoryDb.mjs';
 
 export const FACTORY_DIR = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..', 'public', 'factory');
 const JSON_MAX = 8 * 1024 * 1024;
@@ -108,6 +113,9 @@ export function factoryRepoMiddleware(base = '/') {
       if (route.kind === 'index') { res.setHeader('Allow', 'GET, HEAD'); return send(res, 405, 'The index is kept by the server.'); }
       if (req.method === 'PUT') {
         if (readonly) return send(res, 403, 'This server does not allow changing the factory.');
+        if ((route.kind === 'site' || route.kind === 'line') && await database()) {
+          return send(res, 409, 'Not saved: the factory database is the master copy of the site and lines; change them through /api/equipment, /api/work-centers and /api/lines.');
+        }
         const body = await readBody(req, isModel ? MODEL_MAX : JSON_MAX);
         if (isModel) {
           if (!(body[0] === 0x50 && body[1] === 0x4b) && !/^\s*</.test(body.subarray(0, 64).toString('utf8'))) return send(res, 400, 'The body is not a 3D XML file.');
@@ -127,6 +135,8 @@ export function factoryRepoMiddleware(base = '/') {
         if (route.kind === 'package') {
           const doc = JSON.parse(await fs.readFile(file, 'utf8').catch(() => 'null'));
           if (doc && doc.source !== 'imported') return send(res, 403, 'Only imported packages can be deleted.');
+          const uses = await packageUses(id);
+          if (uses) return send(res, 409, `${id} is still used by ${uses} item(s) in the factory: remove them first.`);
           await fs.rm(file, { force: true });
           await updateIndex((list) => list.filter((p) => p.id !== id));
           return send(res, 200, 'deleted');

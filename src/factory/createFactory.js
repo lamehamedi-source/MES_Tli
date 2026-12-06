@@ -10,7 +10,7 @@ import { createAirflow } from '../flow.js';
 import { createInspector } from '../inspector.js';
 import { collectComponents } from '../engine.js';
 import { instantiate, getPackage, hasPackage, removePackage, listPackages } from '../catalog/index.js';
-import { saveJson, saveModel, savePackage, remove } from './repoStore.js';
+import { saveJson, saveModel, savePackage, remove, addEquipment, removeEquipment } from './repoStore.js';
 import { loadImported } from './loadCatalog.js';
 import { import3DXML, modelFileName } from '../importers/importModel.js';
 import { productData } from '../products/index.js';
@@ -239,8 +239,20 @@ export function createFactory({ scene, gl, camera, getControls, repo, selection,
     savedTo: rs.some((r) => r.savedTo === 'none') ? 'none' : rs.every((r) => r.savedTo === 'server') ? 'server' : 'browser',
     reason: rs.map((r) => r.reason).filter(Boolean)[0],
   });
+  const inDatabase = repo.storage === 'database';
   async function addInstance(packageId, placeAt) {
     const { entry, file } = placement(packageId, placeAt);
+    if (inDatabase) {
+      // the database is the master copy: the server gives the id and keeps the row; the line document follows it
+      const r = await addEquipment({
+        packageId, idPrefix: entry.id.replace(/-\d+$/, ''), lineId: file === 'site.json' ? null : file.replace(/^lines\/|\.json$/g, ''),
+        workCenterId: entry.parent ?? null, position: entry.position, rotationY: entry.rotationY, params: entry.params,
+      });
+      if (r.row) entry.id = r.row.id;
+      placeInstance(entry);
+      if (r.row) { docOf(file).assets.push(entry); owners.set(entry.id, file); }
+      return { id: entry.id, file, saved: r.row ? { savedTo: 'server' } : r };
+    }
     placeInstance(entry);
     const doc = docOf(file);
     doc.assets.push(entry);
@@ -293,15 +305,20 @@ export function createFactory({ scene, gl, camera, getControls, repo, selection,
     async removeInstance(id) {
       const inst = assets.instances.get(id);
       if (!inst || !isAdded(id)) return null;
+      if (inDatabase && owners.has(id)) {
+        const r = await removeEquipment(id);
+        if (r.savedTo === 'none') return r; // refused (the server says why): it stays
+      }
       inst.object.removeFromParent();
       assets.instances.delete(id);
       for (const key of [...components.keys()]) if (key === id || key.startsWith(`${id}/`)) { components.delete(key); delete data[key]; }
       if (inspector.selected === id || inspector.selected?.startsWith(`${id}/`)) inspector.select(null);
       const file = owners.get(id);
-      const doc = docOf(file);
+      const doc = file ? docOf(file) : null;
+      if (!doc) return { savedTo: inDatabase ? 'server' : 'none' }; // placed but never saved
       doc.assets = doc.assets.filter((a) => a.id !== id);
       owners.delete(id);
-      return saveJson(file, doc);
+      return inDatabase ? { savedTo: 'server' } : saveJson(file, doc);
     },
     /** Delete an imported package from the catalog (and its model file): only when no instance uses it. */
     async deletePackage(packageId) {

@@ -11,13 +11,12 @@
 //   DELETE /api/personalization/<key>        → that preference back to the default
 //   DELETE /api/personalization              → all of this user's preferences back to the defaults
 //   PUT    /api/personalization/user         body: { "name": "…" } → use that user (cookie); returns its preferences
-// The database file is data/factory.db (RTFDT_DB sets another path). RTFDT_READONLY=1 refuses writes.
-import fs from 'node:fs';
-import path from 'node:path';
+// The table is in the app's database (server/db.mjs: data/factory.db, RTFDT_DB sets another path). RTFDT_READONLY=1 refuses writes.
 import crypto from 'node:crypto';
-import { fileURLToPath } from 'node:url';
+import { database, dbProblem, onOpen, DB_FILE } from './db.mjs';
 
-export const DB_FILE = process.env.RTFDT_DB || path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..', 'data', 'factory.db');
+export { DB_FILE };
+
 const ROUTE = '/api/personalization';
 const KEY = /^[A-Za-z][A-Za-z0-9._-]{0,63}$/;
 const USER = /^[A-Za-z0-9][A-Za-z0-9 ._@-]{0,63}$/;
@@ -25,27 +24,13 @@ const MAX_VALUE = 64 * 1024;
 const COOKIE = 'sf_user';
 
 let db = null;
-let dbError = null;
-async function database() {
-  // the file was removed or replaced while open: open it again (a new, empty table if it is gone)
-  if (db && !fs.existsSync(DB_FILE)) { try { db.close(); } catch { /* ignore */ } db = null; }
-  if (db || dbError) return db;
-  try {
-    const { DatabaseSync } = await import('node:sqlite');
-    fs.mkdirSync(path.dirname(DB_FILE), { recursive: true });
-    db = new DatabaseSync(DB_FILE);
-    db.exec(`CREATE TABLE IF NOT EXISTS personalization (
-      user_id    TEXT NOT NULL,
-      pref_key   TEXT NOT NULL,
-      pref_value TEXT NOT NULL,
-      updated_at TEXT NOT NULL,
-      PRIMARY KEY (user_id, pref_key)
-    )`);
-  } catch (e) {
-    dbError = `the personalization database is not available (${e.message}; it needs Node 22.5 or later)`;
-  }
-  return db;
-}
+onOpen((d) => d.exec(`CREATE TABLE IF NOT EXISTS personalization (
+  user_id    TEXT NOT NULL,
+  pref_key   TEXT NOT NULL,
+  pref_value TEXT NOT NULL,
+  updated_at TEXT NOT NULL,
+  PRIMARY KEY (user_id, pref_key)
+)`));
 
 const send = (res, status, body) => {
   res.statusCode = status;
@@ -107,7 +92,8 @@ export function personalizationMiddleware(base = '/') {
     if (prefix && url.startsWith(prefix + '/')) url = url.slice(prefix.length);
     if (url !== ROUTE && !url.startsWith(ROUTE + '/')) return next();
     const key = url === ROUTE ? null : decodeURIComponent(url.slice(ROUTE.length + 1));
-    if (!(await database())) return send(res, 503, dbError);
+    db = await database();
+    if (!db) return send(res, 503, dbProblem());
     const readonly = process.env.RTFDT_READONLY === '1';
     try {
       let user = userOf(req, res);
