@@ -11,6 +11,7 @@ definePackage({
     length: { type: 'number', default: 4.4 },
     width: { type: 'number', default: 2.0 },
     axisHeight: { type: 'number', default: AXIS_HEIGHT, label: 'Carried part axis height' },
+    saddleRadius: { type: 'number', default: 1.12, min: 0.3, max: 2, label: 'Saddle radius' },
   },
   tags: {
     moving: { dir: 'out', stType: 'BOOL' },
@@ -18,7 +19,7 @@ definePackage({
     go: { dir: 'in', stType: 'BOOL', desc: 'Release to the next station' },
   },
   mounts: { carry: 'Carried part frame: axis along X at axisHeight' },
-  build({ variant, length, width, axisHeight }) {
+  build({ variant, length, width, axisHeight, saddleRadius }) {
     const g = new THREE.Group();
     const cart = new THREE.Group();
     const dx = variant === 'engine' ? 0.2 : 0;
@@ -40,11 +41,11 @@ definePackage({
     carry.position.y = axisHeight;
     g.add(carry);
     if (variant === 'engine') {
-      carry.add(saddle(-1.0));
+      carry.add(saddle(-1.0, saddleRadius));
       const postH = axisHeight - 0.5 - 0.12;
       g.add(box(0.14, postH, 0.14, mat.cradle, 1.0, 0.12 + postH / 2, 0), box(0.4, 0.06, 0.4, mat.cradle, 1.0, axisHeight - 0.53, 0));
     } else {
-      carry.add(saddle(-0.6), saddle(0.6));
+      carry.add(saddle(-0.6, saddleRadius), saddle(0.6, saddleRadius));
     }
     const api = {
       mounts: { carry },

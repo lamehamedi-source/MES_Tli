@@ -1,0 +1,237 @@
+{
+  "format": 1,
+  "id": "leap1a-engine",
+  "name": "LEAP-1A engine assembly",
+  "type": "pulse",
+  "description": "Pulse line: 8 AGVs carry engines through 7 work centres; every takt they all move one station forward.",
+  "product": "leap.leap-1a",
+  "pulse": {
+    "dwell": 14,
+    "move": 4
+  },
+  "workCenters": [
+    "station-1",
+    "station-2",
+    "station-3",
+    "station-4",
+    "station-5",
+    "station-6",
+    "station-7"
+  ],
+  "buffer": "engine-in",
+  "exit": "engine-out",
+  "carriers": [
+    "agv-1",
+    "agv-2",
+    "agv-3",
+    "agv-4",
+    "agv-5",
+    "agv-6",
+    "agv-7",
+    "agv-8"
+  ],
+  "nacelleFitOp": "0060",
+  "mes": {
+    "esnPrefix": "DEMO-ESN-",
+    "orderPrefix": "DEMO-PO-",
+    "firstOrder": 4100,
+    "unitsPerOrder": 4,
+    "firstSerial": 560100,
+    "productName": "LEAP-1A engine build (sample)",
+    "dueFrom": "2026-12-08"
+  },
+  "tagPrefix": "line",
+  "board": {
+    "title": "LEAP-1A engine pulse line",
+    "anchor": [
+      -27,
+      3.2,
+      -11
+    ]
+  },
+  "view": {
+    "pos": [
+      0,
+      26,
+      15
+    ],
+    "target": [
+      0,
+      -1,
+      -11
+    ]
+  },
+  "_comment": "A production line: its flow (work centres in routing order, carriers), its MES numbering, and its asset instances (catalog packages, see ../packages). workCenterData: what the details panel shows for each work centre (illustrative sample data, loosely based on public descriptions of LEAP final assembly; not CFM's actual process). Set \"sample\" to false once an entry holds real data.",
+  "workCenterData": {
+    "station-1": {
+      "name": "Station 1 · Core receiving & kitting",
+      "sample": true,
+      "description": "The HP core module (HP compressor, combustor, HP turbine) arrives from the core supplier and is placed on the line's AGV cart.",
+      "operators": 2,
+      "taktTime": "1 shift (sample value)",
+      "tooling": "Overhead crane, transfer fixture, RFID reader, borescope",
+      "tasks": [
+        "Receive the core module on its transport stand and transfer it to the AGV cradle",
+        "Check serial numbers and module records against the build order",
+        "Kit the parts for this engine into RFID-tagged bins",
+        "Inspect flanges and ports for damage and contamination"
+      ]
+    },
+    "station-2": {
+      "name": "Station 2 · LP turbine module",
+      "sample": true,
+      "description": "The LP turbine module and LP shaft are installed behind the core.",
+      "operators": 2,
+      "taktTime": "1 shift (sample value)",
+      "tooling": "Shaft insertion tool, torque multiplier, laser projector",
+      "tasks": [
+        "Install the LP turbine module on the turbine rear flange",
+        "Insert the LP shaft through the core",
+        "Torque and lock the coupling nut; record torque values",
+        "Fit the exhaust plug"
+      ]
+    },
+    "station-3": {
+      "name": "Station 3 · Fan & booster module",
+      "sample": true,
+      "description": "The fan hub frame and booster (LP compressor) are mated to the front of the core.",
+      "operators": 3,
+      "taktTime": "1 shift (sample value)",
+      "tooling": "Module mating fixture, run-out gauges, overhead crane",
+      "tasks": [
+        "Mate the fan hub frame and booster to the core front flange",
+        "Couple the LP shaft to the booster/fan disk",
+        "Install the outlet guide vanes",
+        "Check rotor run-out and tip clearances"
+      ]
+    },
+    "station-4": {
+      "name": "Station 4 · Fan blades & spinner",
+      "sample": true,
+      "description": "The composite fan blades are fitted to the fan disk, then the spinner.",
+      "operators": 2,
+      "taktTime": "1 shift (sample value)",
+      "tooling": "Blade installation tool, balance weights, torque wrenches",
+      "tasks": [
+        "Install the 18 fan blades in their moment-weighted order",
+        "Install blade retainers and platforms",
+        "Fit the spinner",
+        "Trim balance check of the fan"
+      ]
+    },
+    "station-5": {
+      "name": "Station 5 · Externals dressing",
+      "sample": true,
+      "description": "Engine 'dressing': the accessory gearbox, harnesses, tubes and sensors are installed, then the core cowl.",
+      "operators": 3,
+      "taktTime": "1 shift (sample value)",
+      "tooling": "Harness boards, torque-controlled tools, leak tester",
+      "tasks": [
+        "Install the accessory gearbox and its drive",
+        "Route electrical harnesses and connect sensors",
+        "Install fuel, oil and air tubes; leak-check connections",
+        "Fit the core cowl"
+      ]
+    },
+    "station-6": {
+      "name": "Station 6 · Nacelle fit check",
+      "sample": true,
+      "description": "The nacelle kit arrives from the nacelle line on the kit AGV. The panels are fitted and adjusted: inlet cowl, fan cowls (opened on their top hinges for access) and thrust reverser halves.",
+      "operators": 3,
+      "taktTime": "1 shift (sample value)",
+      "tooling": "Cowl handling dollies, gap and step gauges",
+      "tasks": [
+        "Fit the inlet cowl to the fan case",
+        "Hang the fan cowls; check hinge and latch adjustment",
+        "Fit the thrust reverser halves",
+        "Close-up check: steps and gaps between panels"
+      ]
+    },
+    "station-7": {
+      "name": "Station 7 · Final inspection & dispatch",
+      "sample": true,
+      "description": "Final quality checks before the engine leaves the line for the test cell and shipping.",
+      "operators": 2,
+      "taktTime": "1 shift (sample value)",
+      "tooling": "Vision inspection cameras, borescope, build-record terminal",
+      "tasks": [
+        "Automated vision inspection of the externals",
+        "Borescope inspection of the gas path",
+        "Close out the build record and sign-offs",
+        "Prepare the engine and transport stand for the test cell"
+      ]
+    }
+  },
+  "assets": [
+    {"id":"station-1","packageId":"sf.bay-floor","params":{"label":"1"},"position":[-18,-1.3,-11]},
+    {"id":"station-1/bench","packageId":"sf.workbench","position":[-0.5,0,-2.7],"parent":"station-1"},
+    {"id":"station-1/tool-cart","packageId":"sf.tool-cart","position":[2.2,0,-2.1],"parent":"station-1"},
+    {"id":"station-1/monitor","packageId":"sf.station-monitor","params":{"heading":"STATION 1","title":"Core receiving & kitting"},"position":[2.4,0,2.7],"rotationY":-0.5,"parent":"station-1"},
+    {"id":"station-1/sign","packageId":"sf.overhead-sign","params":{"heading":"STATION 1","title":"Core receiving & kitting"},"position":[0,0,0],"parent":"station-1"},
+    {"id":"station-1/operator-1","packageId":"sf.operator","params":{"phase":0},"position":[-0.3,0,1.9],"rotationY":3.1416,"parent":"station-1"},
+    {"id":"station-1/operator-2","packageId":"sf.operator","params":{"phase":1.7},"position":[1.6,0,-1.8],"rotationY":0.2,"parent":"station-1"},
+    {"id":"station-1/flow-arrow","packageId":"sf.floor-arrow","position":[3,0,4],"parent":"station-1"},
+    {"id":"station-2","packageId":"sf.bay-floor","params":{"label":"2"},"position":[-12,-1.3,-11]},
+    {"id":"station-2/bench","packageId":"sf.workbench","position":[-0.5,0,-2.7],"parent":"station-2"},
+    {"id":"station-2/tool-cart","packageId":"sf.tool-cart","position":[2.2,0,-2.1],"parent":"station-2"},
+    {"id":"station-2/monitor","packageId":"sf.station-monitor","params":{"heading":"STATION 2","title":"LP turbine module"},"position":[2.4,0,2.7],"rotationY":-0.5,"parent":"station-2"},
+    {"id":"station-2/sign","packageId":"sf.overhead-sign","params":{"heading":"STATION 2","title":"LP turbine module"},"position":[0,0,0],"parent":"station-2"},
+    {"id":"station-2/operator-1","packageId":"sf.operator","params":{"phase":3.4},"position":[-0.3,0,1.9],"rotationY":3.1416,"parent":"station-2"},
+    {"id":"station-2/operator-2","packageId":"sf.operator","params":{"phase":5.1},"position":[1.6,0,-1.8],"rotationY":0.2,"parent":"station-2"},
+    {"id":"station-2/flow-arrow","packageId":"sf.floor-arrow","position":[3,0,4],"parent":"station-2"},
+    {"id":"station-3","packageId":"sf.bay-floor","params":{"label":"3"},"position":[-6,-1.3,-11]},
+    {"id":"station-3/bench","packageId":"sf.workbench","position":[-0.5,0,-2.7],"parent":"station-3"},
+    {"id":"station-3/tool-cart","packageId":"sf.tool-cart","position":[2.2,0,-2.1],"parent":"station-3"},
+    {"id":"station-3/monitor","packageId":"sf.station-monitor","params":{"heading":"STATION 3","title":"Fan & booster module"},"position":[2.4,0,2.7],"rotationY":-0.5,"parent":"station-3"},
+    {"id":"station-3/sign","packageId":"sf.overhead-sign","params":{"heading":"STATION 3","title":"Fan & booster module"},"position":[0,0,0],"parent":"station-3"},
+    {"id":"station-3/operator-1","packageId":"sf.operator","params":{"phase":6.8},"position":[-0.3,0,1.9],"rotationY":3.1416,"parent":"station-3"},
+    {"id":"station-3/operator-2","packageId":"sf.operator","params":{"phase":8.5},"position":[1.6,0,-1.8],"rotationY":0.2,"parent":"station-3"},
+    {"id":"station-3/flow-arrow","packageId":"sf.floor-arrow","position":[3,0,4],"parent":"station-3"},
+    {"id":"station-4","packageId":"sf.bay-floor","params":{"label":"4"},"position":[0,-1.3,-11]},
+    {"id":"station-4/bench","packageId":"sf.workbench","position":[-0.5,0,-2.7],"parent":"station-4"},
+    {"id":"station-4/tool-cart","packageId":"sf.tool-cart","position":[2.2,0,-2.1],"parent":"station-4"},
+    {"id":"station-4/monitor","packageId":"sf.station-monitor","params":{"heading":"STATION 4","title":"Fan blades & spinner"},"position":[2.4,0,2.7],"rotationY":-0.5,"parent":"station-4"},
+    {"id":"station-4/sign","packageId":"sf.overhead-sign","params":{"heading":"STATION 4","title":"Fan blades & spinner"},"position":[0,0,0],"parent":"station-4"},
+    {"id":"station-4/operator-1","packageId":"sf.operator","params":{"phase":10.2},"position":[-0.3,0,1.9],"rotationY":3.1416,"parent":"station-4"},
+    {"id":"station-4/operator-2","packageId":"sf.operator","params":{"phase":11.9},"position":[1.6,0,-1.8],"rotationY":0.2,"parent":"station-4"},
+    {"id":"station-4/flow-arrow","packageId":"sf.floor-arrow","position":[3,0,4],"parent":"station-4"},
+    {"id":"station-5","packageId":"sf.bay-floor","params":{"label":"5"},"position":[6,-1.3,-11]},
+    {"id":"station-5/bench","packageId":"sf.workbench","position":[-0.5,0,-2.7],"parent":"station-5"},
+    {"id":"station-5/tool-cart","packageId":"sf.tool-cart","position":[2.2,0,-2.1],"parent":"station-5"},
+    {"id":"station-5/monitor","packageId":"sf.station-monitor","params":{"heading":"STATION 5","title":"Externals dressing"},"position":[2.4,0,2.7],"rotationY":-0.5,"parent":"station-5"},
+    {"id":"station-5/sign","packageId":"sf.overhead-sign","params":{"heading":"STATION 5","title":"Externals dressing"},"position":[0,0,0],"parent":"station-5"},
+    {"id":"station-5/operator-1","packageId":"sf.operator","params":{"phase":13.6},"position":[-0.3,0,1.9],"rotationY":3.1416,"parent":"station-5"},
+    {"id":"station-5/operator-2","packageId":"sf.operator","params":{"phase":15.3},"position":[1.6,0,-1.8],"rotationY":0.2,"parent":"station-5"},
+    {"id":"station-5/flow-arrow","packageId":"sf.floor-arrow","position":[3,0,4],"parent":"station-5"},
+    {"id":"station-6","packageId":"sf.bay-floor","params":{"label":"6"},"position":[12,-1.3,-11]},
+    {"id":"station-6/bench","packageId":"sf.workbench","position":[-0.5,0,-2.7],"parent":"station-6"},
+    {"id":"station-6/tool-cart","packageId":"sf.tool-cart","position":[2.2,0,-2.1],"parent":"station-6"},
+    {"id":"station-6/monitor","packageId":"sf.station-monitor","params":{"heading":"STATION 6","title":"Nacelle fit check"},"position":[2.4,0,2.7],"rotationY":-0.5,"parent":"station-6"},
+    {"id":"station-6/sign","packageId":"sf.overhead-sign","params":{"heading":"STATION 6","title":"Nacelle fit check"},"position":[0,0,0],"parent":"station-6"},
+    {"id":"station-6/operator-1","packageId":"sf.operator","params":{"phase":17},"position":[-0.3,0,1.9],"rotationY":3.1416,"parent":"station-6"},
+    {"id":"station-6/operator-2","packageId":"sf.operator","params":{"phase":18.7},"position":[1.6,0,-1.8],"rotationY":0.2,"parent":"station-6"},
+    {"id":"station-6/flow-arrow","packageId":"sf.floor-arrow","position":[3,0,4],"parent":"station-6"},
+    {"id":"station-7","packageId":"sf.bay-floor","params":{"label":"7"},"position":[18,-1.3,-11]},
+    {"id":"station-7/bench","packageId":"sf.workbench","position":[-0.5,0,-2.7],"parent":"station-7"},
+    {"id":"station-7/tool-cart","packageId":"sf.tool-cart","position":[2.2,0,-2.1],"parent":"station-7"},
+    {"id":"station-7/monitor","packageId":"sf.station-monitor","params":{"heading":"STATION 7","title":"Final inspection & dispatch"},"position":[2.4,0,2.7],"rotationY":-0.5,"parent":"station-7"},
+    {"id":"station-7/sign","packageId":"sf.overhead-sign","params":{"heading":"STATION 7","title":"Final inspection & dispatch"},"position":[0,0,0],"parent":"station-7"},
+    {"id":"station-7/operator-1","packageId":"sf.operator","params":{"phase":20.4},"position":[-0.3,0,1.9],"rotationY":3.1416,"parent":"station-7"},
+    {"id":"station-7/operator-2","packageId":"sf.operator","params":{"phase":22.1},"position":[1.6,0,-1.8],"rotationY":0.2,"parent":"station-7"},
+    {"id":"engine-in","packageId":"sf.bay-floor","params":{"label":"IN"},"position":[-24,-1.3,-11]},
+    {"id":"engine-in/sign","packageId":"sf.overhead-sign","params":{"heading":"INCOMING","title":"HP core modules"},"position":[0,0,0],"parent":"engine-in"},
+    {"id":"engine-in/flow-arrow","packageId":"sf.floor-arrow","position":[3,0,4],"parent":"engine-in"},
+    {"id":"engine-out","packageId":"sf.bay-floor","params":{"label":"OUT"},"position":[24,-1.3,-11]},
+    {"id":"engine-out/sign","packageId":"sf.overhead-sign","params":{"heading":"OUTGOING","title":"To test cell"},"position":[0,0,0],"parent":"engine-out"},
+    {"id":"engine-out/flow-arrow","packageId":"sf.floor-arrow","position":[-3,0,4],"parent":"engine-out"},
+    {"id":"engine-line-crane","packageId":"sf.bridge-crane","params":{"length":42,"span":7},"position":[0,-1.3,-11]},
+    {"id":"agv-1","packageId":"sf.agv","params":{"variant":"engine"},"position":[-24,-1.3,-11]},
+    {"id":"agv-2","packageId":"sf.agv","params":{"variant":"engine"},"position":[-18,-1.3,-11]},
+    {"id":"agv-3","packageId":"sf.agv","params":{"variant":"engine"},"position":[-12,-1.3,-11]},
+    {"id":"agv-4","packageId":"sf.agv","params":{"variant":"engine"},"position":[-6,-1.3,-11]},
+    {"id":"agv-5","packageId":"sf.agv","params":{"variant":"engine"},"position":[0,-1.3,-11]},
+    {"id":"agv-6","packageId":"sf.agv","params":{"variant":"engine"},"position":[6,-1.3,-11]},
+    {"id":"agv-7","packageId":"sf.agv","params":{"variant":"engine"},"position":[12,-1.3,-11]},
+    {"id":"agv-8","packageId":"sf.agv","params":{"variant":"engine"},"position":[18,-1.3,-11]}
+  ]
+}

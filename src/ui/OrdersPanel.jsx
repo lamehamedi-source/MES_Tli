@@ -3,15 +3,15 @@
 import { useMemo, useState } from 'react';
 import * as THREE from 'three';
 import { useLive, useOrders, useUi } from '../state/store.js';
-import { OPERATIONS, nacellePartsFor } from '../state/mockMes.js';
+import { nacellePartsFor } from '../state/mockMes.js';
 
 const clock = (sec) => `${Math.floor(sec / 60)}:${String(Math.floor(sec % 60)).padStart(2, '0')}`;
 
 function flyToOrder(factory, order, units) {
-  const us = order.serials.map((s) => units[s]).filter(Boolean);
+  const us = order.esns.map((e) => units[e]).filter(Boolean);
   const inWork = us.find((u) => u.status === 'in work') ?? us.find((u) => u.status !== 'complete');
   if (!inWork) return;
-  const p = factory.line.products.find((x) => x.state()?.serial === inWork.serial);
+  const p = factory.products.find((x) => x.state()?.esn === inWork.esn);
   if (!p) return;
   const v = p.engine.getWorldPosition(new THREE.Vector3()).add(new THREE.Vector3(2, 0, 0));
   factory.actions.flyToPoint(v);
@@ -21,11 +21,14 @@ function OrderDetail({ order }) {
   const units = useOrders((s) => s.units);
   const events = useOrders((s) => s.events);
   const lineTime = useLive((s) => s.lineTime);
-  const mine = order.serials.map((s) => units[s] ?? { serial: s, esn: `DEMO-ESN-${s}`, status: 'planned', completed: 0 });
+  const line = useOrders((s) => s.lines[order.lineId]);
+  const OPERATIONS = line?.operations ?? [];
+  const mine = order.serials.map((s, k) => units[order.esns[k]] ?? { serial: s, esn: order.esns[k], status: 'planned', completed: 0 });
   const myEvents = events.filter((e) => e.orderNo === order.orderNo).slice(-10).reverse();
   return (
     <div className="odetail">
       <div className="kvs">
+        <span>Line</span><b>{order.lineName}</b>
         <span>Product</span><b>{order.product}</b>
         <span>Material</span><b>{order.material}</b>
         <span>Quantity</span><b>{order.quantity} engines</b>
@@ -60,15 +63,15 @@ function OrderDetail({ order }) {
           );
         })}
       </div>
-      <h4>Nacelle parts</h4>
+      {line?.nacelleOps.length > 0 && <h4>Nacelle parts</h4>}
       <div className="ops">
-        {nacellePartsFor(mine[0]).map((row, r) => (
+        {nacellePartsFor(line, mine[0]).map((row, r) => (
           <div key={row.name} className="op" title={`${row.op} ${row.title}`}>
             <span className="op-no">{row.op}</span>
             <span className="op-title">{row.name}</span>
             <span className="op-cells">
               {mine.map((u, k) => {
-                const p = nacellePartsFor(u.status === 'planned' ? null : u)[r];
+                const p = nacellePartsFor(line, u.status === 'planned' ? null : u)[r];
                 return <i key={k} title={`${p.serial ?? '—'}: ${p.status}`} className={p.status === 'done' ? 'done' : p.status === 'in work' ? 'work' : ''} />;
               })}
             </span>
@@ -125,13 +128,13 @@ export function OrdersPanel() {
                   <span className="o-no">{o.orderNo}</span>
                   <span className={`chip ${o.status.replace(' ', '-')}`}>{o.status}</span>
                   <span className="o-bar"><i style={{ width: `${Math.round(o.progress * 100)}%` }} /></span>
-                  <span className="o-meta">{o.unitsDone}/{o.quantity} engines done · {Math.round(o.progress * 100)} %</span>
+                  <span className="o-meta">{o.lineName} · {o.unitsDone}/{o.quantity} engines done · {Math.round(o.progress * 100)} %</span>
                 </button>
               </li>
             ))}
           </ul>
           {current && <OrderDetail order={current} />}
-          <p className="muted small">Sample orders (mock MES): 4 engines per order, operations 0010–0070 are the 7 stations.</p>
+          <p className="muted small">Sample orders (mock MES) of the lines shown: each line file sets its numbering and engines per order; the operations are the product's routing, one per work centre.</p>
         </div>
       )}
     </aside>

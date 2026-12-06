@@ -1,5 +1,5 @@
 {
-  "_comment": "Which tags exist, how they are shown, where in the 3D scene each board is anchored,. Add a tag here and a board that lists it to show new data, without code changes. Anchors: 'world' is a scene position; 'station' is a station centre plus 'offset'. Station boards ('station': true) list stationTags, nacelle boards ('nacelle': true) list nacelleTags plus their extraTags. MQTT server, topics and refresh settings are in public/config/rtfdt.xml (Factory configuration).",
+  "_comment": "Which tags exist, how they are shown, where in the 3D scene each board is anchored,. Add a tag here and a board that lists it to show new data, without code changes. Boards of work centres that are not shown (another line is monitored) are left out; each pulse line shown also gets a line board (its file's \"board\": tags <tagPrefix>.pulse and .wip, shown like line.pulse and line.wip here) and a station board for each work centre that has none here. Anchors: 'world' is a scene position; 'station' is a station centre plus 'offset'. Station boards ('station': true) list stationTags, nacelle boards ('nacelle': true) list nacelleTags plus their extraTags. MQTT server, topics and refresh settings are in public/config/rtfdt.xml (Factory configuration).",
   "tags": {
     "engine.state": {
       "label": "State"
@@ -110,21 +110,6 @@
         "engine.n1",
         "engine.n2",
         "engine.egt"
-      ]
-    },
-    {
-      "id": "line",
-      "title": "Engine pulse line",
-      "anchor": {
-        "world": [
-          -27,
-          3.2,
-          -11
-        ]
-      },
-      "tags": [
-        "line.pulse",
-        "line.wip"
       ]
     },
     {

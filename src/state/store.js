@@ -13,7 +13,10 @@ export const useUi = create((set) => ({
   listing: null,        // { title, lines } while the program listing is open
   configOpen: false,    // the Factory configuration dialog
   imports: 0,           // changes to the imported models (lists refresh on change)
-  importProblems: [],   // imported models in the layout that could not be loaded
+  importProblems: [],   // what could not be loaded from the factory repository (files, packages)
+  lineSelection: null,  // the line monitored (a line id from site.json) or 'all'; set when the repository loads
+  lineChoices: [],      // [{ id, name, type }] the lines of the site, and 'all'
+  siteName: '',
   buildingStatus: { text: 'Building: loading…', error: false, visible: true },
   set: (patch) => set(patch),
 }));
@@ -23,14 +26,16 @@ export const useLive = create(() => ({
   tick: 0,
   lineTime: 0,
   engine: { state: 'off', n1: 0, n2: 0, heat: 0, throttle: 0.5 },
-  takt: { untilMove: 0, moving: false },
+  takt: null,
+  lines: [],
   afp: null,
   products: [],
 }));
 
 /** Production orders, their units (engines, by serial) and their operation events. */
 // parts: nacelle parts in work, by nacelle station → [{ id, name, op, engineSerial, orderNo, status, progress }]
-export const useOrders = create(() => ({ orders: {}, units: {}, parts: {}, events: [] }));
+// lines: the MES view of each pulse line (operations, feeder operations, numbering), set by configureMes
+export const useOrders = create(() => ({ orders: {}, units: {}, parts: {}, events: [], lines: {} }));
 
 /** Tag values: id → { value, quality: 'good' | 'stale' | 'bad', ts, source }. */
 export const useTags = create(() => ({ tags: {}, mqtt: { state: 'off', detail: '' } }));

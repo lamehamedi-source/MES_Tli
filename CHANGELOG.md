@@ -10,10 +10,27 @@ To release: add your notes under **Unreleased**, then run `npm run release -- pa
 version in `package.json` and turns **Unreleased** into the new version's heading, with the date and commit range.
 
 ## Unreleased
-- Imported 3D XML models are saved to the layout: the file goes to `public/imports/`, the layout gets a package entry
-  and an instance, and the model loads again on start-up. **Remove** takes it out of the scene and the layout.
-- The layout moved to `public/layout/factory.layout.json` and is loaded at start-up; the app's server can write it
-  (keeping the one-instance-per-line format). Read-only hosting keeps the layout and files in the browser instead.
+- **Several production lines, one to monitor at a time.** The factory is stored on the server in `public/factory/`:
+  `site.json` (building, showcase, list of lines, default line), `lines/<id>.json` (one per line: flow, takt, MES
+  numbering, work-centre data, asset instances), `packages/` (the package catalog, one manifest per package, with
+  `index.json`) and `models/` (3D files of imported packages). Replaces `public/layout/factory.layout.json`,
+  `public/imports/` and `src/layout/assetData.json`.
+- **Monitoring** picker at the top: each line of the site, or all lines. Only the chosen line's assets and
+  simulation are built; orders, labels and tag boards follow. Kept in the browser and the URL (`?line=`).
+- Third sample line: **LEAP-1B engine assembly** (pulse line at the back of the hall; the building is two sections
+  deeper). New product package `leap.leap-1b`, defined in its manifest on the LEAP-1A builder (scaled, own routing,
+  BOM and part number).
+- The catalog is read from the server: a manifest overrides a built-in package's data and param specs, or defines a
+  new package on a built-in builder. Builders read their package's data (routing, ply book, scale, AGV saddle radius).
+- Line simulations split into pulse and feeder lines over a pure pulse schedule, so the nacelle feeder line runs on its
+  own too. The mock MES, the simulated tags and the tag boards take their operations, numbering and stations from the
+  line files (order numbers, ESNs and operations per line).
+- Imports are saved as model + package manifest + instance (in the line of the work centre, or the site). The
+  catalog section lists packages with their source and use count, **Place** puts an asset or imported model at a work
+  centre, **Delete** removes an unused imported package. Server middleware `server/factoryRepo.mjs` (`.bak` kept,
+  `RTFDT_READONLY=1` refuses writes); read-only hosting keeps changed files in the browser.
+- Imported 3D XML models are saved (first to a layout file, now to the factory repository above) and load again on
+  start-up. **Remove** takes an instance out of the scene and its file.
 - This changelog, a build stamp (version, commit, build time) in the app and in `dist/version.json`, and
   `npm run release`.
 

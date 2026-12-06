@@ -1,7 +1,9 @@
-// Component details (from picking in the scene), the program listing, and the building load status.
+// Component details (from picking in the scene), the program listing, the building load status, and the picker for
+// the production line to monitor.
 import { useEffect } from 'react';
 import { FIELDS } from '../inspector.js';
 import { useLive, useUi } from '../state/store.js';
+import { chooseLine } from '../scene/FactoryScene.jsx';
 
 export function DetailPanel() {
   const factory = useUi((s) => s.factory);
@@ -58,4 +60,25 @@ export function BuildingStatus() {
   const s = useUi((st) => st.buildingStatus);
   if (!s.visible) return null;
   return <div className={`status-line ${s.error ? 'error' : ''}`}>{s.text}</div>;
+}
+
+/** The production line to monitor: each line of the site, or all of them. Choosing one rebuilds the factory. */
+export function LinePicker() {
+  const choices = useUi((s) => s.lineChoices);
+  const selection = useUi((s) => s.lineSelection);
+  const factory = useUi((s) => s.factory);
+  const site = useUi((s) => s.siteName);
+  if (!choices.length) return null;
+  const loading = !factory || factory.selection !== selection;
+  return (
+    <div className="line-picker" title={site}>
+      <label>
+        <span className="muted small">Monitoring</span>
+        <select aria-label="Production line to monitor" value={selection ?? ''} onChange={(e) => chooseLine(e.target.value)}>
+          {choices.map((c) => <option key={c.id} value={c.id}>{c.name}{c.type === 'feeder' ? ' (feeder)' : ''}</option>)}
+        </select>
+      </label>
+      {loading && <span className="muted small">loading…</span>}
+    </div>
+  );
 }

@@ -2,7 +2,6 @@
 import { useMemo, useState } from 'react';
 import * as THREE from 'three';
 import { useLive, useTags, useUi } from '../state/store.js';
-import { listPackages } from '../catalog/index.js';
 
 const pct = (x) => `${Math.round(x * 100)} %`;
 const ENGINE_STATE = { off: 'Off', starting: 'Starting…', running: 'Running', stopping: 'Shutting down…' };
@@ -18,18 +17,34 @@ function Section({ title, children, open: initial = true }) {
 }
 
 const SAVED = {
-  file: 'Saved to the layout (factory.layout.json, file in public/imports).',
-  browser: 'Kept in this browser: the layout file could not be written here',
+  server: 'Saved on the server (public/factory).',
+  browser: 'Kept in this browser: the server could not save it',
   none: 'Not saved: in the scene for this session only',
 };
+const savedText = (r) => `${SAVED[r.savedTo]}${r.savedTo !== 'server' && r.reason ? ` (${r.reason}).` : ''}`;
+
+/** Where an instance can be placed: the showcase area or a work centre of the lines shown. */
+function PlaceAt({ factory, value, onChange }) {
+  return (
+    <select value={value} onChange={(e) => onChange(e.target.value)}>
+      <option value="showcase">Showcase area</option>
+      {factory.stations.map((st) => <option key={st.id} value={st.id}>{factory.views[st.id]?.name ?? st.id}</option>)}
+    </select>
+  );
+}
+
+function flyToInstance(factory, id, placeAt) {
+  if (placeAt === 'showcase') factory.actions.flyToPoint(factory.assets.get(id).object.getWorldPosition(new THREE.Vector3()));
+  else factory.actions.flyTo(placeAt);
+}
 
 // Import a 3D XML file (CATIA / 3DEXPERIENCE / SOLIDWORKS, tessellated) as a catalog package, place it and save it
-// to the layout; list the imported models with a Remove button.
+// on the server; list the instances added in the app with a Remove button.
 function ImportModel({ factory }) {
   useUi((s) => s.imports); // re-render when imports change
   const problems = useUi((s) => s.importProblems);
   const [removing, setRemoving] = useState(null);
-  const imported = factory.actions.imported();
+  const added = factory.actions.added();
   const [kind, setKind] = useState('product');
   const [units, setUnits] = useState('mm');
   const [zUp, setZUp] = useState(true);
@@ -45,8 +60,7 @@ function ImportModel({ factory }) {
       setResult({ ok: true, ...r });
       useUi.setState((s) => ({ imports: s.imports + 1 }));
       factory.actions.select(r.id);
-      if (placeAt === 'showcase') factory.actions.flyToPoint(factory.assets.get(r.id).object.getWorldPosition(new THREE.Vector3()));
-      else factory.actions.flyTo(placeAt);
+      flyToInstance(factory, r.id, placeAt);
     } catch (e) {
       setResult({ ok: false, error: `Could not import: ${e.message}` });
     }
@@ -65,36 +79,31 @@ function ImportModel({ factory }) {
         </select>
       </label>
       <label className="row toggle"><input type="checkbox" checked={zUp} onChange={(e) => setZUp(e.target.checked)} /> Z up (CATIA)</label>
-      <label className="row">Place at
-        <select value={placeAt} onChange={(e) => setPlaceAt(e.target.value)}>
-          <option value="showcase">Showcase area</option>
-          {factory.stations.map((st) => <option key={st.id} value={st.id}>{factory.views[st.id]?.name ?? st.id}</option>)}
-        </select>
-      </label>
+      <label className="row">Place at <PlaceAt factory={factory} value={placeAt} onChange={setPlaceAt} /></label>
       <label className={`file-btn row ${busy ? 'busy' : ''}`}>{busy ? 'Importing…' : 'Choose a .3dxml file…'}
         <input type="file" accept=".3dxml,.xml" hidden disabled={busy} onChange={(e) => { run(e.target.files[0]); e.target.value = ''; }} />
       </label>
       {result && (result.ok ? (
         <div className="muted small import-result">
           Imported <b>{result.name}</b>: {result.parts} parts, {Math.round(result.triangles).toLocaleString()} triangles, {result.sizeMeters.join(' × ')} m.
-          <div>{SAVED[result.savedTo]}{result.savedTo !== 'file' ? ` (${result.reason}).` : ''}</div>
+          <div>{savedText(result)} Instance in {result.file}.</div>
           {result.warnings.map((w, i) => <div key={i} className="warn">{w}</div>)}
         </div>
       ) : <div className="small warn">{result.error}</div>)}
-      {problems.map((p, i) => <div key={i} className="small warn">Not loaded from the layout: {p}</div>)}
-      {imported.length > 0 && (
+      {problems.map((p, i) => <div key={i} className="small warn">Not loaded: {p}</div>)}
+      {added.length > 0 && (
         <div className="catalog">
-          <div className="muted small">In the layout ({factory.layoutSource === 'browser' ? 'this browser\'s copy' : 'factory.layout.json'})</div>
+          <div className="muted small">Added in the app (in the lines shown)</div>
           <ul>
-            {imported.map((m) => (
+            {added.map((m) => (
               <li key={m.id}>
                 <button className="link" onClick={() => factory.actions.select(m.id)}>{m.name.replace(' (imported)', '')}</button>
-                <span className="muted small">{m.kind === 'asset' ? 'asset' : 'product'} · {m.location}</span>
-                <button className="count" disabled={removing === m.id} title="Remove from the scene and the layout" onClick={async () => {
+                <span className="muted small">{m.kind === 'asset' ? 'asset' : 'product'} · {m.location} · {m.file}</span>
+                <button className="count" disabled={removing === m.id} title="Remove from the scene and its file" onClick={async () => {
                   setRemoving(m.id);
-                  const r = await factory.actions.removeImported(m.id);
+                  const r = await factory.actions.removeInstance(m.id);
                   setRemoving(null);
-                  setResult(r ? { ok: false, error: r.savedTo === 'file' ? `Removed ${m.name.replace(' (imported)', '')} from the layout.` : `Removed; kept in this browser (${r.reason}).` } : null);
+                  setResult(r ? { ok: false, error: r.savedTo === 'server' ? `Removed ${m.name.replace(' (imported)', '')} from ${m.file}.` : `Removed; ${savedText(r)}` } : null);
                   useUi.setState((s) => ({ imports: s.imports + 1 }));
                 }}>{removing === m.id ? '…' : 'Remove'}</button>
               </li>
@@ -103,6 +112,60 @@ function ImportModel({ factory }) {
         </div>
       )}
     </div>
+  );
+}
+
+const SOURCE = { 'built-in': 'built-in', server: 'server', imported: 'imported' };
+
+// The package catalog stored on the server: assets and products, where each comes from, how many instances use it.
+// Assets and imported models can be placed at a work centre; an imported package no instance uses can be deleted.
+function Catalog({ factory }) {
+  useUi((s) => s.imports);
+  const [placeAt, setPlaceAt] = useState(factory.stations[0]?.id ?? 'showcase');
+  const [busy, setBusy] = useState(null);
+  const [msg, setMsg] = useState(null);
+  const list = factory.actions.catalog();
+  const act = async (id, fn) => {
+    setBusy(id);
+    setMsg(null);
+    try { setMsg(await fn()); } catch (e) { setMsg({ warn: true, text: e.message }); }
+    setBusy(null);
+    useUi.setState((s) => ({ imports: s.imports + 1 }));
+  };
+  return (
+    <>
+      <label className="row">Place at <PlaceAt factory={factory} value={placeAt} onChange={setPlaceAt} /></label>
+      {msg && <div className={`small ${msg.warn ? 'warn' : 'muted'}`}>{msg.text}</div>}
+      {[['asset', 'Factory assets'], ['product', 'Products']].map(([kind, title]) => (
+        <div key={kind} className="catalog">
+          <div className="muted small">{title}</div>
+          <ul>
+            {list.filter((p) => p.kind === kind).map((p) => (
+              <li key={p.id} title={p.description ?? ''}>
+                <b>{p.name}</b> <span className="muted small">{p.id} · {p.category} · <span className={`src src-${p.source}`}>{SOURCE[p.source] ?? p.source}</span>{p.partNumber ? ` · ${p.partNumber}` : ''}</span>
+                <span className="count" title="Instances in the site and all lines">{p.uses}</span>
+                {p.placeable && (
+                  <button className="count" disabled={busy === p.id} title={`Place one at ${placeAt === 'showcase' ? 'the showcase area' : placeAt} and save it`}
+                    onClick={() => act(p.id, async () => {
+                      const r = await factory.actions.placePackage(p.id, placeAt);
+                      factory.actions.select(r.id);
+                      flyToInstance(factory, r.id, placeAt);
+                      return { warn: r.savedTo !== 'server', text: `Placed ${p.name} (${r.id}) in ${r.file}. ${savedText(r)}` };
+                    })}>Place</button>
+                )}
+                {p.source === 'imported' && p.uses === 0 && (
+                  <button className="count" disabled={busy === p.id} title="Delete the package and its model file from the server"
+                    onClick={() => act(p.id, async () => {
+                      const r = await factory.actions.deletePackage(p.id);
+                      return { warn: r.savedTo !== 'server', text: r.savedTo === 'none' ? `Not deleted: ${r.reason}.` : `Deleted ${p.name}. ${savedText(r)}` };
+                    })}>Delete</button>
+                )}
+              </li>
+            ))}
+          </ul>
+        </div>
+      ))}
+    </>
   );
 }
 
@@ -129,18 +192,13 @@ export function ControlsPanel() {
   const selectedId = useUi((s) => s.selectedId);
   const imports = useUi((s) => s.imports);
   const engine = useLive((s) => s.engine);
-  const takt = useLive((s) => s.takt);
+  const liveLines = useLive((s) => s.lines);
   const mqtt = useTags((s) => s.mqtt);
   const [collapsed, setCollapsed] = useState(innerWidth < 700);
 
   const components = useMemo(() => (factory
     ? [...factory.components.keys()].map((id) => [id, factory.data[id]?.name ?? id]).sort((a, b) => a[1].localeCompare(b[1]))
     : []), [factory, imports]); // eslint-disable-line react-hooks/exhaustive-deps
-  const instanceCount = useMemo(() => {
-    const n = {};
-    if (factory) for (const a of factory.assets.instances.values()) n[a.packageId] = (n[a.packageId] ?? 0) + 1;
-    return n;
-  }, [factory, imports]); // eslint-disable-line react-hooks/exhaustive-deps
   if (!factory) return null;
 
   return (
@@ -181,16 +239,18 @@ export function ControlsPanel() {
             <div className="row kv"><span>Tag source</span><b>{mqtt.state === 'off' ? 'Simulated' : `MQTT: ${mqtt.state}`}</b></div>
             <button className="row" onClick={() => useUi.setState({ configOpen: true })}>Factory configuration…</button>
           </Section>
-          <Section title="Lines" open={false}>
+          <Section title="Lines shown" open={false}>
             <Toggle k="lineRunning" label="Run assembly lines" />
-            <div className="row kv"><span>Pulse</span><b>{takt.untilMove > 0 ? `AGVs move in ${Math.ceil(takt.untilMove)} s` : 'AGVs moving…'}</b></div>
-            <label className="row">AFP program speed ×
+            {liveLines.filter((l) => l.type === 'pulse').map((l) => (
+              <div key={l.id} className="row kv"><span>{l.name}</span><b>{l.takt.untilMove > 0 ? `AGVs move in ${Math.ceil(l.takt.untilMove)} s` : 'AGVs moving…'}</b></div>
+            ))}
+            {factory.afp && <label className="row">AFP program speed ×
               <select value={afpSpeed} onChange={(e) => { const v = Number(e.target.value); useUi.setState({ afpSpeed: v }); factory.actions.setAfpSpeed(v); }}>
                 {[1, 5, 10, 25, 50, 100].map((v) => <option key={v} value={v}>{v}</option>)}
               </select>
-            </label>
-            {factory.line.afp && (
-              <button className="row" onClick={() => useUi.setState({ listing: { title: 'AFP program · N0 inlet fixed-structure panel', lines: factory.line.afp.program.listing } })}>
+            </label>}
+            {factory.afp && (
+              <button className="row" onClick={() => useUi.setState({ listing: { title: 'AFP program · N0 inlet fixed-structure panel', lines: factory.afp.program.listing } })}>
                 Show AFP program
               </button>
             )}
@@ -203,20 +263,8 @@ export function ControlsPanel() {
           <Section title="Import 3D XML" open={false}>
             <ImportModel factory={factory} />
           </Section>
-          <Section title="Catalog" open={false}>
-            {[['asset', 'Factory assets'], ['product', 'Products']].map(([kind, title]) => (
-              <div key={kind} className="catalog">
-                <div className="muted small">{title}</div>
-                <ul>
-                  {listPackages(kind).map((p) => ( // (re-listed after each import)
-                    <li key={p.id} title={p.description ?? ''}>
-                      <b>{p.name}</b> <span className="muted small">{p.id} · {p.category}</span>
-                      <span className="count">{kind === 'asset' ? instanceCount[p.id] ?? 0 : p.partNumber}</span>
-                    </li>
-                  ))}
-                </ul>
-              </div>
-            ))}
+          <Section title="Catalog (server)" open={false}>
+            <Catalog factory={factory} />
           </Section>
           <Section title="Component" open={false}>
             <select value={selectedId ?? ''} onChange={(e) => factory.actions.select(e.target.value)}>

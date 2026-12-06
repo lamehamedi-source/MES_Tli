@@ -64,6 +64,16 @@ export function cylinderPatch(halfArc, halfLen, place, nu = 24, nv = 12) {
   return geo;
 }
 
+/** The ply book with each ply's outline worked out (outline inset by the ply's drop-off), for the AFP program. */
+export function resolvePlyBook(book) {
+  const o = book.outline ?? OUTLINE;
+  return {
+    ...book,
+    plies: book.plies.map((p) => ({ ...p, outline: p.outline ?? panelOutline(o.halfX, o.halfS, o.chamfer, p.inset ?? 0) })),
+    doubler: book.doubler ?? DOUBLER,
+  };
+}
+
 export const INLET_PANEL = definePackage({
   id: 'leap.inlet-fs-panel',
   kind: 'product',
@@ -72,9 +82,11 @@ export const INLET_PANEL = definePackage({
   partNumber: 'DEMO-NAC-IN-FS-001',
   description: 'Carbon prepreg panel of the inlet fixed structure: 8 AFP plies (quasi-isotropic, with drop-offs) and one woven doubler. Sample design.',
   params: {},
-  // the ply book: what the AFP cell lays, in unrolled tool coordinates (x along the axis, s around it)
+  // the ply book (data, as in the server manifest): what the AFP cell lays, in unrolled tool coordinates (x along
+  // the axis, s around it): the panel outline, each ply's angle and inset (drop-off), and the pre-cut doubler
   plyBook: {
-    plies: STACK.map((angle, i) => ({ angle, outline: panelOutline(OUTLINE.halfX, OUTLINE.halfS, OUTLINE.chamfer, INSET[i]) })),
+    outline: OUTLINE,
+    plies: STACK.map((angle, i) => ({ angle, inset: INSET[i] })),
     doubler: DOUBLER,
   },
   materials: { ply: plyMaterial, woven: wovenMaterial },
@@ -82,7 +94,8 @@ export const INLET_PANEL = definePackage({
    * The laminate is built on the layup tool once the cell has made its program: call api.layOn(program, toolR, plyStep).
    * Until then the product has no geometry (the panel does not exist before it is laid).
    */
-  build() {
+  build(_params, ctx) {
+    const doubler = ctx.package?.plyBook?.doubler ?? DOUBLER;
     const object = new THREE.Group();
     const api = {
       plies: [],
@@ -104,9 +117,9 @@ export const INLET_PANEL = definePackage({
         const r = toolR + plyStep * (program.plies.length + 1.5); // on top of the last ply
         api.doublerRadius = r;
         api.doubler = new THREE.Mesh(
-          cylinderPatch(DOUBLER.sizeS / toolR, DOUBLER.sizeX, (a, z) => {
-            const phi = Math.PI / 2 + DOUBLER.s / toolR + a;
-            return new THREE.Vector3(DOUBLER.x + z, r * Math.sin(phi), r * Math.cos(phi));
+          cylinderPatch(doubler.sizeS / toolR, doubler.sizeX, (a, z) => {
+            const phi = Math.PI / 2 + doubler.s / toolR + a;
+            return new THREE.Vector3(doubler.x + z, r * Math.sin(phi), r * Math.cos(phi));
           }),
           wovenMaterial(),
         );

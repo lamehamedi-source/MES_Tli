@@ -16,7 +16,7 @@
 import * as THREE from 'three';
 import { createSixAxisRobot } from './robot.js';
 import { generateProgram, HEAD } from './afpProgram.js';
-import { cylinderPatch as patch } from './products/inletPanel.js';
+import { cylinderPatch as patch, resolvePlyBook } from './products/inletPanel.js';
 
 const deg = THREE.MathUtils.degToRad;
 
@@ -159,7 +159,8 @@ export function createAfpCell(floorY, workpiece) {
   const axisY = floorY + AXIS_Y_ABOVE_FLOOR;
 
   // ---- the program ----
-  const { plyBook, materials } = workpiece.package;
+  const { materials } = workpiece.package;
+  const plyBook = resolvePlyBook(workpiece.package.plyBook);
   const PICK_PLACE = { ...plyBook.doubler, durations: PP_DURATIONS };
   const STACK = plyBook.plies.map((p) => p.angle);
   const wovenMat = materials.woven();

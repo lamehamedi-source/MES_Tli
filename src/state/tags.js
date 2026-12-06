@@ -1,11 +1,10 @@
 // Tag feeds. The simulated feed derives tags from the scene's live snapshot; the MQTT feed (optional) subscribes to a
 // broker over WebSocket and overrides the simulated values it covers while they are fresh.
 import { useConfig } from '../config/factoryConfig.js';
-import { useTags } from './store.js';
-import { orderOf, esnOf, NACELLE_OPS, partSerial } from './mockMes.js';
+import { useOrders, useTags } from './store.js';
+import { partSerial } from './mockMes.js';
 
 const clock = (sec) => `${Math.floor(sec / 60)}:${String(Math.floor(sec % 60)).padStart(2, '0')}`;
-const STATIONS = ['station-1', 'station-2', 'station-3', 'station-4', 'station-5', 'station-6', 'station-7'];
 
 // The AFP heater warms toward its setpoint while laying and cools otherwise (simulated).
 let heater = 60;
@@ -20,25 +19,31 @@ export function ingestSimulated(snap, dt) {
   put('engine.n1', e.n1 * 100);
   put('engine.n2', e.n2 * 100);
   put('engine.egt', 20 + e.heat * (420 + 480 * e.n2));
-  put('line.pulse', Math.max(0, snap.takt.untilMove));
-  put('line.wip', snap.products.filter((a) => a.slot >= 0).length);
-  for (const id of STATIONS) {
-    const a = snap.products.find((x) => x.stationId === id);
-    const working = a && !a.moving;
-    put(`${id}.state`, !a ? 'Empty' : a.moving ? 'AGV moving' : a.progress < 0.5 ? 'Working' : 'Work done');
-    put(`${id}.order`, a ? orderOf(a.serial) : '—');
-    put(`${id}.esn`, a ? esnOf(a.serial) : '—');
-    put(`${id}.progress`, working ? Math.min(100, (a.progress / 0.5) * 100) : a?.moving ? 100 : 0);
+  // each pulse line shown: its pulse and work in progress (tags <tagPrefix>.*), and each of its work centres
+  const mesLines = useOrders.getState().lines;
+  for (const l of snap.lines.filter((x) => x.type === 'pulse')) {
+    put(`${l.tagPrefix}.pulse`, Math.max(0, l.takt.untilMove));
+    put(`${l.tagPrefix}.wip`, l.products.filter((a) => a.slot >= 0).length);
+    for (const op of mesLines[l.id]?.operations ?? []) {
+      const id = op.station;
+      const a = l.products.find((x) => x.stationId === id);
+      const working = a && !a.moving;
+      put(`${id}.state`, !a ? 'Empty' : a.moving ? 'AGV moving' : a.progress < 0.5 ? 'Working' : 'Work done');
+      put(`${id}.order`, a ? a.orderNo : '—');
+      put(`${id}.esn`, a ? a.esn : '—');
+      put(`${id}.progress`, working ? Math.min(100, (a.progress / 0.5) * 100) : a?.moving ? 100 : 0);
+    }
   }
-  // nacelle stations N1–N3: the parts in work and the engine and order they are for
+  // feeder work centres: the parts in work and the engine and order they are for
   for (const w of snap.nacelle ?? []) {
     const id = w.stationId;
-    const n = NACELLE_OPS.find((x) => x.station === id);
+    const n = mesLines[w.feeds]?.nacelleOps.find((x) => x.station === id);
+    if (!n) continue;
     const progress = w.serial == null ? 0 : w.moving ? 100 : Math.min(100, (w.progress / 0.5) * 100);
     put(`${id}.state`, w.serial == null ? 'Waiting for order' : w.moving ? 'Changeover' : progress < 100 ? 'Working' : 'Work done');
     put(`${id}.parts`, w.serial == null ? '—' : n.parts.map((pt) => partSerial(pt.prefix, w.serial).replace('DEMO-', '')).join(', '));
-    put(`${id}.order`, w.serial == null ? '—' : orderOf(w.serial));
-    put(`${id}.esn`, w.serial == null ? '—' : esnOf(w.serial));
+    put(`${id}.order`, w.serial == null ? '—' : w.orderNo);
+    put(`${id}.esn`, w.serial == null ? '—' : w.esn);
     put(`${id}.progress`, progress);
     // one station-specific process value each (simulated)
     if (id === 'nacelle-1') put(`${id}.turntable`, w.serial != null && !w.moving && progress < 100 ? 1.4 : 0);

@@ -73,28 +73,56 @@ See [`CHANGELOG.md`](CHANGELOG.md) for every version and its commits. Each build
 build time at the bottom of the **Smart Factory** panel and writes them to `version.json` in `dist/`. To release a
 version: `npm run release -- patch|minor|major`.
 
-## Factory model: asset catalog, product catalog, layout
+## Factory model: production lines, catalog and files on the server
 
 The scene follows the Open Industry Project's model (part packages and scene instances), with the factory and what
-it makes kept in two separate catalogs:
+it makes kept apart. Everything that describes the factory is stored on the server, in
+[`public/factory/`](public/factory), and read by the app at start-up:
 
-| | Where | What |
-|---|---|---|
-| **Asset catalog** | [`src/catalog/`](src/catalog) | Packages for the factory: building, bay floor, signs, crane, workbench, tool cart, monitor, turntable, panel fixtures, actuator rig, AGV, operator, robot AFP cell. Ids `sf.*`. |
-| **Product catalog** | [`src/products/`](src/products) | Packages for what the factory makes: LEAP-1A engine (with its BOM and routing), inlet cowl, fan cowl and thrust reverser halves, nacelle kit, AFP inlet panel (with its ply book). Ids `leap.*`. Master data in `productData.json`. |
-| **Layout** | [`public/layout/factory.layout.json`](public/layout/factory.layout.json) | The scene: one line per asset instance `{ id, packageId, params, position, rotationY, parent }`, plus the line configuration (work centres, carriers, fixtures, takt) and imported packages. Loaded at start-up. Asset data in `assetData.json`. |
-| **Lines** | [`src/sim/lines.js`](src/sim/lines.js) | Creates product instances and puts them on the assets' mount points (AGV `carry`, turntable `top`, fixture `cradle`, AFP cell `tool`); moves the carriers; sets each product's build state from its routing. |
+| File | What |
+|---|---|
+| [`site.json`](public/factory/site.json) | The site: building, showcase engine, camera views, the **list of production lines** and the default line (`defaultLine`). |
+| [`lines/<id>.json`](public/factory/lines) | One **production line** each: its type (`pulse` or `feeder`), product, work centres in routing order, carriers, takt, MES numbering (`mes`: serial, ESN and order prefixes, engines per order), the data of its work centres (`workCenterData`) and its **asset instances**, one per line `{ id, packageId, params, position, rotationY, parent }`. |
+| [`packages/<id>.json`](public/factory/packages) | The **package catalog**: one manifest per package (assets and products: name, category, param schema, tags, mounts, and for products part number, BOM, routing or ply book). [`index.json`](public/factory/packages/index.json) lists them; the server keeps it up to date. |
+| [`models/`](public/factory/models) | The 3D files (3D XML) of imported packages. |
 
-A package (`definePackage` in [`src/catalog/catalog.js`](src/catalog/catalog.js)) has an id, kind (`asset` or
-`product`), name, category, a typed **param schema** with defaults (unknown params are dropped and numbers clamped, as
-in OIP), the **tags** it exposes (`dir` in/out, `stType` BOOL/INT/DINT/REAL/STRING), its **mount points**, and a
-`build(params)` function. Product packages add `partNumber`, `bom` and `routing`; the engine's routing (operation →
-work centre → modules installed) also drives the mock MES. Equipment never builds product geometry and products never
-build equipment: for example the AFP cell generates its program from the panel product's ply book, and the laminate
-it lays belongs to the product. The **Catalog** section of the controls lists both catalogs and the instance counts.
+The sample site has three lines: **LEAP-1A engine assembly** (7-station pulse line), the **LEAP-1A nacelle line**
+(a feeder line building the nacelle parts for that line's engines) and **LEAP-1B engine assembly** (a second
+7-station pulse line behind them; the LEAP-1B package is the LEAP-1A geometry scaled to its smaller fan, with its own
+routing, BOM and supplier nacelle).
 
-To add equipment: define a package in `src/catalog/assets/`, then add instances to the layout. To add a product:
-define it in `src/products/` (geometry, BOM, routing) and reference it from a line in the layout.
+**Choosing the line to monitor.** The **Monitoring** picker at the top lists the site's lines and **All lines**. The
+app builds only the chosen line's assets and simulation (plus the building and the showcase), and the production
+orders, labels and tag boards are those of that line. The choice is kept in the browser and in the URL
+(`?line=leap1b-engine`, `?line=all`). A feeder line shown on its own still works for the engines of the line it feeds:
+both follow the same pulse schedule ([`src/sim/schedule.js`](src/sim/schedule.js)), computed from the fed line's file.
+
+The code holds the geometry **builders** (the catalog in [`src/catalog/`](src/catalog) for assets, `sf.*`, and
+[`src/products/`](src/products) for products, `leap.*`), registered with `definePackage` in
+[`src/catalog/catalog.js`](src/catalog/catalog.js). A server manifest names its builder (`"geometry": { "kind":
+"builder", "builder": "leap.leap-1a" }`): its data replaces the built-in data and its param specs are merged over the
+builder's, so routing, ply book, part numbers or defaults are changed in the files, without code. A manifest can also
+define a new package on an existing builder (that is how `leap.leap-1b` is made). Imported packages name their 3D file
+instead (`"kind": "3dxml"`). As in OIP, a package has a typed **param schema** (unknown params are dropped and numbers
+clamped), the **tags** it exposes (`dir` in/out, `stType` BOOL/INT/DINT/REAL/STRING) and its **mount points**.
+Equipment never builds product geometry and products never build equipment: the line simulations
+([`src/sim/pulseLine.js`](src/sim/pulseLine.js), [`src/sim/feederLine.js`](src/sim/feederLine.js)) create product
+instances and put them on the assets' mount points (AGV `carry`, turntable `top`, fixture `cradle`, AFP cell `tool`);
+the AFP cell generates its program from the panel product's ply book.
+
+The **Catalog (server)** section lists every package with where it comes from (built-in, server, imported) and how
+many instances use it across all lines. **Place** adds an instance of an asset (or an imported model) at a work centre
+of the lines shown and saves it to that line's file (or to `site.json` for the showcase area); **Delete** removes an
+imported package no instance uses (manifest and model file).
+
+**Saving.** The app's server writes these files (`npm run dev`, `preview` or `serve`, through
+[`server/factoryRepo.mjs`](server/factoryRepo.mjs); a `.bak` of each JSON file is kept; `RTFDT_READONLY=1` refuses
+writes). Where the hosting is read-only (the published page), changed files are kept in the browser (IndexedDB)
+instead and read from there first. Commit `public/factory/` to share the changes.
+
+To add a line: add a `lines/<id>.json` file (copy one of the sample lines; ids must be unique across the site) and
+list it in `site.json`. To add equipment or a product type: add a builder in `src/catalog/assets/` or `src/products/`
+and its manifest in `packages/`.
 
 ## Importing 3D XML (CATIA / 3DEXPERIENCE / SOLIDWORKS)
 
@@ -113,13 +141,11 @@ import shows its product structure and any warnings. **Not supported:** CGR (bin
 and textures. Export with tessellated ("3D XML for visualization") geometry; parts with CGR geometry are listed in the
 warnings and imported without geometry.
 
-**Imports are saved to the layout.** The file is stored in `public/imports/` and the layout
-([`public/layout/factory.layout.json`](public/layout/factory.layout.json)) gets a `packages` entry pointing to it
-(kind, units, Z up) and an asset instance using it (position, parent work centre), so the model is there again after a
-reload, like the built-in equipment. **Remove** in the Import section takes it out of the scene and the layout (and
-deletes the file when no instance uses it any more). The app's server writes these files (`npm run dev`, `preview`
-or `serve`; `RTFDT_READONLY=1` refuses writes). Where the hosting is read-only (the published page), the layout and
-the files are kept in the browser (IndexedDB) instead. Commit `public/layout/` and `public/imports/` to share them.
+**Imports are saved on the server.** The file goes to `public/factory/models/`, the new package's manifest to
+`public/factory/packages/` (kind, units, Z up, file) and the instance to the file of the line whose work centre it was
+placed at (or `site.json` for the showcase area), so the model is there again after a reload, like the built-in
+equipment. **Remove** in the Import section takes the instance out of the scene and its file; the package stays in the
+catalog (place it again, or delete it there once no instance uses it).
 
 ## Component data
 
@@ -142,7 +168,7 @@ inside always shows. **Building walls** and **Building roof** in the panel turn 
 
 ## Assembly lines
 
-Behind the showcase engine are two lines (layout in `public/layout/factory.layout.json`, logic in `src/sim/lines.js`): a 7-station engine pulse line, and a 5-station nacelle line behind it that feeds engine station 6. Each bay has operators, a workbench, a tool cart, a station monitor and an overhead sign. An overhead crane runs along the engine line.
+Behind the showcase engine are three lines (files in `public/factory/lines/`, logic in `src/sim/`): the LEAP-1A 7-station engine pulse line, a 5-station nacelle line behind it that feeds engine station 6, and the LEAP-1B pulse line at the back. Each bay has operators, a workbench, a tool cart, a station monitor and an overhead sign. An overhead crane runs along the engine line.
 
 ### Engine line and AGVs
 
@@ -172,9 +198,9 @@ Once per takt, the **kit AGV** drives the nacelle kit from N4 along the marked r
 
 ### Controls and data
 
-- **View** flies the camera to the overview of both lines, the nacelle line, the showcase engine, or any station. Clicking a station also flies there.
-- **Run assembly lines** pauses or resumes the AGVs. **Pulse** counts down to the next move.
-- Click a station, an AGV or the kit AGV, or pick it in **Component**, for details. AGV panels update live with the engine serial number, location and build state. Work-centre data is in [`src/layout/assetData.json`](src/layout/assetData.json). Engines, nacelle parts and the AFP panel are picked on their own (product data); the AGV under an engine is picked separately (asset data).
+- **Monitoring** (top) chooses the line shown. **View** flies the camera to the line, the overview (all lines), the showcase engine, or any station. Clicking a station also flies there.
+- **Run assembly lines** pauses or resumes the AGVs; each pulse line shown counts down to its next move.
+- Click a station, an AGV or the kit AGV, or pick it in **Component**, for details. AGV panels update live with the engine serial number, location and build state. Work-centre data is in each line's file (`workCenterData`). Engines, nacelle parts and the AFP panel are picked on their own (product data); the AGV under an engine is picked separately (asset data).
 - Add `?t=<seconds>` to the URL to start the lines at a given time.
 
 **The station sequences and data are illustrative**, loosely based on public descriptions of the LEAP final assembly lines (pulse lines; the HP core comes from GE Aerospace and the fan and LP modules from Safran). They are not CFM's actual process. Replace them with your own routing.

@@ -1,37 +1,94 @@
-// Builds the factory into the R3F scene, runs it every frame, and samples it into the stores a few times a second.
+// Loads the factory repository from the server (site, lines, catalog), builds the factory for the chosen line(s) into
+// the R3F scene, runs it every frame, and samples it into the stores a few times a second. Choosing another line
+// (useUi.lineSelection) rebuilds the factory with that line's assets and simulation.
 import { useEffect, useRef, useState } from 'react';
 import { useFrame, useThree } from '@react-three/fiber';
-import { createFactory } from '../factory/createFactory.js';
-import { loadLayoutFile } from '../layout/layoutStore.js';
-import { useLive, useUi } from '../state/store.js';
-import { ingestMes } from '../state/mockMes.js';
+import { createFactory, linesOf } from '../factory/createFactory.js';
+import { loadRepository } from '../factory/repoStore.js';
+import { applyCatalog, loadImported } from '../factory/loadCatalog.js';
+import { useLive, useOrders, useTags, useUi } from '../state/store.js';
+import { ingestMes, configureMes } from '../state/mockMes.js';
 import { ingestSimulated, startMqtt } from '../state/tags.js';
 import { loadConfig, useConfig } from '../config/factoryConfig.js';
 import { ProductLabels } from './ProductLabels.jsx';
 import { TagBoards } from './TagBoards.jsx';
 import { NacellePartLabels } from './NacellePartLabels.jsx';
 
+const LINE_KEY = 'smart-factory-line';
+
+// the repository is read once per page (a reload reads it again); imported models once per session
+let repoPromise = null;
+const importReports = {};
+let built = 0;
+function repository() {
+  return (repoPromise ??= loadRepository().then((repo) => {
+    repo.problems.push(...applyCatalog(repo));
+    const choices = [...repo.site.lines.filter((l) => repo.lines[l.id]).map((l) => ({ id: l.id, name: l.name, type: l.type })), { id: 'all', name: 'All lines', type: 'all' }];
+    const wanted = new URLSearchParams(location.search).get('line') ?? localStorage.getItem(LINE_KEY) ?? repo.site.defaultLine;
+    const selection = choices.some((c) => c.id === wanted) ? wanted : repo.site.defaultLine;
+    useUi.setState({ lineChoices: choices, lineSelection: useUi.getState().lineSelection ?? selection, siteName: repo.site.name });
+    return repo;
+  }));
+}
+
+/** Choose the line to monitor ('all' for every line); remembered in this browser. */
+export function chooseLine(id) {
+  try { localStorage.setItem(LINE_KEY, id); } catch { /* private mode */ }
+  const url = new URL(location.href);
+  url.searchParams.set('line', id);
+  history.replaceState(null, '', url);
+  useUi.setState({ lineSelection: id, selectedId: null, selectedOrder: null, view: 'engine' });
+}
 
 export function FactoryScene() {
   const { scene, gl, camera, get } = useThree();
   const [factory, setFactory] = useState(null);
+  const selection = useUi((s) => s.lineSelection);
+
+  // load the repository (sets the selection), then build whenever the selection changes
+  useEffect(() => {
+    repository().catch((e) => useUi.setState({ buildingStatus: { text: `Factory not loaded: ${e.message}`, error: true, visible: true } }));
+  }, []);
 
   useEffect(() => {
+    if (!selection) return undefined;
     let f = null;
     let cancelled = false;
     let cleanup = () => {};
-    // the layout is a file (public/layout/factory.layout.json, or this browser's saved copy): load it, then build
-    loadLayoutFile().then(({ layout, source }) => {
+    useUi.setState({ buildingStatus: { text: 'Loading the line…', error: false, visible: true } });
+    (async () => {
+      const repo = await repository();
+      const ids = linesOf(repo, selection);
+      const { problems } = await loadImported(repo, [repo.site.assets, ...ids.map((id) => repo.lines[id].assets)], importReports);
       if (cancelled) return;
-      f = createFactory({ scene, gl, camera, getControls: () => get().controls, layout, layoutSource: source });
+      f = createFactory({ scene, gl, camera, getControls: () => get().controls, repo, selection, importReports });
+      f.problems.push(...problems);
       cleanup = start(f);
-    }).catch((e) => useUi.setState({ buildingStatus: { text: e.message, error: true, visible: true } }));
-    return () => { cancelled = true; cleanup(); f?.dispose(); };
-  }, [scene, gl, camera, get]);
+    })().catch((e) => useUi.setState({ buildingStatus: { text: e.message, error: true, visible: true } }));
+    return () => {
+      cancelled = true;
+      cleanup();
+      f?.dispose();
+      setFactory(null);
+    };
+  }, [scene, gl, camera, get, selection]);
 
   function start(f) {
+    // a new factory: the orders and tags start again for the lines it shows
+    useOrders.setState({ orders: {}, units: {}, parts: {}, events: [] });
+    useTags.setState((t) => ({ tags: Object.fromEntries(Object.entries(t.tags).filter(([, v]) => v.source === 'mqtt')) }));
+    configureMes(f.repo, f.lineIds);
     setFactory(f);
-    useUi.setState({ factory: f });
+    useUi.setState({ factory: f, importProblems: f.problems, imports: useUi.getState().imports + 1 });
+    // the settings chosen in the panel carry over to the new factory
+    for (const [k, v] of Object.entries(useUi.getState().settings)) f.actions.set(k, v);
+    f.actions.setAfpSpeed(useUi.getState().afpSpeed);
+    // the first build starts at the showcase engine; after choosing a line, the camera flies to it
+    if (built++ > 0) {
+      const view = f.lineIds.length === 1 ? `line:${f.lineIds[0]}` : 'overview';
+      useUi.setState({ view });
+      f.actions.flyTo(view);
+    }
     f.inspector.onSelect((id) => {
       useUi.setState({ selectedId: id });
       // picking a station flies the camera to it
@@ -54,9 +111,7 @@ export function FactoryScene() {
       if (s.loaded && (s.config !== prev.config || s.password !== prev.password || !prev.loaded)) { stopMqtt(); stopMqtt = startMqtt(); }
     });
     loadConfig();
-    // imported models saved in the layout load after the factory (their files are read back)
-    f.importsReady.then((problems) => useUi.setState((s) => ({ imports: s.imports + 1, importProblems: problems })));
-    return () => { unsubscribe(); stopMqtt(); };
+    return () => { unsubscribe(); stopMqtt(); useUi.setState({ factory: null }); };
   }
 
   const acc = useRef(0);

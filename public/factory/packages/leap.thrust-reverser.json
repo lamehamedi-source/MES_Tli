@@ -1,0 +1,35 @@
+{
+  "format": 1,
+  "id": "leap.thrust-reverser",
+  "kind": "product",
+  "name": "Thrust reverser half",
+  "category": "Nacelle parts",
+  "partNumber": "DEMO-NAC-TR-001",
+  "serialPrefix": {
+    "lh": "TRL",
+    "rh": "TRR"
+  },
+  "params": {
+    "side": {
+      "type": "enum",
+      "options": [
+        "lh",
+        "rh"
+      ],
+      "default": "lh"
+    },
+    "orientation": {
+      "type": "enum",
+      "options": [
+        "horizontal",
+        "vertical"
+      ],
+      "default": "horizontal"
+    }
+  },
+  "geometry": {
+    "kind": "builder",
+    "builder": "leap.thrust-reverser"
+  },
+  "source": "built-in"
+}

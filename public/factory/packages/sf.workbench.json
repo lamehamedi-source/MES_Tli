@@ -1,0 +1,18 @@
+{
+  "format": 1,
+  "id": "sf.workbench",
+  "kind": "asset",
+  "name": "Workbench with tool board",
+  "category": "Equipment",
+  "params": {
+    "length": {
+      "type": "number",
+      "default": 2.4
+    }
+  },
+  "geometry": {
+    "kind": "builder",
+    "builder": "sf.workbench"
+  },
+  "source": "built-in"
+}

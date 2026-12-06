@@ -9,7 +9,13 @@
 // points (an AGV's carry point, a turntable's top, a fixture's cradle, the AFP cell's layup tool) and the line puts
 // product instances on them.
 
+// The catalog is stored on the server (public/factory/packages: one manifest per package, see applyManifest). The
+// app's code holds the geometry builders: each built-in package below is registered with its builder and default
+// data, and a server manifest that names that builder overrides the data (name, parameters, routing, ply book…) or
+// defines a new package on the same builder (the LEAP-1B on the LEAP-1A's). Imported packages build from their 3D
+// file (public/factory/models), read when an instance needs them.
 const packages = new Map();
+const builtins = new Map(); // the code's own definitions, by id (manifests are applied over these)
 
 const PARAM_TYPES = ['number', 'boolean', 'string', 'enum', 'color'];
 const TAG_TYPES = ['BOOL', 'INT', 'DINT', 'REAL', 'STRING'];
@@ -34,6 +40,47 @@ export function definePackage(pkg) {
   }
   for (const [k, t] of Object.entries(pkg.tags ?? {})) {
     if (!['in', 'out'].includes(t.dir) || !TAG_TYPES.includes(t.stType)) throw new Error(`${pkg.id}.${k}: tag needs dir in|out and stType`);
+  }
+  const p = Object.freeze({ params: {}, tags: {}, mounts: {}, source: 'built-in', ...pkg });
+  packages.set(p.id, p);
+  if (p.source === 'built-in') builtins.set(p.id, p);
+  return p;
+}
+
+// manifest fields that are data (everything else of a package is the builder's)
+const DATA_FIELDS = ['name', 'category', 'description', 'partNumber', 'serialPrefix', 'bom', 'routing', 'plyBook', 'tags', 'mounts'];
+
+/**
+ * Apply a server manifest (public/factory/packages/<id>.json) to the catalog.
+ *   geometry { kind: 'builder', builder }: the package builds with that built-in builder; the manifest's data replaces
+ *     the built-in data, and its parameter specs are merged over the builder's (per parameter and per field).
+ *   geometry { kind: '3dxml', ... }: an imported package, registered by the importer (registerImported).
+ * Returns the package, or null for imported ones.
+ */
+export function applyManifest(m) {
+  if (m.geometry?.kind !== 'builder') return null;
+  const base = builtins.get(m.geometry.builder);
+  if (!base) throw new Error(`${m.id}: no built-in builder ${m.geometry.builder}`);
+  if (m.kind !== base.kind) throw new Error(`${m.id}: kind ${m.kind} does not match its builder (${base.kind})`);
+  const params = {};
+  for (const [k, spec] of Object.entries(base.params)) params[k] = { ...spec, ...(m.params?.[k] ?? {}) };
+  for (const [k, spec] of Object.entries(m.params ?? {})) if (!(k in params)) params[k] = spec;
+  const data = Object.fromEntries(DATA_FIELDS.filter((f) => f in m).map((f) => [f, m[f]]));
+  const pkg = { ...base, ...data, id: m.id, kind: m.kind, params, builder: base.id, manifest: m, source: m.source === 'imported' ? 'imported' : m.id === base.id ? 'built-in' : 'server' };
+  packages.delete(m.id);
+  return definePackageQuiet(pkg);
+}
+
+/** Register a package built elsewhere (an imported 3D XML package), replacing any earlier one of that id. */
+export function registerImported(pkg) {
+  packages.delete(pkg.id);
+  return definePackageQuiet({ ...pkg, source: 'imported' });
+}
+
+function definePackageQuiet(pkg) {
+  for (const [k, spec] of Object.entries(pkg.params ?? {})) {
+    if (!PARAM_TYPES.includes(spec.type)) throw new Error(`${pkg.id}.${k}: unknown param type ${spec.type}`);
+    if (!('default' in spec)) throw new Error(`${pkg.id}.${k}: param needs a default`);
   }
   const p = Object.freeze({ params: {}, tags: {}, mounts: {}, ...pkg });
   packages.set(p.id, p);
@@ -87,7 +134,7 @@ export function resolveParams(pkg, params = {}) {
 export function instantiate(packageId, { id, params, ctx = {}, tagMeshes = true } = {}) {
   const pkg = getPackage(packageId);
   const resolved = resolveParams(pkg, params);
-  const built = pkg.build(resolved, { instanceId: id, ...ctx });
+  const built = pkg.build(resolved, { instanceId: id, package: pkg, ...ctx });
   const object = built.object;
   object.name = id ?? pkg.id;
   object.userData.instanceId = id;

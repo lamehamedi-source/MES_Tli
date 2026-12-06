@@ -58,7 +58,10 @@ const css = `
 // roots: objects to pick from. components: Map(id -> { meshes, materials }).
 // panel: false leaves the details panel to the caller (the React app); picking, highlight and tooltip stay here.
 export function createInspector({ camera, renderer, roots, components, data, panel: ownPanel = true }) {
-  document.head.appendChild(Object.assign(document.createElement('style'), { textContent: css }));
+  const style = document.head.appendChild(Object.assign(document.createElement('style'), { textContent: css }));
+  // listeners, removed by dispose() (the factory is rebuilt when another line is chosen)
+  const off = [];
+  const on = (target, type, fn) => { target.addEventListener(type, fn); off.push(() => target.removeEventListener(type, fn)); };
   const tip = document.body.appendChild(Object.assign(document.createElement('div'), { className: 'insp-tip' }));
   const panel = document.body.appendChild(Object.assign(document.createElement('div'), { className: 'insp-panel' }));
 
@@ -104,11 +107,11 @@ export function createInspector({ camera, renderer, roots, components, data, pan
 
   // ---- hover tooltip (raycast at most once per frame) ----
   let pending = null;
-  renderer.domElement.addEventListener('pointermove', (e) => {
+  on(renderer.domElement, 'pointermove', (e) => {
     if (e.buttons) { pending = null; return; } // dragging the camera
     pending = { x: e.clientX, y: e.clientY };
   });
-  renderer.domElement.addEventListener('pointerleave', () => { pending = null; setHover(null); });
+  on(renderer.domElement, 'pointerleave', () => { pending = null; setHover(null); });
 
   function setHover(id, x, y) {
     if (id !== hovered) {
@@ -131,12 +134,12 @@ export function createInspector({ camera, renderer, roots, components, data, pan
 
   // ---- click to select (ignore drags used to orbit the camera) ----
   let down = null;
-  renderer.domElement.addEventListener('pointerdown', (e) => { down = { x: e.clientX, y: e.clientY }; });
-  renderer.domElement.addEventListener('pointerup', (e) => {
+  on(renderer.domElement, 'pointerdown', (e) => { down = { x: e.clientX, y: e.clientY }; });
+  on(renderer.domElement, 'pointerup', (e) => {
     if (!down || Math.hypot(e.clientX - down.x, e.clientY - down.y) > 5) return;
     select(pick(e.clientX, e.clientY));
   });
-  addEventListener('keydown', (e) => { if (e.key === 'Escape') select(null); });
+  on(window, 'keydown', (e) => { if (e.key === 'Escape') select(null); });
 
   function select(id) {
     const prev = selected;
@@ -205,7 +208,17 @@ export function createInspector({ camera, renderer, roots, components, data, pan
     panel.style.display = 'block';
   }
 
+  function dispose() {
+    off.forEach((fn) => fn());
+    tip.remove();
+    panel.remove();
+    style.remove();
+    renderer.domElement.style.cursor = '';
+    listeners.length = 0;
+  }
+
   return {
+    dispose,
     select,
     get selected() { return selected; },
     onSelect(fn) { listeners.push(fn); },

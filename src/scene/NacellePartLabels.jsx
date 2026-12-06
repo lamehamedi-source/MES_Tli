@@ -52,8 +52,8 @@ export function NacellePartLabels({ factory }) {
   const show = useUi((s) => s.labels.orders);
   if (!show) return null;
   return Object.entries(PLACES).flatMap(([stationId, places]) => {
-    const bay = factory.line.nacelleBays[stationId];
-    const list = parts[stationId] ?? [];
+    const bay = factory.nacelleBays[stationId];
+    const list = bay ? parts[stationId] ?? [] : [];
     return list.map((part, i) => (
       <PartLabel key={`${stationId}-${i}`} bay={bay} offset={places[i] ?? places[0]} part={part} />
     ));

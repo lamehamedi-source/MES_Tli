@@ -1,0 +1,22 @@
+{
+  "format": 1,
+  "id": "sf.station-monitor",
+  "kind": "asset",
+  "name": "Station monitor (operator screen)",
+  "category": "Devices",
+  "params": {
+    "heading": {
+      "type": "string",
+      "default": "STATION"
+    },
+    "title": {
+      "type": "string",
+      "default": ""
+    }
+  },
+  "geometry": {
+    "kind": "builder",
+    "builder": "sf.station-monitor"
+  },
+  "source": "built-in"
+}

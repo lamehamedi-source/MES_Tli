@@ -29,7 +29,7 @@ function Board({ board, point, title }) {
     ? bindings.stationTags.map((st) => [`${board.id}.${st.suffix}`, st])
     : board.nacelle
     ? [...bindings.nacelleTags.map((st) => [`${board.id}.${st.suffix}`, st]), ...(board.extraTags ?? []).map((id) => [id, bindings.tags[id] ?? { label: id }])]
-    : board.tags.map((id) => [id, bindings.tags[id] ?? { label: id }]);
+    : board.tags.map((id) => [id, board.defs?.[id] ?? bindings.tags[id] ?? { label: id }]);
   const mine = selectedOrder && orderHere === selectedOrder;
   if (!showBoards) return null;
   return (
@@ -60,14 +60,30 @@ function Board({ board, point, title }) {
 export function TagBoards({ factory }) {
   const boards = useMemo(() => {
     const centres = Object.fromEntries(factory.stations.map((s) => [s.id, s]));
-    return bindings.boards.map((b) => {
+    const list = [];
+    // the boards of bindings.json whose work centre is shown
+    for (const b of bindings.boards) {
       const a = b.anchor;
       const st = a.station ? centres[a.station] : null;
+      if (a.station && !st) continue;
       const point = st ? [st.center.x + a.offset[0], st.center.y + a.offset[1], st.center.z + a.offset[2]] : a.world;
       const name = st ? st.id.replace('station-', 'Station ').replace(/^nacelle-(\d)$/, 'Nacelle N$1') : b.id;
-      const title = b.title ?? (st ? `${name} · ${st.title}` : b.id);
-      return { board: b, point, title };
-    });
+      list.push({ board: b, point, title: b.title ?? (st ? `${name} · ${st.title}` : b.id) });
+    }
+    // each pulse line shown: its line board, and a station board for each work centre without one
+    const have = new Set(list.map((b) => b.board.id));
+    for (const doc of factory.lines.filter((d) => d.type === 'pulse')) {
+      if (doc.board) {
+        const p = doc.tagPrefix;
+        list.push({ board: { id: `${doc.id}:line`, tags: [`${p}.pulse`, `${p}.wip`], defs: { [`${p}.pulse`]: bindings.tags['line.pulse'], [`${p}.wip`]: bindings.tags['line.wip'] } }, point: doc.board.anchor, title: doc.board.title });
+      }
+      for (const id of doc.workCenters) {
+        if (have.has(id) || !centres[id]) continue;
+        const st = centres[id];
+        list.push({ board: { id, station: true }, point: [st.center.x - 1.7, 2.9 + st.center.y, st.center.z], title: st.title });
+      }
+    }
+    return list;
   }, [factory]);
   return boards.map((b) => <Board key={b.board.id} {...b} />);
 }

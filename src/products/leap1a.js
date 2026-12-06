@@ -10,15 +10,16 @@ const LPT = ['lpt', 'exhaust-plug'];
 const FAN_MODULE = ['booster', 'ogv'];
 const FAN = ['fan', 'spinner'];
 
-/** Routing: operation, work centre (station instance id), what it installs, and the build state once done. */
+/** Routing: operation, what it installs, and the build state once done. The line file maps operations to its work centres
+ * (in routing order). The server manifest (public/factory/packages/leap.leap-1a.json) can override it. */
 export const LEAP_ROUTING = [
-  { op: '0010', workCenter: 'station-1', title: 'Core receiving & kitting', installs: CORE, done: 'HP core module received' },
-  { op: '0020', workCenter: 'station-2', title: 'LP turbine module', installs: LPT, done: 'LP turbine installed' },
-  { op: '0030', workCenter: 'station-3', title: 'Fan & booster module', installs: FAN_MODULE, done: 'Fan & booster module mated' },
-  { op: '0040', workCenter: 'station-4', title: 'Fan blades & spinner', installs: FAN, done: 'Fan blades & spinner fitted' },
-  { op: '0050', workCenter: 'station-5', title: 'Externals dressing', installs: ['core-cowl', 'externals'], done: 'Externals & core cowl fitted' },
-  { op: '0060', workCenter: 'station-6', title: 'Nacelle fit check', installs: NACELLE_PANEL_IDS, consumes: 'leap.nacelle-kit', done: 'Nacelle fitted' },
-  { op: '0070', workCenter: 'station-7', title: 'Final inspection & dispatch', installs: [], done: 'Inspected, ready for test cell' },
+  { op: '0010', title: 'Core receiving & kitting', installs: CORE, done: 'HP core module received' },
+  { op: '0020', title: 'LP turbine module', installs: LPT, done: 'LP turbine installed' },
+  { op: '0030', title: 'Fan & booster module', installs: FAN_MODULE, done: 'Fan & booster module mated' },
+  { op: '0040', title: 'Fan blades & spinner', installs: FAN, done: 'Fan blades & spinner fitted' },
+  { op: '0050', title: 'Externals dressing', installs: ['core-cowl', 'externals'], done: 'Externals & core cowl fitted' },
+  { op: '0060', title: 'Nacelle fit check', installs: NACELLE_PANEL_IDS, consumes: 'leap.nacelle-kit', done: 'Nacelle fitted' },
+  { op: '0070', title: 'Final inspection & dispatch', installs: [], done: 'Inspected, ready for test cell' },
 ];
 
 const mat = {
@@ -76,13 +77,17 @@ export const LEAP_1A = definePackage({
     // display: the showcase engine (whole, components selectable one by one); build: an engine in work on the line
     mode: { type: 'enum', options: ['display', 'build'], default: 'build' },
     shadows: { type: 'boolean', default: false },
+    scale: { type: 'number', default: 1, min: 0.5, max: 1.5, label: 'Engine scale' },
   },
   tags: {
     opDone: { dir: 'out', stType: 'INT', desc: 'Operations completed (0..7)' },
   },
   // engine frame: axis along X at y = 0, the engine's origin 2 units behind the intake, so (0,0,0) sits over its middle
-  build({ mode, shadows }) {
+  // ctx.package: this package (or one built on it, like the LEAP-1B): its routing says what each operation installs
+  build({ mode, shadows, scale }, ctx) {
+    const routing = ctx.package?.routing ?? LEAP_ROUTING;
     const object = new THREE.Group();
+    object.scale.setScalar(scale);
     const eng = createEngine({ shadows });
     eng.group.rotation.z = -Math.PI / 2;
     eng.group.position.x = -2;
@@ -104,7 +109,7 @@ export const LEAP_1A = definePackage({
         if (api.opsDone === n) return;
         api.opsDone = n;
         const installed = new Set(['hub']);
-        LEAP_ROUTING.slice(0, Math.max(1, n + 1)).forEach((op) => op.installs.forEach((id) => installed.add(id)));
+        routing.slice(0, Math.max(1, n + 1)).forEach((op) => (op.installs ?? []).forEach((id) => installed.add(id)));
         for (const [id, meshes] of modules) for (const m of meshes) m.visible = installed.has(id);
       },
       /** Open the fan cowls toward `target` radians (eased), for the nacelle fit check. */

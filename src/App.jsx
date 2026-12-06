@@ -5,7 +5,7 @@ import { OrbitControls } from '@react-three/drei';
 import { FactoryScene } from './scene/FactoryScene.jsx';
 import { ControlsPanel } from './ui/ControlsPanel.jsx';
 import { OrdersPanel } from './ui/OrdersPanel.jsx';
-import { DetailPanel, ListingModal, BuildingStatus } from './ui/Overlays.jsx';
+import { DetailPanel, ListingModal, BuildingStatus, LinePicker } from './ui/Overlays.jsx';
 import { FactoryConfigDialog } from './ui/FactoryConfigDialog.jsx';
 
 export function App() {
@@ -25,6 +25,7 @@ export function App() {
       <ListingModal />
       <FactoryConfigDialog />
       <BuildingStatus />
+      <LinePicker />
     </>
   );
 }

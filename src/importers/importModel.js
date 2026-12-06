@@ -1,8 +1,8 @@
 // Import a 3D XML file into the catalog: the file becomes a package (a factory asset or a product, as chosen), so it
-// is placed and picked like any other catalog item. Packages made this way live for the session; to keep one, add
-// the file to the repository and register it at start-up.
+// is placed and picked like any other catalog item. The app saves the file (public/factory/models) and the package's
+// manifest (public/factory/packages) on the server; at start-up the manifest brings the package back (importPackage).
 import * as THREE from 'three';
-import { definePackage, hasPackage } from '../catalog/catalog.js';
+import { registerImported, hasPackage } from '../catalog/catalog.js';
 import { UNITS_PER_METER } from '../catalog/assets/common.js';
 import { parse3DXML } from './threeDxml.js';
 
@@ -13,7 +13,7 @@ const slug = (s) => s.toLowerCase().replace(/\.[^.]+$/, '').replace(/[^a-z0-9]+/
  * file: a File (or { name, arrayBuffer() }). kind: 'asset' | 'product'. units: the file's length unit. zUp: the file
  * is Z-up (CATIA's default), so it is turned to this scene's Y-up. Returns the new package and the parse report.
  */
-export async function import3DXML(file, { kind = 'product', units = 'mm', zUp = true, category, id: wantedId, name } = {}) {
+export async function import3DXML(file, { kind = 'product', units = 'mm', zUp = true, category, id: wantedId, name, taken = hasPackage } = {}) {
   const bytes = await file.arrayBuffer();
   const parsed = parse3DXML(bytes, file.name);
   const scale = LENGTH_UNITS[units] * UNITS_PER_METER;
@@ -39,11 +39,10 @@ export async function import3DXML(file, { kind = 'product', units = 'mm', zUp = 
 
   // a stable id from the file name (unique in the catalog), so a saved layout finds the package again
   let id = wantedId;
-  if (!id) { id = `import.${slug(file.name)}`; for (let k = 2; hasPackage(id); k++) id = `import.${slug(file.name)}-${k}`; }
-  const pkg = definePackage({
+  if (!id) { id = `import.${slug(file.name)}`; for (let k = 2; taken(id); k++) id = `import.${slug(file.name)}-${k}`; }
+  const pkg = registerImported({
     id, kind, name: name || parsed.name || file.name, category: category ?? (kind === 'asset' ? 'Imported equipment' : 'Imported products'),
     description: `Imported from ${file.name} (3D XML, ${units}, ${zUp ? 'Z' : 'Y'} up).`,
-    source: { file: file.name, format: '3DXML', units, zUp },
     params: {},
     build(_params, ctx) {
       const object = template.clone(true);
@@ -63,12 +62,19 @@ export async function import3DXML(file, { kind = 'product', units = 'mm', zUp = 
       return { object, api: { partIds } };
     },
   });
-  return {
-    pkg,
-    bytes,
-    report: {
-      file: file.name, name: pkg.name, parts: parsed.parts.length, ...parsed.stats, warnings: parsed.warnings,
-      sizeMeters: [size.x, size.y, size.z].map((v) => Math.round(v * 100) / 100), structure,
-    },
+  const report = {
+    file: file.name, name: pkg.name, parts: parsed.parts.length, ...parsed.stats, warnings: parsed.warnings,
+    sizeMeters: [size.x, size.y, size.z].map((v) => Math.round(v * 100) / 100), structure,
   };
+  // the package's manifest, as stored on the server (public/factory/packages/<id>.json)
+  const manifest = {
+    format: 1, id, kind, name: pkg.name, category: pkg.category, description: pkg.description, params: {}, tags: {}, mounts: {},
+    geometry: { kind: '3dxml', file: `models/${modelFileName(id)}`, originalName: file.name, units, zUp },
+    source: 'imported',
+    report: { parts: report.parts, triangles: report.triangles, sizeMeters: report.sizeMeters },
+  };
+  return { pkg, bytes, report, manifest };
 }
+
+/** The model file of an imported package, in public/factory/models. */
+export const modelFileName = (id) => `${id.replace(/^import\./, '')}.3dxml`;

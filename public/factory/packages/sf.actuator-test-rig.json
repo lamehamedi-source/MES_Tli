@@ -1,0 +1,32 @@
+{
+  "format": 1,
+  "id": "sf.actuator-test-rig",
+  "kind": "asset",
+  "name": "Thrust reverser actuator rig",
+  "category": "Equipment",
+  "params": {
+    "axisHeight": {
+      "type": "number",
+      "default": 1.3
+    },
+    "spread": {
+      "type": "number",
+      "default": 1.9
+    }
+  },
+  "tags": {
+    "extend": {
+      "dir": "in",
+      "stType": "BOOL"
+    },
+    "extended": {
+      "dir": "out",
+      "stType": "BOOL"
+    }
+  },
+  "geometry": {
+    "kind": "builder",
+    "builder": "sf.actuator-test-rig"
+  },
+  "source": "built-in"
+}
