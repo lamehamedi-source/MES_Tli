@@ -2,6 +2,7 @@
 import { useMemo, useState } from 'react';
 import * as THREE from 'three';
 import { useLive, useTags, useUi } from '../state/store.js';
+import { usePrefs, switchUser, resetPersonalization } from '../state/personalization.js';
 
 const pct = (x) => `${Math.round(x * 100)} %`;
 const ENGINE_STATE = { off: 'Off', starting: 'Starting…', running: 'Running', stopping: 'Shutting down…' };
@@ -169,6 +170,41 @@ function Catalog({ factory }) {
   );
 }
 
+// The user's preferences (line, display settings, labels, panels, filters), saved in the database table
+// "personalization": who they are saved for, where, and a way back to the defaults.
+function Personalization() {
+  const p = usePrefs();
+  const [name, setName] = useState(p.named ? p.user : '');
+  const [msg, setMsg] = useState('');
+  const use = async (n) => {
+    setMsg('');
+    try { const r = await switchUser(n); setName(r.named ? r.user : ''); setMsg(r.named ? `Preferences of ${r.user}.` : 'Anonymous preferences (this browser).'); }
+    catch (e) { setMsg(e.message); }
+  };
+  if (!p.loaded) return <div className="muted small">Loading…</div>;
+  return (
+    <div className="prefs">
+      {p.storage === 'database' ? (
+        <>
+          <div className="row kv"><span>User</span><b>{p.named ? p.user : 'anonymous'}{p.source === 'sign-on' ? ' (sign-on)' : ''}</b></div>
+          {p.source !== 'sign-on' && (
+            <form className="row btns" onSubmit={(e) => { e.preventDefault(); use(name.trim()); }}>
+              <input type="search" aria-label="User name" placeholder="User name" value={name} onChange={(e) => setName(e.target.value)} />
+              <button type="submit">Use</button>
+            </form>
+          )}
+          <div className="muted small">Saved in the database table <b>personalization</b>{p.updatedAt ? ` · last change ${p.updatedAt.slice(0, 16).replace('T', ' ')} UTC` : ''}{p.saving ? ' · saving…' : ''}.</div>
+        </>
+      ) : (
+        <div className="muted small">No personalization database here ({p.error}): preferences are kept in this browser for the session.</div>
+      )}
+      {p.storage === 'database' && p.error && <div className="small warn">{p.error}</div>}
+      {msg && <div className="muted small">{msg}</div>}
+      <button className="row" onClick={() => { if (confirm('Reset all your preferences to the defaults?')) resetPersonalization(); }}>Reset to defaults</button>
+    </div>
+  );
+}
+
 function Toggle({ k, label }) {
   const value = useUi((s) => s.settings[k]);
   const factory = useUi((s) => s.factory);
@@ -194,7 +230,8 @@ export function ControlsPanel() {
   const engine = useLive((s) => s.engine);
   const liveLines = useLive((s) => s.lines);
   const mqtt = useTags((s) => s.mqtt);
-  const [collapsed, setCollapsed] = useState(innerWidth < 700);
+  const collapsed = useUi((s) => s.panels.controls);
+  const setCollapsed = (v) => useUi.setState((s) => ({ panels: { ...s.panels, controls: v } }));
 
   const components = useMemo(() => (factory
     ? [...factory.components.keys()].map((id) => [id, factory.data[id]?.name ?? id]).sort((a, b) => a[1].localeCompare(b[1]))
@@ -254,6 +291,9 @@ export function ControlsPanel() {
                 Show AFP program
               </button>
             )}
+          </Section>
+          <Section title="Personalization" open={false}>
+            <Personalization />
           </Section>
           <Section title="Building" open={false}>
             <Toggle k="walls" label="Building walls" />

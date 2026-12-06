@@ -15,6 +15,9 @@ export const useUi = create((set) => ({
   imports: 0,           // changes to the imported models (lists refresh on change)
   importProblems: [],   // what could not be loaded from the factory repository (files, packages)
   lineSelection: null,  // the line monitored (a line id from site.json) or 'all'; set when the repository loads
+  preferredLine: null,  // the line saved in the user's preferences
+  panels: { orders: innerWidth < 700, controls: innerWidth < 700 }, // collapsed panels
+  ordersFilter: 'active', // the orders list: active, complete or all
   lineChoices: [],      // [{ id, name, type }] the lines of the site, and 'all'
   siteName: '',
   buildingStatus: { text: 'Building: loading…', error: false, visible: true },

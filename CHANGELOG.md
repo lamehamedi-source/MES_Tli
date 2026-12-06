@@ -10,6 +10,11 @@ To release: add your notes under **Unreleased**, then run `npm run release -- pa
 version in `package.json` and turns **Unreleased** into the new version's heading, with the date and commit range.
 
 ## Unreleased
+- **User preferences in the database table `personalization`** (SQLite via `node:sqlite`, `data/factory.db`): line
+  monitored, display settings, scene labels, AFP speed, collapsed panels and orders filter, one row per user and
+  preference. Users come from a sign-on header, a user name chosen under **Personalization**, or an anonymous cookie.
+  API `/api/personalization` in the dev, preview and production servers. Falls back to the browser store where there
+  is no database.
 - The browser keeps all its data in one store (IndexedDB `smart-factory`): copies of repository files the server could
   not save, the Factory configuration (moved from localStorage) and the line last monitored. It is cleared when a new
   browser session starts, so each session starts from the server's files; reloads within a session keep it. The

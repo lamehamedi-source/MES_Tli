@@ -121,7 +121,7 @@ writes). Where the hosting is read-only (the published page), changed files are 
 from there first. Commit `public/factory/` to share the changes.
 
 **The browser keeps one store, for one session.** Everything the app keeps in the browser (copies of files the server
-could not save, the Factory configuration when `rtfdt.xml` cannot be written, the line last monitored) is in a single
+could not save, the Factory configuration when `rtfdt.xml` cannot be written, the user's preferences when there is no personalization database) is in a single
 IndexedDB database, `smart-factory` ([`src/state/browserStore.js`](src/state/browserStore.js)). The server is the
 source of truth: when a new browser session starts (a new tab or window), that store is cleared and the factory,
 catalog and configuration are read from the server again. Reloading within a session keeps the copies. Stores of
@@ -130,6 +130,52 @@ earlier versions are removed.
 To add a line: add a `lines/<id>.json` file (copy one of the sample lines; ids must be unique across the site) and
 list it in `site.json`. To add equipment or a product type: add a builder in `src/catalog/assets/` or `src/products/`
 and its manifest in `packages/`.
+
+## User preferences (database table `personalization`)
+
+Each user's preferences and settings are saved in the database table **personalization** on the app's server
+(SQLite, built into Node 22.5+, no extra package; file `data/factory.db`, or the path in `RTFDT_DB`; see
+[`server/personalization.mjs`](server/personalization.mjs)):
+
+| Column | |
+|---|---|
+| `user_id` | `user:<name>` or `anon:<uuid>` |
+| `pref_key` | the preference |
+| `pref_value` | its value, as JSON |
+| `updated_at` | when it was last saved (ISO time, UTC) |
+
+The primary key is (`user_id`, `pref_key`): one row per user and preference. Saved preferences:
+
+| Key | What |
+|---|---|
+| `line` | The line monitored. |
+| `settings` | The display toggles and the throttle. |
+| `labels` | The data shown in the scene. |
+| `afpSpeed` | The AFP program speed. |
+| `panels` | Which panels are collapsed. |
+| `ordersFilter` | The production orders filter. |
+
+They are loaded at start-up and each change is saved within a second. A `?line=` in the URL still wins over the saved
+line.
+
+**Who the user is:**
+- the name a sign-on proxy sends in `X-Forwarded-User` or `X-Remote-User`, when there is one;
+- otherwise the user name entered under **Personalization** in the controls (kept in a cookie);
+- otherwise an anonymous id the server gives on the first visit (a cookie, kept a year).
+
+A user with nothing saved gets the defaults. **Reset to defaults** deletes the user's rows.
+
+**API:**
+
+| Request | Does |
+|---|---|
+| `GET /api/personalization` | Returns the user and their preferences. |
+| `PUT /api/personalization/<key>` | Saves a preference (JSON body). |
+| `DELETE /api/personalization[/<key>]` | Deletes one preference, or all of them. |
+| `PUT /api/personalization/user` | Switches user (body `{"name": …}`). |
+
+`RTFDT_READONLY=1` refuses writes. Without the app's server (the published page) there is no database: preferences
+are kept in the browser for the session.
 
 ## Importing 3D XML (CATIA / 3DEXPERIENCE / SOLIDWORKS)
 

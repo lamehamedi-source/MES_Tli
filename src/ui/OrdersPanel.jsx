@@ -93,9 +93,11 @@ export function OrdersPanel() {
   const selected = useUi((s) => s.selectedOrder);
   const orders = useOrders((s) => s.orders);
   const units = useOrders((s) => s.units);
-  const [filter, setFilter] = useState('active');
+  const filter = useUi((s) => s.ordersFilter);
+  const setFilter = (v) => useUi.setState({ ordersFilter: v });
   const [query, setQuery] = useState('');
-  const [collapsed, setCollapsed] = useState(innerWidth < 700);
+  const collapsed = useUi((s) => s.panels.orders);
+  const setCollapsed = (v) => useUi.setState((s) => ({ panels: { ...s.panels, orders: v } }));
   const list = useMemo(() => Object.values(orders)
     .filter((o) => (filter === 'all' ? true : filter === 'active' ? o.status !== 'complete' : o.status === 'complete'))
     .filter((o) => !query || o.orderNo.toLowerCase().includes(query.toLowerCase()) || o.serials.some((s) => String(s).includes(query)))
