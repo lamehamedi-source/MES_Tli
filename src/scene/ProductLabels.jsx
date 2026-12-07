@@ -4,6 +4,7 @@ import { Html } from '@react-three/drei';
 import { useState } from 'react';
 import { Follow } from './Follow.jsx';
 import { useOrders, useUi } from '../state/store.js';
+import { passWheel } from './passWheel.js';
 
 // engine-local centre: the engine group's origin is at the intake; its axis runs 4 units along world +X
 const CENTRE = [2, 0, 0];
@@ -35,6 +36,7 @@ function ProductLabel({ product }) {
           {level === 1 && (
             <Html center zIndexRange={[20, 0]}>
               <button
+                onWheel={passWheel}
                 className={`plabel compact ${state} ${dim ? 'dim' : ''}`}
                 onClick={() => useUi.setState({ selectedOrder: unit.orderNo })}
                 title={`${unit.esn} · ${unit.orderNo}: select this production order`}
@@ -47,6 +49,7 @@ function ProductLabel({ product }) {
           {level === 2 && (
             <Html center zIndexRange={[20, 0]}>
               <button
+                onWheel={passWheel}
                 className={`plabel ${state} ${mine ? 'mine' : ''} ${dim ? 'dim' : ''}`}
                 onClick={() => useUi.setState({ selectedOrder: mine ? null : unit.orderNo })}
                 title="Select this production order"

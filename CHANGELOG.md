@@ -10,6 +10,9 @@ To release: add your notes under **Unreleased**, then run `npm run release -- pa
 version in `package.json` and turns **Unreleased** into the new version's heading, with the date and commit range.
 
 ## Unreleased
+- **Fixed: zooming and turning the 3D view failed with the pointer over a tag board or label.** The tag boards now
+  let the mouse, wheel and touches through; the serial-number labels stay clickable and pass the scroll wheel to the
+  3D view.
 - **Milk-run AGV on the nacelle line.** Once per takt it collects the AFP panel at N0 (for N1), the inlet cowl at N1,
   the fan cowls at N2 and the thrust reversers at N3, hands them over at N4 and returns; the parts show on it as they
   are collected. Its details show location, next stop, what it carries and each part's engine. The kit AGV is loaded

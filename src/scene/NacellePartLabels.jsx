@@ -4,6 +4,7 @@ import { Html } from '@react-three/drei';
 import { useState } from 'react';
 import { Follow } from './Follow.jsx';
 import { useOrders, useUi } from '../state/store.js';
+import { passWheel } from './passWheel.js';
 
 // where each part sits in its bay (bay-local), and its label just above it
 const PLACES = {
@@ -24,7 +25,7 @@ function PartLabel({ bay, offset, part }) {
     <Follow object={bay} offset={offset} near={14} far={60} always={mine} onLevel={setLevel}>
       {level === 1 && (
         <Html center zIndexRange={[20, 0]}>
-          <button className={`plabel compact part ${state} ${dim ? 'dim' : ''}`} title={`${part.name} ${part.id} for ${part.esn} · ${part.orderNo}`}
+          <button onWheel={passWheel} className={`plabel compact part ${state} ${dim ? 'dim' : ''}`} title={`${part.name} ${part.id} for ${part.esn} · ${part.orderNo}`}
             onClick={() => useUi.setState({ selectedOrder: part.orderNo })}>
             <span className="plabel-esn">{short}</span>
             <span className="plabel-op">{part.op}</span>
@@ -33,7 +34,7 @@ function PartLabel({ bay, offset, part }) {
       )}
       {level === 2 && (
         <Html center zIndexRange={[20, 0]}>
-          <button className={`plabel part ${state} ${mine ? 'mine' : ''} ${dim ? 'dim' : ''}`} title="Select this production order"
+          <button onWheel={passWheel} className={`plabel part ${state} ${mine ? 'mine' : ''} ${dim ? 'dim' : ''}`} title="Select this production order"
             onClick={() => useUi.setState({ selectedOrder: mine ? null : part.orderNo })}>
             <span className="plabel-esn">{part.name} · {part.id}</span>
             <span className="plabel-order">{part.orderNo}</span>

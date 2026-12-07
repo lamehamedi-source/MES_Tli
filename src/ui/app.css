@@ -228,3 +228,5 @@ button:disabled { opacity: 0.5; cursor: not-allowed; }
 .wc-people button.link, .people-detail button.link { background: none; border: 0; padding: 0; color: #cfe6ff; cursor: pointer; font: inherit; }
 .wc-people .ok { color: #7fd88a; }
 @media (max-width: 700px) { .modal.people { inset: 2%; } .people-body { flex-direction: column; } .people-detail { border-left: 0; border-top: 1px solid #2c333d; } }
+/* Display-only boards over the 3D view: the mouse, wheel and touches go through them to the scene. */
+.pass-through, .pass-through * { pointer-events: none !important; }

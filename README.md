@@ -365,6 +365,7 @@ over, and returns empty to N4, where it is loaded once the milk-run AGV has hand
 - **Monitoring** (top) chooses the line shown. **View** flies the camera to the line, the overview (all lines), the showcase engine, or any station. Clicking a station also flies there.
 - **Run assembly lines** pauses or resumes the AGVs; each pulse line shown counts down to its next move.
 - Click a station, an AGV, the milk-run AGV or the kit AGV, or pick it in **Component**, for details. AGV panels update live with the engine serial number, location and build state. Work-centre data is in each line's file (`workCenterData`). Engines, nacelle parts and the AFP panel are picked on their own (product data); the AGV under an engine is picked separately (asset data).
+- The tag boards over the scene let the mouse, wheel and touches through to the 3D view; the serial-number labels stay clickable (they select their production order) and pass the scroll wheel on, so zooming works with the pointer over them.
 - Add `?t=<seconds>` to the URL to start the lines at a given time.
 
 **The station sequences and data are illustrative**, loosely based on public descriptions of the LEAP final assembly lines (pulse lines; the HP core comes from GE Aerospace and the fan and LP modules from Safran). They are not CFM's actual process. Replace them with your own routing.

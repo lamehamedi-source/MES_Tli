@@ -35,7 +35,7 @@ function Board({ board, point, title }) {
   return (
     <Follow point={point} near={14} far={70} always={mine} onLevel={setLevel}>
       {level === 1 && (
-        <Html center zIndexRange={[19, 0]}>
+        <Html center zIndexRange={[19, 0]} wrapperClass="pass-through">
           <div className={`tboard compact ${mine ? 'mine' : ''}`}>
             <div className="tb-head"><span>{title.split(' · ')[0]}</span></div>
             <Row id={rows[0][0]} def={rows[0][1]} />
@@ -43,7 +43,7 @@ function Board({ board, point, title }) {
         </Html>
       )}
       {level === 2 && (
-        <Html center zIndexRange={[19, 0]}>
+        <Html center zIndexRange={[19, 0]} wrapperClass="pass-through">
           <div className={`tboard ${mine ? 'mine' : ''}`}>
             <div className="tb-head">
               <span>{title}</span>
