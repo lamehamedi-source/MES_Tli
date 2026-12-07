@@ -324,6 +324,13 @@ Each engine rides on its own AGV (automated guided vehicle). The line works in a
 | 6 | Nacelle fit check | Inlet cowl, fan cowls (opened for access), thrust reversers |
 | 7 | Final inspection & dispatch | Complete engine |
 
+**Detail and rendering cost.** The showcase engine has every compressor and turbine blade, for the cutaway. The
+engines on the lines use a lighter build ([`src/engine.js`](src/engine.js), `detail: 'line'`): their compressor and
+turbine stages are low-poly blades merged into one mesh per module, which still read as blade rows at the open early
+stations. Compressor and turbine blades never cast shadows (they are inside the casing), and blades have 4 × 8
+segments. On the LEAP-1A engine line this brings a frame from about 2.8 million triangles and 790 draw calls to
+about 0.7 million and 600 (all lines: 4.3 million to 1.0 million).
+
 ### Nacelle line and kit AGV
 
 | # | Station | Shows |

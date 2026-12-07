@@ -88,7 +88,8 @@ export const LEAP_1A = definePackage({
     const routing = ctx.package?.routing ?? LEAP_ROUTING;
     const object = new THREE.Group();
     object.scale.setScalar(scale);
-    const eng = createEngine({ shadows });
+    // the showcase (display) has every blade, for the cutaway; engines in build on the line are lighter
+    const eng = createEngine({ shadows, detail: mode === 'display' ? 'full' : 'line' });
     eng.group.rotation.z = -Math.PI / 2;
     eng.group.position.x = -2;
     object.add(eng.group);

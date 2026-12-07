@@ -39,7 +39,8 @@ export const NACELLE_INNER = [
 
 // Twisted, cambered blade surface. Local frame: radial = +X, axial = +Y,
 // tangential = +Z. Stagger angle beta is measured from the engine axis.
-function bladeGeometry({ r0, r1, chord0, chord1, beta0, beta1, camber = 0.08, sweep = 0, lean = 0 }) {
+// segments: chordwise × spanwise (4 × 8 = 64 triangles a blade; the low-poly line engines use 2 × 2).
+function bladeGeometry({ r0, r1, chord0, chord1, beta0, beta1, camber = 0.08, sweep = 0, lean = 0 }, [slices, stacks] = BLADE_SEGMENTS) {
   return new ParametricGeometry((u, v, target) => {
     const c = u - 0.5;
     const r = lerp(r0, r1, v);
@@ -49,8 +50,10 @@ function bladeGeometry({ r0, r1, chord0, chord1, beta0, beta1, camber = 0.08, sw
     const y = sweep * v + c * ch * -Math.cos(b) + k * Math.sin(b);
     const z = lean * v + c * ch * Math.sin(b) + k * Math.cos(b);
     target.set(r, y, z);
-  }, 6, 12);
+  }, slices, stacks);
 }
+const BLADE_SEGMENTS = [4, 8];
+const LOW_POLY_SEGMENTS = [2, 2];
 
 // A ring of identical blades around the axis at axial station y.
 function bladeRing(geometry, count, y, material, phase = 0) {
@@ -64,14 +67,54 @@ function bladeRing(geometry, count, y, material, phase = 0) {
 }
 
 // Rotor or stator stage sized to fit the core flow path at station y.
-function coreStage(y, { count, chord, beta, material, camber = 0.1 }) {
+function stageBlade(y, { chord, beta, camber = 0.1 }, segments) {
   const r0 = radiusAt(HUB, y) + 0.003;
   const r1 = radiusAt(CASING, y) - 0.004;
-  const geom = bladeGeometry({
+  return bladeGeometry({
     r0, r1, chord0: chord, chord1: chord * 0.9,
     beta0: beta * 0.8, beta1: beta, camber,
-  });
-  return bladeRing(geom, count, y, material);
+  }, segments);
+}
+function coreStage(y, opts) {
+  return bladeRing(stageBlade(y, opts), opts.count, y, opts.material);
+}
+
+// The blades of many low-poly stages as one geometry (a ring of `count` copies of each stage's blade at its station):
+// one draw call per module, spool and material instead of one per stage.
+function mergedStages(stages) {
+  const parts = stages.map(({ y, opts }) => ({ y, count: opts.count, g: stageBlade(y, opts, LOW_POLY_SEGMENTS) }));
+  const vertices = parts.reduce((n, p) => n + p.g.attributes.position.count * p.count, 0);
+  const indices = parts.reduce((n, p) => n + p.g.index.count * p.count, 0);
+  const position = new Float32Array(vertices * 3);
+  const normal = new Float32Array(vertices * 3);
+  const index = new Uint32Array(indices);
+  const m = new THREE.Matrix4();
+  const nm = new THREE.Matrix3();
+  const v = new THREE.Vector3();
+  let vo = 0;
+  let io = 0;
+  for (const { y, count, g } of parts) {
+    const pos = g.attributes.position;
+    const nor = g.attributes.normal;
+    for (let i = 0; i < count; i++) {
+      m.makeRotationY((i / count) * Math.PI * 2).setPosition(0, y, 0);
+      nm.getNormalMatrix(m);
+      for (let k = 0; k < pos.count; k++) {
+        v.fromBufferAttribute(pos, k).applyMatrix4(m).toArray(position, (vo + k) * 3);
+        v.fromBufferAttribute(nor, k).applyMatrix3(nm).toArray(normal, (vo + k) * 3);
+      }
+      for (let k = 0; k < g.index.count; k++) index[io + k] = g.index.getX(k) + vo;
+      vo += pos.count;
+      io += g.index.count;
+    }
+    g.dispose();
+  }
+  const geometry = new THREE.BufferGeometry();
+  geometry.setAttribute('position', new THREE.BufferAttribute(position, 3));
+  geometry.setAttribute('normal', new THREE.BufferAttribute(normal, 3));
+  geometry.setIndex(new THREE.BufferAttribute(index, 1));
+  geometry.computeBoundingSphere();
+  return geometry;
 }
 
 function spiralTexture() {
@@ -160,7 +203,10 @@ export function nacellePanelGeometry(id) {
   return new THREE.LatheGeometry(pts, side ? 64 : 128, phiStart, phiLength);
 }
 
-export function createEngine({ shadows = true } = {}) {
+// detail 'full': every blade of every stage (the showcase engine, for the cutaway); 'line': the compressor and turbine
+// stages as merged low-poly blades (engines on the lines: about a tenth of the triangles, a few draw calls). The
+// compressor and turbine blades never cast shadows: they are inside the casing.
+export function createEngine({ shadows = true, detail = 'full' } = {}) {
   const engine = new THREE.Group();
   const lp = new THREE.Group(); // low-pressure spool: fan, booster, LPT
   const hp = new THREE.Group(); // high-pressure spool: HPC, HPT
@@ -182,6 +228,25 @@ export function createEngine({ shadows = true } = {}) {
   // Every selectable mesh is tagged with the id of the component it belongs
   // to; component data (name, serial number, …) is looked up by that id.
   const tag = (id, mesh) => { mesh.userData.componentId = id; return mesh; };
+
+  // Compressor and turbine stages: a ring each (full detail), or gathered and merged per module, spool and material.
+  const coreStages = [];
+  const stage = (parent, id, y, opts) => {
+    if (detail === 'full') parent.add(tag(id, coreStage(y, opts)));
+    else coreStages.push({ parent, id, y, opts });
+  };
+  const flushStages = () => {
+    const groups = new Map();
+    for (const st of coreStages) {
+      const key = `${st.id}|${st.parent.uuid}|${st.opts.material.uuid}`;
+      if (!groups.has(key)) groups.set(key, []);
+      groups.get(key).push(st);
+    }
+    for (const list of groups.values()) {
+      const { parent, id, opts } = list[0];
+      parent.add(tag(id, new THREE.Mesh(mergedStages(list), opts.material)));
+    }
+  };
 
   // Nacelle panels, with small seams between them.
   for (const { id } of NACELLE_PANELS) {
@@ -227,15 +292,15 @@ export function createEngine({ shadows = true } = {}) {
   // Booster (LP compressor): 3 stages.
   for (let i = 0; i < 3; i++) {
     const y = 0.92 + i * 0.075;
-    lp.add(tag('booster', coreStage(y, { count: 52, chord: 0.045, beta: deg(48), material: mat.compressor })));
-    engine.add(tag('booster', coreStage(y + 0.037, { count: 60, chord: 0.035, beta: deg(-22), material: mat.vane })));
+    stage(lp, 'booster', y, { count: 52, chord: 0.045, beta: deg(48), material: mat.compressor });
+    stage(engine, 'booster', y + 0.037, { count: 60, chord: 0.035, beta: deg(-22), material: mat.vane });
   }
 
   // HP compressor: 10 stages.
   for (let i = 0; i < 10; i++) {
     const y = 1.44 + i * 0.07;
-    hp.add(tag('hpc', coreStage(y, { count: 40 + i * 3, chord: 0.032 - i * 0.001, beta: deg(50), material: mat.compressor })));
-    engine.add(tag('hpc', coreStage(y + 0.035, { count: 48 + i * 3, chord: 0.026 - i * 0.001, beta: deg(-25), material: mat.vane })));
+    stage(hp, 'hpc', y, { count: 40 + i * 3, chord: 0.032 - i * 0.001, beta: deg(50), material: mat.compressor });
+    stage(engine, 'hpc', y + 0.035, { count: 48 + i * 3, chord: 0.026 - i * 0.001, beta: deg(-25), material: mat.vane });
   }
 
   // Combustor: glowing annulus.
@@ -247,18 +312,24 @@ export function createEngine({ shadows = true } = {}) {
   // HP turbine: 2 stages.
   for (let i = 0; i < 2; i++) {
     const y = 2.56 + i * 0.09;
-    engine.add(tag('hpt', coreStage(y - 0.03, { count: 38, chord: 0.04, beta: deg(-40), material: mat.turbine })));
-    hp.add(tag('hpt', coreStage(y, { count: 64, chord: 0.035, beta: deg(55), material: mat.turbine })));
+    stage(engine, 'hpt', y - 0.03, { count: 38, chord: 0.04, beta: deg(-40), material: mat.turbine });
+    stage(hp, 'hpt', y, { count: 64, chord: 0.035, beta: deg(55), material: mat.turbine });
   }
 
   // LP turbine: 7 stages.
   for (let i = 0; i < 7; i++) {
     const y = 2.8 + i * 0.07;
-    engine.add(tag('lpt', coreStage(y, { count: 70, chord: 0.03, beta: deg(-35), material: mat.turbine })));
-    lp.add(tag('lpt', coreStage(y + 0.035, { count: 80, chord: 0.03, beta: deg(50), material: mat.turbine })));
+    stage(engine, 'lpt', y, { count: 70, chord: 0.03, beta: deg(-35), material: mat.turbine });
+    stage(lp, 'lpt', y + 0.035, { count: 80, chord: 0.03, beta: deg(50), material: mat.turbine });
   }
+  flushStages();
 
-  engine.traverse((o) => { if (o.isMesh) { o.castShadow = shadows; o.receiveShadow = shadows; } });
+  const inside = new Set(['booster', 'hpc', 'hpt', 'lpt']);
+  engine.traverse((o) => {
+    if (!o.isMesh) return;
+    o.castShadow = shadows && !inside.has(o.userData.componentId);
+    o.receiveShadow = shadows;
+  });
   const components = collectComponents(engine);
   const materialsOf = (...ids) => ids.flatMap((id) => [...components.get(id).materials.values()]);
 

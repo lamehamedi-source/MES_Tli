@@ -10,6 +10,11 @@ To release: add your notes under **Unreleased**, then run `npm run release -- pa
 version in `package.json` and turns **Unreleased** into the new version's heading, with the date and commit range.
 
 ## Unreleased
+- **Faster 3D rendering.** Engines on the lines are built lighter: their compressor and turbine stages are low-poly
+  blades merged per module (about 22,000 triangles an engine instead of about 200,000; the showcase keeps every blade
+  for the cutaway). Compressor and turbine blades no longer cast shadows. Blades have 4 × 8 segments instead of
+  6 × 12. A frame of the LEAP-1A engine line goes from about 2.8 million triangles to 0.7 million (all lines: 4.3
+  million to 1.0 million), and from about 790 to 600 draw calls.
 - **Employees, Apriso-style, in the database** (source of truth): `employees` (separate from sign-in accounts),
   `departments`, `shifts`, `crews`, `job_roles` (the 7 roles), `employee_roles` (several roles per person, per line
   or work centre, with dates), `qualification_types`, `employee_qualifications` (levels, expiry), `inspection_stamps`
