@@ -218,6 +218,11 @@ factory and the people) keep a row in use from being removed; every change throu
 **`audit_log`** (who: the sign-on user or the user chosen under Personalization, when, the table and row, before and
 after); and the seed and export files share one format. `RTFDT_READONLY=1` refuses every write.
 
+**Migrations** bring an existing database up to date with new data the app needs: each runs once, in a transaction,
+when the server starts, and is recorded in the `migrations` table (id, when, what it did); its changes are audited
+as `migration`. They skip what is already there, so a database first filled from the current files is not changed.
+For example, `2026-12-07-nacelle-milk-run` adds the milk-run AGV and its stops to the nacelle line.
+
 ## User preferences (database table `personalization`)
 
 Each user's preferences and settings are saved in the database table **personalization** on the app's server
@@ -306,6 +311,9 @@ personnel doors, and a concrete floor with saw-cut joints (`src/building.js`). T
 The wall nearest the camera and the roof hide themselves when the camera is outside or above the hall, so the
 inside always shows. **Building walls** and **Building roof** in the panel turn them off entirely.
 
+The camera's near and far clipping planes follow its distance, so the whole hall is drawn from any zoom (from close
+up on a station to the whole site), and zooming out stops at about three times the size of the site.
+
 ## Assembly lines
 
 Behind the showcase engine are three lines (files in `public/factory/lines/`, logic in `src/sim/`): the LEAP-1A 7-station engine pulse line, a 5-station nacelle line behind it that feeds engine station 6, and the LEAP-1B pulse line at the back. Each bay has operators, a workbench, a tool cart, a station monitor and an overhead sign. An overhead crane runs along the engine line.
@@ -331,7 +339,7 @@ stations. Compressor and turbine blades never cast shadows (they are inside the 
 segments. On the LEAP-1A engine line this brings a frame from about 2.8 million triangles and 790 draw calls to
 about 0.7 million and 600 (all lines: 4.3 million to 1.0 million).
 
-### Nacelle line and kit AGV
+### Nacelle line, milk-run AGV and kit AGV
 
 | # | Station | Shows |
 |---|---------|-------|
@@ -341,13 +349,22 @@ about 0.7 million and 600 (all lines: 4.3 million to 1.0 million).
 | N3 | Thrust reverser assembly | Reverser halves with actuators on fixtures |
 | N4 | Nacelle kit check & dispatch | The kit AGV loaded with a complete nacelle |
 
-Once per takt, the **kit AGV** drives the nacelle kit from N4 along the marked route to engine station 6, hands it over, and returns empty to N4 for the next kit.
+Once per takt, the **milk-run AGV** drives along the aisle in front of the work centres (the floor arrows): it
+collects the AFP panel at N0 and drops it at N1, collects the inlet cowl at N1, the fan cowls at N2 and the thrust
+reversers at N3, hands them over at N4, and returns to N0. Its parts show on it as they are collected. The work
+centres build for different engines (N1 for the engine at station 2, N2 for station 3, N3 for station 4), so one loop
+carries parts for up to three engines; N4 holds them until each kit is complete. Its details show its location, next
+stop, what it carries, and the engine each part is built for. The stops, dwell times and lane are in the line's
+`milkRun` setup; the timing is compressed to fit the demo takt.
+
+Once per takt, the **kit AGV** drives the nacelle kit from N4 along the marked route to engine station 6, hands it
+over, and returns empty to N4, where it is loaded once the milk-run AGV has handed over its parts.
 
 ### Controls and data
 
 - **Monitoring** (top) chooses the line shown. **View** flies the camera to the line, the overview (all lines), the showcase engine, or any station. Clicking a station also flies there.
 - **Run assembly lines** pauses or resumes the AGVs; each pulse line shown counts down to its next move.
-- Click a station, an AGV or the kit AGV, or pick it in **Component**, for details. AGV panels update live with the engine serial number, location and build state. Work-centre data is in each line's file (`workCenterData`). Engines, nacelle parts and the AFP panel are picked on their own (product data); the AGV under an engine is picked separately (asset data).
+- Click a station, an AGV, the milk-run AGV or the kit AGV, or pick it in **Component**, for details. AGV panels update live with the engine serial number, location and build state. Work-centre data is in each line's file (`workCenterData`). Engines, nacelle parts and the AFP panel are picked on their own (product data); the AGV under an engine is picked separately (asset data).
 - Add `?t=<seconds>` to the URL to start the lines at a given time.
 
 **The station sequences and data are illustrative**, loosely based on public descriptions of the LEAP final assembly lines (pulse lines; the HP core comes from GE Aerospace and the fan and LP modules from Safran). They are not CFM's actual process. Replace them with your own routing.

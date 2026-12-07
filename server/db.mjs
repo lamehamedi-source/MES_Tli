@@ -8,7 +8,9 @@
 //   - references between tables (also across modules) block deactivating a row that active rows still use;
 //   - every change made through the API is written to audit_log (who, when, table, row, before, after);
 //   - one REST router (apiMiddleware) for the documents (GET /api/<doc>) and the tables (/api/<resource>[/<id>]);
-//   - one file format for the seed and export files (formatDoc).
+//   - one file format for the seed and export files (formatDoc);
+//   - data migrations (addMigration): a change to the data made once in every database, also one filled earlier
+//     from older seed files, recorded in the migrations table and the audit log.
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -36,7 +38,31 @@ onOpen((d) => d.exec(`CREATE TABLE IF NOT EXISTS audit_log (
   before     TEXT,
   after      TEXT
 );
-CREATE INDEX IF NOT EXISTS audit_row ON audit_log (table_name, row_id);`));
+CREATE INDEX IF NOT EXISTS audit_row ON audit_log (table_name, row_id);
+CREATE TABLE IF NOT EXISTS migrations (
+  id         TEXT PRIMARY KEY,
+  applied_at TEXT NOT NULL,
+  note       TEXT
+);`));
+
+// ---- migrations ----
+const migrations = [];
+/**
+ * Register a data migration: fn(db) → a note (what it did). Run once per database, after every module has created
+ * and seeded its tables, in registration order, each in a transaction. It must check the data first: a database
+ * seeded from files that already hold the change only records the migration.
+ */
+export const addMigration = (id, fn) => migrations.push({ id, fn });
+
+function runMigrations(d) {
+  for (const m of migrations) {
+    if (d.prepare('SELECT 1 FROM migrations WHERE id = ?').get(m.id)) continue;
+    transaction(d, () => {
+      const note = m.fn(d) ?? '';
+      d.prepare('INSERT INTO migrations (id, applied_at, note) VALUES (?, ?, ?)').run(m.id, now(), String(note));
+    });
+  }
+}
 
 /** The open database, or null (then dbProblem() says why). */
 export async function database() {
@@ -49,6 +75,7 @@ export async function database() {
     db = new DatabaseSync(DB_FILE);
     db.exec('PRAGMA foreign_keys = ON; PRAGMA journal_mode = WAL;');
     for (const fn of setups) fn(db);
+    runMigrations(db);
   } catch (e) {
     db = null;
     dbError = `the database is not available (${e.message}; it needs Node 22.5 or later)`;

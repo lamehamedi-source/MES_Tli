@@ -26,6 +26,7 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import {
   database, dbProblem, onOpen, transaction, now, toJson as j, fromJson as p, bad, checkReferences, apiMiddleware, formatDoc, writeIfChanged,
+  addMigration, audit,
 } from './db.mjs';
 
 export const FACTORY_DIR = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..', 'public', 'factory');
@@ -482,3 +483,39 @@ export async function exportFactory(dir = FACTORY_DIR) {
   for (const l of site.lines) write(l.file, lines[l.id]);
   return written;
 }
+
+// ---------------------------------------------------------------------------------------------------------------
+// Data migrations (run once in every database, see server/db.mjs)
+
+// The nacelle line's milk-run AGV: once per takt it collects the AFP panel at N0 (for N1) and the finished inlet cowl,
+// fan cowls and thrust reversers, and brings them to the kit check at N4. Stops are world x positions on its lane.
+const MILK_RUN_AGV = 'nacelle-milkrun-agv';
+const MILK_RUN = {
+  carrier: MILK_RUN_AGV,
+  laneZ: -17.4,
+  offset: [-1.3, 0, 0],
+  stops: [
+    { workCenter: 'nacelle-0', x: -12, dwell: 1.0, loads: ['inlet-fs-panel'] },
+    { workCenter: 'nacelle-1', x: -6, dwell: 1.4, unloads: ['inlet-fs-panel'], loads: ['inlet-cowl'] },
+    { workCenter: 'nacelle-2', x: 0, dwell: 1.4, loads: ['fan-cowl-lh', 'fan-cowl-rh'] },
+    { workCenter: 'nacelle-3', x: 6, dwell: 1.4, loads: ['thrust-reverser-lh', 'thrust-reverser-rh'] },
+    { workCenter: 'nacelle-4', x: 8.6, dwell: 1.6, unloads: ['inlet-cowl', 'fan-cowl-lh', 'fan-cowl-rh', 'thrust-reverser-lh', 'thrust-reverser-rh'], kitHandover: true },
+  ],
+};
+addMigration('2026-12-07-nacelle-milk-run', (d) => {
+  const line = getLine(d, 'leap1a-nacelle');
+  if (!line?.active) return 'skipped: no active line leap1a-nacelle';
+  const flow = p(line.flow) ?? {};
+  if (flow.milkRun && getEq(d, flow.milkRun.carrier)?.active) return 'already in the data';
+  const notes = [];
+  if (!getEq(d, MILK_RUN_AGV)) {
+    const row = createEquipment(d, { id: MILK_RUN_AGV, packageId: 'sf.agv', lineId: line.id, params: { variant: 'kit', length: 3.2 }, position: [MILK_RUN.stops[0].x, -1.3, MILK_RUN.laneZ] });
+    audit(d, { actor: 'migration', table: 'equipment', rowId: row.id, action: 'create', after: row });
+    notes.push(`added ${MILK_RUN_AGV}`);
+  }
+  const before = rowOut.line(line);
+  const after = updateLine(d, line.id, { flow: { ...flow, milkRun: MILK_RUN } });
+  audit(d, { actor: 'migration', table: 'production_lines', rowId: line.id, action: 'update', before, after });
+  notes.push('added milkRun to the flow setup');
+  return notes.join('; ');
+});

@@ -13,6 +13,7 @@ export const FIELDS = [
   ['state', 'State'],
   ['esn', 'Engine serial (ESN)'],
   ['location', 'Location'],
+  ['nextStop', 'Next stop'],
   ['buildStage', 'Build state'],
   ['section', 'Section'],
   ['partNumber', 'Part number'],

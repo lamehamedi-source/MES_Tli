@@ -10,6 +10,15 @@ To release: add your notes under **Unreleased**, then run `npm run release -- pa
 version in `package.json` and turns **Unreleased** into the new version's heading, with the date and commit range.
 
 ## Unreleased
+- **Milk-run AGV on the nacelle line.** Once per takt it collects the AFP panel at N0 (for N1), the inlet cowl at N1,
+  the fan cowls at N2 and the thrust reversers at N3, hands them over at N4 and returns; the parts show on it as they
+  are collected. Its details show location, next stop, what it carries and each part's engine. The kit AGV is loaded
+  once the parts are handed over. Setup in the line's `milkRun` block (stops, dwell, lane).
+- **Database migrations** (`migrations` table, `addMigration` in `server/db.mjs`): run once at start, in a
+  transaction, audited; the first adds the milk-run AGV to existing databases.
+- **Fixed: the building turned into black triangles when zooming out.** The camera's far plane was fixed at 100 m
+  with unlimited zoom-out; the near and far planes now follow the camera's distance, and zoom-out is limited to
+  about three times the site.
 - **Faster 3D rendering.** Engines on the lines are built lighter: their compressor and turbine stages are low-poly
   blades merged per module (about 22,000 triangles an engine instead of about 200,000; the showcase keeps every blade
   for the cutaway). Compressor and turbine blades no longer cast shadows. Blades have 4 × 8 segments instead of

@@ -142,6 +142,67 @@
       ]
     }
   ],
+  "milkRun": {
+    "carrier": "nacelle-milkrun-agv",
+    "laneZ": -17.4,
+    "offset": [
+      -1.3,
+      0,
+      0
+    ],
+    "stops": [
+      {
+        "workCenter": "nacelle-0",
+        "x": -12,
+        "dwell": 1,
+        "loads": [
+          "inlet-fs-panel"
+        ]
+      },
+      {
+        "workCenter": "nacelle-1",
+        "x": -6,
+        "dwell": 1.4,
+        "unloads": [
+          "inlet-fs-panel"
+        ],
+        "loads": [
+          "inlet-cowl"
+        ]
+      },
+      {
+        "workCenter": "nacelle-2",
+        "x": 0,
+        "dwell": 1.4,
+        "loads": [
+          "fan-cowl-lh",
+          "fan-cowl-rh"
+        ]
+      },
+      {
+        "workCenter": "nacelle-3",
+        "x": 6,
+        "dwell": 1.4,
+        "loads": [
+          "thrust-reverser-lh",
+          "thrust-reverser-rh"
+        ]
+      },
+      {
+        "workCenter": "nacelle-4",
+        "x": 8.6,
+        "dwell": 1.6,
+        "unloads": [
+          "inlet-cowl",
+          "fan-cowl-lh",
+          "fan-cowl-rh",
+          "thrust-reverser-lh",
+          "thrust-reverser-rh"
+        ],
+        "kitHandover": true
+      }
+    ]
+  },
   "view": {
     "pos": [
       0,
@@ -276,6 +337,7 @@
     {"id":"nacelle-4/operator-1","packageId":"sf.operator","params":{"phase":35.7},"position":[-0.6,0,1.9],"rotationY":3.1416,"parent":"nacelle-4"},
     {"id":"nacelle-4/operator-2","packageId":"sf.operator","params":{"phase":37.4},"position":[1.8,0,-1.6],"rotationY":0.4,"parent":"nacelle-4"},
     {"id":"nacelle-kit-agv","packageId":"sf.agv","params":{"variant":"kit","length":3.2},"position":[12,-1.3,-23]},
-    {"id":"kit-route","packageId":"sf.floor-arrow","params":{"count":3,"spacing":1.45,"scale":0.6},"position":[13.9,-1.3,-19.5],"rotationY":-1.5708}
+    {"id":"kit-route","packageId":"sf.floor-arrow","params":{"count":3,"spacing":1.45,"scale":0.6},"position":[13.9,-1.3,-19.5],"rotationY":-1.5708},
+    {"id":"nacelle-milkrun-agv","packageId":"sf.agv","params":{"variant":"kit","length":3.2},"position":[-12,-1.3,-17.4]}
   ]
 }

@@ -102,7 +102,7 @@ export function createFactory({ scene, gl, camera, getControls, repo, selection,
     }
   }
   if (missing.size) problems.push(`${missing.size} instance(s) left out: their package is not in the catalog`);
-  const carrierIds = new Set(docs.flatMap((d) => [...(d.carriers ?? []), ...(d.kit ? [d.kit.carrier] : [])]));
+  const carrierIds = new Set(docs.flatMap((d) => [...(d.carriers ?? []), ...(d.kit ? [d.kit.carrier] : []), ...(d.milkRun ? [d.milkRun.carrier] : [])]));
   const assets = loadLayout({ assets: entries }, {
     ctx: (a) => (feederDoc && a.id === feederDoc.afp.cell ? { workpiece } : {}),
     selectable: (id) => id in data || carrierIds.has(id) || isAdded(id),
@@ -373,6 +373,30 @@ export function createFactory({ scene, gl, camera, getControls, repo, selection,
     inspector.update();
     if (settings.airflow) airflow.update(dt, sim.n1, sim.n2, sim.heat);
     building.update(camera);
+    fitClipPlanes();
+  }
+
+  // The camera's near and far planes, recomputed each frame from where the camera is: far reaches past the whole site
+  // (the building and its surroundings), so walls and roof are never cut off when zooming out, and near grows with the
+  // distance to what is looked at, to keep the depth precise. Zooming out stops at a few times the site's size.
+  const siteBox = new THREE.Box3(
+    new THREE.Vector3(building.bounds.minX, -1.4, building.bounds.minZ),
+    new THREE.Vector3(building.bounds.maxX, building.bounds.eaveY + 6, building.bounds.maxZ),
+  );
+  const siteSphere = siteBox.getBoundingSphere(new THREE.Sphere());
+  siteSphere.radius = Math.max(siteSphere.radius, 60); // the ground around the building (120 × 100)
+  const toTarget = new THREE.Vector3();
+  function fitClipPlanes() {
+    const controls = getControls();
+    if (controls) { controls.maxDistance = siteSphere.radius * 3; controls.minDistance = 0.3; }
+    const lookDistance = controls ? toTarget.subVectors(camera.position, controls.target).length() : 10;
+    const far = camera.position.distanceTo(siteSphere.center) + siteSphere.radius * 1.2;
+    const near = THREE.MathUtils.clamp(lookDistance * 0.004, 0.03, 0.5);
+    if (Math.abs(camera.far - far) > far * 0.02 || Math.abs(camera.near - near) > near * 0.05) {
+      camera.far = far;
+      camera.near = near;
+      camera.updateProjectionMatrix();
+    }
   }
 
   /** A snapshot of the scene's live state, for the stores (sampled a few times a second). */
