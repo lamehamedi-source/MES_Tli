@@ -10,6 +10,11 @@ To release: add your notes under **Unreleased**, then run `npm run release -- pa
 version in `package.json` and turns **Unreleased** into the new version's heading, with the date and commit range.
 
 ## Unreleased
+- **Fly through the factory**, like the Godot editor in Open Industry Project: hold the right mouse button to look
+  around, W A S D to fly, Q / E down / up, Shift faster, the wheel for speed. A **Fly** switch (View section) keeps it
+  on; on touch screens it shows a joystick with up / down and speed buttons. A hint shows the speed and keys while
+  flying. The camera stays inside the hall once it is in. Panning moved from the right button to the middle button or
+  Shift + left drag.
 - **Fixed: zooming and turning the 3D view failed with the pointer over a tag board or label.** The tag boards now
   let the mouse, wheel and touches through; the serial-number labels stay clickable and pass the scroll wheel to the
   3D view.

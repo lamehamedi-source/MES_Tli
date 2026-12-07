@@ -230,3 +230,18 @@ button:disabled { opacity: 0.5; cursor: not-allowed; }
 @media (max-width: 700px) { .modal.people { inset: 2%; } .people-body { flex-direction: column; } .people-detail { border-left: 0; border-top: 1px solid #2c333d; } }
 /* Display-only boards over the 3D view: the mouse, wheel and touches go through them to the scene. */
 .pass-through, .pass-through * { pointer-events: none !important; }
+
+/* Fly-through: the hint while flying, and the touch joystick (src/ui/FlyOverlay.jsx) */
+.fly-hint { position: fixed; left: 50%; bottom: 14px; transform: translateX(-50%); z-index: 30; max-width: calc(100vw - 24px);
+  padding: 6px 12px; border-radius: 6px; background: rgba(15, 18, 23, 0.85); color: var(--ink); font-size: 12px;
+  text-align: center; pointer-events: none; }
+.fly-hint.touch { top: 64px; bottom: auto; }
+.fly-pad { position: fixed; left: 16px; bottom: 130px; z-index: 30; display: flex; align-items: flex-end; gap: 12px; touch-action: none;
+  user-select: none; -webkit-user-select: none; }
+.fly-stick { position: relative; width: 120px; height: 120px; border-radius: 50%; background: rgba(15, 18, 23, 0.55);
+  border: 2px solid rgba(255, 255, 255, 0.25); touch-action: none; }
+.fly-stick i { position: absolute; left: 35px; top: 35px; width: 50px; height: 50px; border-radius: 50%;
+  background: rgba(79, 195, 255, 0.85); pointer-events: none; }
+.fly-buttons { display: flex; flex-direction: column; gap: 8px; }
+.fly-buttons button { width: 48px; height: 48px; border-radius: 50%; border: 2px solid rgba(255, 255, 255, 0.25);
+  background: rgba(15, 18, 23, 0.7); color: var(--ink); font-size: 18px; touch-action: none; }

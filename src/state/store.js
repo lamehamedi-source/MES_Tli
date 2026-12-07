@@ -4,7 +4,7 @@ import { create } from 'zustand';
 
 /** UI: display settings, selections, panels. */
 export const useUi = create((set) => ({
-  settings: { cutaway: true, airflow: true, walls: true, roof: true, mannequin: true, orbit: false, lineRunning: true, throttle: 0.5 },
+  settings: { cutaway: true, airflow: true, walls: true, roof: true, mannequin: true, orbit: false, fly: false, lineRunning: true, throttle: 0.5 },
   afpSpeed: 25,
   view: 'engine',
   labels: { orders: true, tags: true },

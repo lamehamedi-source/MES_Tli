@@ -8,6 +8,7 @@ import * as THREE from 'three';
 import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
 import { createAirflow } from '../flow.js';
 import { createInspector } from '../inspector.js';
+import { createFlyControls } from './flyControls.js';
 import { collectComponents } from '../engine.js';
 import { instantiate, getPackage, hasPackage, removePackage, listPackages } from '../catalog/index.js';
 import { saveJson, saveModel, savePackage, remove, addEquipment, removeEquipment } from './repoStore.js';
@@ -125,7 +126,7 @@ export function createFactory({ scene, gl, camera, getControls, repo, selection,
 
   // Cutaway removes the half of the engine shells facing the default camera (z > 0).
   const cutPlane = new THREE.Plane(new THREE.Vector3(0, 0, -1), 0);
-  const settings = { cutaway: true, airflow: true, walls: true, roof: true, mannequin: true, orbit: false, lineRunning: true, throttle: 0.5 };
+  const settings = { cutaway: true, airflow: true, walls: true, roof: true, mannequin: true, orbit: false, fly: false, lineRunning: true, throttle: 0.5 };
 
   // pickable things: the showcase engine's components, and every asset and product instance on the lines
   const components = new Map([...engine.components, ...collectComponents(assets.root)]);
@@ -142,6 +143,11 @@ export function createFactory({ scene, gl, camera, getControls, repo, selection,
     views[st.id] = { name: nameOf(st.id), pos: new THREE.Vector3(c.x - 3.2, 1.9, c.z + 7), target: new THREE.Vector3(c.x, 0, c.z) };
   }
   let flight = null;
+  const fly = createFlyControls({
+    camera, dom: gl.domElement, getControls,
+    bounds: { minX: building.bounds.minX, maxX: building.bounds.maxX, minY: -1.4, maxY: building.bounds.eaveY, minZ: building.bounds.minZ, maxZ: building.bounds.maxZ },
+    onStart: () => { flight = null; },
+  });
   function flyTo(id) {
     const v = views[id];
     const controls = getControls();
@@ -272,6 +278,7 @@ export function createFactory({ scene, gl, camera, getControls, repo, selection,
       if (key === 'walls') building.options.walls = value;
       if (key === 'roof') building.options.roof = value;
       if (key === 'mannequin') mannequin.object.visible = value;
+      if (key === 'fly') fly.setSwitch(value);
       if (key === 'orbit') { const c = getControls(); if (c) { c.autoRotate = value; c.autoRotateSpeed = 0.8; } }
     },
     setAfpSpeed(v) { afp?.setSpeed(v); },
@@ -362,6 +369,7 @@ export function createFactory({ scene, gl, camera, getControls, repo, selection,
     mannequin.api.update(elapsed);
     if (settings.lineRunning) lineTime += dt;
     for (const l of sims) l.update(lineTime, dt);
+    fly.update(dt);
     if (flight) {
       const controls = getControls();
       flight.t = Math.min(1, flight.t + dt / 1.2);
@@ -389,7 +397,7 @@ export function createFactory({ scene, gl, camera, getControls, repo, selection,
   function fitClipPlanes() {
     const controls = getControls();
     if (controls) { controls.maxDistance = siteSphere.radius * 3; controls.minDistance = 0.3; }
-    const lookDistance = controls ? toTarget.subVectors(camera.position, controls.target).length() : 10;
+    const lookDistance = fly.state.flying ? 5 : controls ? toTarget.subVectors(camera.position, controls.target).length() : 10;
     const far = camera.position.distanceTo(siteSphere.center) + siteSphere.radius * 1.2;
     const near = THREE.MathUtils.clamp(lookDistance * 0.004, 0.03, 0.5);
     if (Math.abs(camera.far - far) > far * 0.02 || Math.abs(camera.near - near) > near * 0.05) {
@@ -416,7 +424,7 @@ export function createFactory({ scene, gl, camera, getControls, repo, selection,
   }
 
   return {
-    update, snapshot, actions, settings, views, data, components, inspector, engine, assets, repo, selection,
+    update, snapshot, actions, settings, views, data, components, inspector, fly, engine, assets, repo, selection,
     lineIds, problems, changed,
     lines: docs,
     afp,
@@ -430,6 +438,7 @@ export function createFactory({ scene, gl, camera, getControls, repo, selection,
       for (const root of [assets.root, showcase.object]) root.traverse((o) => o.geometry?.dispose());
       pmrem.dispose();
       inspector.dispose();
+      fly.dispose();
     },
   };
 }

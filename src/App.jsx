@@ -1,5 +1,6 @@
 // The app: the 3D factory in a React Three Fiber canvas, with production-order and tag data shown in the scene and
 // in panels.
+import { MOUSE } from 'three';
 import { Canvas } from '@react-three/fiber';
 import { OrbitControls } from '@react-three/drei';
 import { FactoryScene } from './scene/FactoryScene.jsx';
@@ -8,6 +9,7 @@ import { OrdersPanel } from './ui/OrdersPanel.jsx';
 import { DetailPanel, ListingModal, BuildingStatus, LinePicker } from './ui/Overlays.jsx';
 import { FactoryConfigDialog } from './ui/FactoryConfigDialog.jsx';
 import { PeopleWindow } from './ui/PeopleWindow.jsx';
+import { FlyOverlay } from './ui/FlyOverlay.jsx';
 
 export function App() {
   return (
@@ -17,7 +19,8 @@ export function App() {
         camera={{ fov: 40, near: 0.05, far: 100, position: [-5.2, 1.4, 5.6] }}
         gl={{ antialias: true }}
       >
-        <OrbitControls makeDefault enableDamping target={[-0.8, -0.3, 0]} />
+        {/* left: turn, middle or Shift + left: pan, wheel: zoom; the right button flies (src/factory/flyControls.js) */}
+        <OrbitControls makeDefault enableDamping target={[-0.8, -0.3, 0]} mouseButtons={{ LEFT: MOUSE.ROTATE, MIDDLE: MOUSE.PAN, RIGHT: -1 }} />
         <FactoryScene />
       </Canvas>
       <OrdersPanel />
@@ -26,6 +29,7 @@ export function App() {
       <ListingModal />
       <FactoryConfigDialog />
       <PeopleWindow />
+      <FlyOverlay />
       <BuildingStatus />
       <LinePicker />
     </>

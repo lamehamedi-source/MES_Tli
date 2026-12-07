@@ -286,6 +286,7 @@ export function ControlsPanel() {
               {Object.entries(factory.views).map(([id, v]) => <option key={id} value={id}>{v.name}</option>)}
             </select>
             <Toggle k="orbit" label="Orbit camera" />
+            <Toggle k="fly" label="Fly (W A S D, Q / E, Shift; or hold the right mouse button)" />
           </Section>
           <Section title="Data in the scene">
             {[['orders', 'Production orders on the engines'], ['tags', 'Live tag boards']].map(([k, label]) => (
