@@ -364,10 +364,13 @@ over, and returns empty to N4, where it is loaded once the milk-run AGV has hand
 
 - **Monitoring** (top) chooses the line shown. **View** flies the camera to the line, the overview (all lines), the showcase engine, or any station. Clicking a station also flies there.
 - **Camera:** left drag turns, the wheel zooms, the middle button or Shift + left drag pans.
+- **Camera toolbar** (next to **Monitoring**; icons only on a phone): **Orbit / Fly** mode, **Fly to** what is
+  selected (also **F**, or double-click a machine; it follows a moving AGV), **Home** (the line monitored), **Top**
+  (straight down onto it) and **Overview** (all lines).
 - **Fly through** (like the Godot editor in Open Industry Project): hold the **right mouse button** and move the mouse
   to look around; **W A S D** fly, **Q / E** go down / up, **Shift** is 3× faster, the **wheel** changes the speed
-  (1–40 m/s, from 5). The **Fly** switch (View section) keeps it on: the left button then looks around. On touch
-  screens, the Fly switch shows a joystick, ▲ ▼ for up / down and + − for speed; dragging the view looks around. A
+  (1–40 m/s, from 5). **Fly** in the camera toolbar keeps it on: the left button then looks around. On touch
+  screens, Fly shows a joystick, ▲ ▼ for up / down and + − for speed; dragging the view looks around. A
   hint at the bottom (top on touch screens) shows the speed and the keys while flying. Once inside the hall, the
   camera stays inside it (1 m from the walls, floor and roof); it flies through machines. When flying stops, the
   camera orbits around a point just ahead.

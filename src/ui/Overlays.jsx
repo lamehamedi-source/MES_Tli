@@ -5,6 +5,7 @@ import { FIELDS } from '../inspector.js';
 import { useLive, useUi } from '../state/store.js';
 import { chooseLine } from '../scene/FactoryScene.jsx';
 import { WorkCenterPeople } from './PeopleWindow.jsx';
+import { CameraToolbar } from './CameraToolbar.jsx';
 
 export function DetailPanel() {
   const factory = useUi((s) => s.factory);
@@ -81,6 +82,7 @@ export function LinePicker() {
         </select>
       </label>
       {loading && <span className="muted small">loading…</span>}
+      <CameraToolbar />
     </div>
   );
 }

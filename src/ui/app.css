@@ -190,7 +190,7 @@ button:disabled { opacity: 0.5; cursor: not-allowed; }
   padding: 5px 10px; border-radius: 8px; background: rgba(15, 18, 23, 0.9); border: 1px solid var(--line); font: 13px system-ui, sans-serif; }
 .line-picker label { display: flex; align-items: center; gap: 8px; }
 .line-picker select { font-weight: 600; max-width: 60vw; }
-@media (max-width: 700px) { .line-picker { top: auto; bottom: 44px; } }
+@media (max-width: 700px) { .line-picker { top: auto; bottom: 60px; } }
 /* where a catalog package comes from */
 .src { padding: 0 4px; border-radius: 3px; background: #2b3240; }
 .src-server { background: #1f4a6b; }
@@ -236,7 +236,7 @@ button:disabled { opacity: 0.5; cursor: not-allowed; }
   padding: 6px 12px; border-radius: 6px; background: rgba(15, 18, 23, 0.85); color: var(--ink); font-size: 12px;
   text-align: center; pointer-events: none; }
 .fly-hint.touch { top: 64px; bottom: auto; }
-.fly-pad { position: fixed; left: 16px; bottom: 130px; z-index: 30; display: flex; align-items: flex-end; gap: 12px; touch-action: none;
+.fly-pad { position: fixed; left: 16px; bottom: 150px; z-index: 30; display: flex; align-items: flex-end; gap: 12px; touch-action: none;
   user-select: none; -webkit-user-select: none; }
 .fly-stick { position: relative; width: 120px; height: 120px; border-radius: 50%; background: rgba(15, 18, 23, 0.55);
   border: 2px solid rgba(255, 255, 255, 0.25); touch-action: none; }
@@ -245,3 +245,19 @@ button:disabled { opacity: 0.5; cursor: not-allowed; }
 .fly-buttons { display: flex; flex-direction: column; gap: 8px; }
 .fly-buttons button { width: 48px; height: 48px; border-radius: 50%; border: 2px solid rgba(255, 255, 255, 0.25);
   background: rgba(15, 18, 23, 0.7); color: var(--ink); font-size: 18px; touch-action: none; }
+
+/* Camera toolbar, in the line picker bar (src/ui/CameraToolbar.jsx) */
+.line-picker { flex-wrap: wrap; justify-content: center; }
+.cam-toolbar { display: flex; align-items: center; gap: 4px; padding-left: 8px; border-left: 1px solid #2c333d; }
+.cam-toolbar button { display: inline-flex; align-items: center; gap: 5px; margin: 0; padding: 4px 8px; width: auto; font-size: 12px; }
+.cam-toolbar button span[aria-hidden] { font-size: 14px; line-height: 1; }
+.cam-toolbar button:disabled { opacity: 0.4; cursor: default; }
+.cam-toolbar .seg { display: inline-flex; border-radius: 6px; overflow: hidden; border: 1px solid #2c333d; }
+.cam-toolbar .seg button { border: 0; border-radius: 0; }
+.cam-toolbar .seg button.on { background: var(--accent); color: #0b0e12; }
+@media (max-width: 700px) {
+  .cam-toolbar { flex-basis: 100%; justify-content: center; padding-left: 0; border-left: 0; }
+  .cam-toolbar .cam-label { display: none; }
+  .cam-toolbar button { padding: 6px 10px; }
+  .cam-toolbar button span[aria-hidden] { font-size: 18px; }
+}

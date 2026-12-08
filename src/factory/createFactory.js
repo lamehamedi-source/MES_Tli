@@ -154,6 +154,55 @@ export function createFactory({ scene, gl, camera, getControls, repo, selection,
     if (!v || !controls) return;
     flight = { t: 0, fromPos: camera.position.clone(), fromTarget: controls.target.clone(), ...v };
   }
+  /** Fly to a camera position looking at a target. */
+  function flyToPose(pos, target, follow = null) {
+    const controls = getControls();
+    if (!controls) return;
+    flight = { t: 0, fromPos: camera.position.clone(), fromTarget: controls.target.clone(), pos, target };
+    // a moving object (an AGV): the end of the flight moves with it
+    if (follow) flight.follow = { object: follow, start: follow.getWorldPosition(new THREE.Vector3()), moved: new THREE.Vector3() };
+  }
+  /** The line monitored (or the overview for all lines). */
+  const homeView = () => (views[`line:${selection}`] ? `line:${selection}` : 'overview');
+  /** Straight down onto the line monitored (all lines: the whole site). */
+  function topView() {
+    const v = views[homeView()];
+    const target = v ? v.target.clone() : new THREE.Vector3();
+    const height = selection === 'all' || !views[`line:${selection}`] ? 85 : 45;
+    flyToPose(target.clone().add(new THREE.Vector3(0, height, 0.01)), target);
+  }
+  /**
+   * Frame what is selected (a machine, AGV, engine or component), keeping the direction the camera looks from, like
+   * "focus selection" (F) in the Godot editor. Returns false when nothing is selected.
+   */
+  function flyToSelected() {
+    const id = inspector.selected;
+    if (!id) return false;
+    const box = new THREE.Box3();
+    const c = components.get(id);
+    let follow = null;
+    if (c?.meshes?.length) { for (const m of c.meshes) box.expandByObject(m); follow = c.meshes[0]; }
+    else if (assets.get(id)) { follow = assets.get(id).object; box.setFromObject(follow); }
+    if (box.isEmpty()) return false;
+    const sphere = box.getBoundingSphere(new THREE.Sphere());
+    const distance = Math.max(1.5, (sphere.radius * 1.3) / Math.sin(THREE.MathUtils.degToRad(camera.fov / 2)));
+    const controls = getControls();
+    const from = camera.position.clone().sub(controls ? controls.target : sphere.center);
+    if (from.lengthSq() < 1e-6) from.set(-1, 0.6, 1.4);
+    from.normalize();
+    if (from.y < 0.15) from.y = 0.15; // never from under the floor
+    flyToPose(sphere.center.clone().addScaledVector(from.normalize(), distance), sphere.center.clone(), follow);
+    return true;
+  }
+  // F (like Godot) or a double-click: fly to what is selected (a click selects it first)
+  const onFocusKey = (e) => {
+    const t = e.target;
+    if (e.code !== 'KeyF' || e.ctrlKey || e.metaKey || e.altKey || (t instanceof HTMLElement && (t.isContentEditable || /^(INPUT|TEXTAREA|SELECT)$/.test(t.tagName)))) return;
+    if (flyToSelected()) e.preventDefault();
+  };
+  const onDoubleClick = () => flyToSelected();
+  window.addEventListener('keydown', onFocusKey);
+  gl.domElement.addEventListener('dblclick', onDoubleClick);
   /** Fly to look at a world point from the default station angle (used for production orders). */
   function flyToPoint(p) {
     const controls = getControls();
@@ -284,6 +333,9 @@ export function createFactory({ scene, gl, camera, getControls, repo, selection,
     setAfpSpeed(v) { afp?.setSpeed(v); },
     flyTo,
     flyToPoint,
+    flyToSelected,
+    topView,
+    home() { flyTo(homeView()); },
     select(id) { inspector.select(id || null); },
     /**
      * Import a 3D XML file as a catalog package and place one instance (at a work centre, or in the showcase area).
@@ -374,8 +426,13 @@ export function createFactory({ scene, gl, camera, getControls, repo, selection,
       const controls = getControls();
       flight.t = Math.min(1, flight.t + dt / 1.2);
       const k = flight.t * flight.t * (3 - 2 * flight.t);
+      const f = flight.follow;
+      if (f) f.object.getWorldPosition(f.moved).sub(f.start);
       camera.position.lerpVectors(flight.fromPos, flight.pos, k);
       controls?.target.lerpVectors(flight.fromTarget, flight.target, k);
+      if (f) { camera.position.addScaledVector(f.moved, k); controls?.target.addScaledVector(f.moved, k); }
+      // while flying (orbit controls off), turn the camera here
+      if (controls && !controls.enabled) camera.lookAt(controls.target);
       if (flight.t === 1) flight = null;
     }
     inspector.update();
@@ -439,6 +496,8 @@ export function createFactory({ scene, gl, camera, getControls, repo, selection,
       pmrem.dispose();
       inspector.dispose();
       fly.dispose();
+      window.removeEventListener('keydown', onFocusKey);
+      gl.domElement.removeEventListener('dblclick', onDoubleClick);
     },
   };
 }
