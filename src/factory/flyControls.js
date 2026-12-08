@@ -1,6 +1,6 @@
 // Fly-through camera, like the Godot editor's freelook (Open Industry Project): hold the right mouse button and move
 // the mouse to look around, W A S D to fly, Q / E down / up, Shift 3× faster, the wheel (while flying) changes the
-// speed. The Fly switch (View section) keeps it on: then the left mouse button looks around and W A S D always fly.
+// speed. Fly mode (camera toolbar) keeps it on: then the left mouse button looks around and W A S D always fly.
 // While flying the orbit controls are off; when flying stops, they orbit around a point just ahead of the camera.
 // Once inside the hall, the camera stays inside it (walls, floor and roof); from outside it flies freely until it
 // enters. On touch screens, an on-screen joystick (src/ui/FlyOverlay.jsx) drives setAnalog.
@@ -58,7 +58,7 @@ export function createFlyControls({ camera, dom, getControls, bounds, onStart })
     return t instanceof HTMLElement && (t.isContentEditable || /^(INPUT|TEXTAREA|SELECT)$/.test(t.tagName));
   };
 
-  // Right button: fly while held. Fly switch on: the left button looks around too.
+  // Right button: fly while held. Fly mode on: the left button looks around too.
   const onPointerDown = (e) => {
     if (e.button === 2 || (state.switchOn && e.button === 0)) {
       state.looking = true;
@@ -113,7 +113,7 @@ export function createFlyControls({ camera, dom, getControls, bounds, onStart })
 
   return {
     state,
-    /** Turn the Fly switch on or off. */
+    /** Turn Fly mode on or off (camera toolbar). */
     setSwitch(on) {
       state.switchOn = !!on;
       sync();

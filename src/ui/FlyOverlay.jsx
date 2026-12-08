@@ -1,4 +1,4 @@
-// Fly-through overlay: a hint at the bottom while flying (speed and keys), and on touch screens, while the Fly switch
+// Fly-through overlay: a hint at the bottom while flying (speed and keys), and on touch screens, while Fly mode
 // is on, an on-screen joystick (fly forward / back / sideways), up and down buttons, and speed buttons. A finger
 // dragged on the 3D view looks around. See src/factory/flyControls.js.
 import { useEffect, useRef, useState } from 'react';

@@ -14,7 +14,7 @@ version in `package.json` and turns **Unreleased** into the new version's headin
   like "focus selection" in the Godot editor; it follows a moving AGV), and Home, Top and Overview views. It
   replaces the Fly switch in the panel.
 - **Fly through the factory**, like the Godot editor in Open Industry Project: hold the right mouse button to look
-  around, W A S D to fly, Q / E down / up, Shift faster, the wheel for speed. A **Fly** switch (View section) keeps it
+  around, W A S D to fly, Q / E down / up, Shift faster, the wheel for speed. **Fly** mode (camera toolbar) keeps it
   on; on touch screens it shows a joystick with up / down and speed buttons. A hint shows the speed and keys while
   flying. The camera stays inside the hall once it is in. Panning moved from the right button to the middle button or
   Shift + left drag.
