@@ -347,3 +347,47 @@ button:disabled { opacity: 0.5; cursor: not-allowed; }
 .dash-panel h4 { margin: 8px 0 2px; font-size: 12px; }
 .dash-switch { width: auto; margin: 0; padding: 4px 8px; font-size: 12px; }
 @media (max-width: 1100px) { .dash-panel.wide { grid-column: auto; } .dash-grid { grid-template-columns: 1fr; } }
+
+/* TV mode: a 1920 × 1080 page scaled to the screen, large type, no scrolling */
+.tv { position: fixed; inset: 0; z-index: 39; background: #0b0e12; overflow: hidden; font: 20px system-ui, sans-serif; color: #e6edf3; }
+.tv.no-pointer, .tv.no-pointer * { cursor: none; }
+.tv-stage { position: absolute; left: 50%; top: 50%; display: flex; flex-direction: column; padding: 0 20px 8px; box-sizing: border-box; }
+.tv-head { display: flex; align-items: center; gap: 28px; height: 76px; white-space: nowrap; }
+.tv-site { color: var(--muted); font-size: 20px; }
+.tv-title { font-size: 34px; }
+.tv-clock { flex: 1; color: var(--muted); font-size: 22px; }
+.tv-clock b, .tv-safe b { color: #e6edf3; font-size: 32px; font-variant-numeric: tabular-nums; margin-right: 6px; }
+.tv-safe { color: var(--muted); font-size: 22px; }
+.tv-head .badge { margin: 0; font-size: 15px; }
+.tv-dots { display: flex; gap: 8px; }
+.tv-dots i { width: 14px; height: 14px; border-radius: 50%; background: #2c333d; }
+.tv-dots i.on { background: #c9d3de; }
+.tv-paused { color: #fbb315; font-weight: 600; }
+.tv-progress { height: 4px; border-radius: 2px; background: #1c222a; margin-bottom: 14px; }
+.tv-progress span { display: block; height: 100%; border-radius: 2px; background: #338ced; transition: width 0.25s linear; }
+.tv-main { flex: 1; min-height: 0; display: flex; flex-direction: column; }
+.tv-foot { height: 26px; color: #5d6773; font-size: 15px; text-align: right; }
+.tv .muted.small, .tv .small { font-size: 16px; }
+.tv-panel { display: flex; flex-direction: column; min-width: 0; min-height: 0; overflow: hidden; padding: 12px 18px; border-radius: 10px; background: #14181e; border: 1px solid #262c35; }
+.tv-panel h3 { margin: 0 0 6px; font-size: 24px; }
+.tv-panel > p { margin: 0 0 4px; }
+.tv .chart { max-width: none; flex: 1; min-height: 0; display: flex; flex-direction: column; }
+.tv .chart svg { flex: 1; min-height: 0; width: 100%; height: 100%; }
+.tv .chart .legend { font-size: 18px; gap: 22px; }
+.tv .chart .legend i:not([class]) { width: 16px; height: 16px; }
+.tv .chart .tip { display: none; }
+.tv-overview { flex: 1; min-height: 0; display: flex; flex-direction: column; gap: 16px; }
+.tv-cards { display: grid; grid-template-columns: repeat(auto-fit, minmax(400px, 1fr)); gap: 16px; }
+.tv-cards .dash-card { gap: 10px; padding: 16px 20px; font-size: 22px; cursor: default; }
+.tv-cards .dash-card-name { font-size: 28px; }
+.tv-cards .dash-card-count b { font-size: 56px; }
+.tv-cards .ss-bar { height: 10px; }
+.tv-overview > .tv-panel { flex: 1; }
+.tv-line { flex: 1; min-height: 0; display: flex; flex-direction: column; gap: 14px; }
+.tv-tiles { display: grid; grid-template-columns: repeat(auto-fit, minmax(190px, 1fr)); gap: 12px; }
+.tv-tiles .ops-tile { padding: 10px 14px; gap: 4px; }
+.tv-tiles .ops-tile b { font-size: 38px; }
+.tv-tiles .state-badge { font-size: 16px; align-self: flex-start; }
+.tv .ss-wcs { gap: 4px; }
+.tv .ss-wc { width: 26px; height: 26px; font-size: 15px; }
+.tv-grid { flex: 1; min-height: 0; display: grid; grid-template-columns: 1fr 1fr; grid-template-rows: 1fr 1fr; gap: 14px; }

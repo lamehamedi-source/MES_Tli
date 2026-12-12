@@ -14,7 +14,7 @@ export const useUi = create((set) => ({
   configOpen: false,    // the Factory configuration dialog
   peopleOpen: null,     // the Employees window: { lineId?, employeeId? } while open
   opsOpen: null,        // the Operations window: { tab, lineId? } while open
-  page: new URLSearchParams(location.search).get('view') === 'dashboard' ? 'dashboard' : '3d', // the 3D factory or the dashboard
+  page: ['dashboard', 'tv'].includes(new URLSearchParams(location.search).get('view')) ? new URLSearchParams(location.search).get('view') : '3d', // '3d', 'dashboard' or 'tv'
   imports: 0,           // changes to the imported models (lists refresh on change)
   importProblems: [],   // what could not be loaded from the factory repository (files, packages)
   lineSelection: null,  // the line monitored (a line id from site.json) or 'all'; set when the repository loads
@@ -28,10 +28,10 @@ export const useUi = create((set) => ({
   set: (patch) => set(patch),
 }));
 
-/** Show the 3D factory ('3d') or the dashboard ('dashboard'); kept in the URL (?view=dashboard). */
+/** Show the 3D factory ('3d'), the dashboard ('dashboard') or TV mode ('tv'); kept in the URL (?view=dashboard|tv). */
 export function setPage(page) {
   const url = new URL(location.href);
-  if (page === 'dashboard') url.searchParams.set('view', 'dashboard');
+  if (page !== '3d') url.searchParams.set('view', page);
   else url.searchParams.delete('view');
   history.replaceState(null, '', url);
   useUi.setState({ page });

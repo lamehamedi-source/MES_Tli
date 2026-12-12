@@ -10,6 +10,11 @@ To release: add your notes under **Unreleased**, then run `npm run release -- pa
 version in `package.json` and turns **Unreleased** into the new version's heading, with the date and commit range.
 
 ## Unreleased
+- **TV mode** for the dashboard (`?view=tv`, or **TV mode** in the dashboard): full screen, large type, no
+  scrolling; the site overview, then each line, turn every 20 s (`?rotate=`), or one line only (`?tvline=`). Space
+  pauses, ← → change page, Esc goes back. The screen is kept awake.
+- While the dashboard or TV mode covers the 3D view, the 3D is drawn 4 times a second only; the lines keep running in
+  real time.
 - **Dashboard:** every operations chart on one page, opened with **▦ Dashboard** in the toolbar or `?view=dashboard`
   (the 3D view keeps running behind it). A site overview (a card per line: shift output, pace, forecast, OEE, power,
   work-centre states; the lines' daily OEE compared) and every panel for the line chosen. New charts: stop time by

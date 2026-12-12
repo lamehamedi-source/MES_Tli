@@ -198,7 +198,7 @@ export function RankBars({ rows, unit = 'min', kinds = [], ariaLabel }) {
   const total = sorted.reduce((n, r) => n + r.value, 0);
   const W = 720;
   const rowH = 24;
-  const m = { l: 200, r: 150, t: 4, b: 20 };
+  const m = { l: 200, r: 175, t: 4, b: 20 };
   const H = m.t + sorted.length * rowH + m.b;
   const top = niceMax(Math.max(1, ...sorted.map((r) => r.value)));
   const x = (v) => m.l + (v / top) * (W - m.l - m.r);

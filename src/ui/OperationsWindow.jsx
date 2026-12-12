@@ -245,13 +245,14 @@ function StopsTab({ plan, line, run, factory }) {
 const reasonName = (factory, id) => factory.plan.reasonOf(id)?.name ?? id;
 
 /** The shift's stops per work centre (and whole-line stops) on a time axis, with a marker at the plan time now. */
-export function Timeline({ stops, shift, now, members, run, factory, edited }) {
+// own: show the work centres of this line only, and of the other lines in its group only where they have stops
+export function Timeline({ stops, shift, now, members, run, factory, edited, own = null }) {
   const [hover, setHover] = useState(null);
   const nameOf = (id) => factory.data[id]?.name ?? id;
   const rows = members.flatMap((id) => [
     { key: `${id}/`, lineId: id, wc: null, label: `${factory.repo.lines[id]?.name ?? id} (whole line)` },
     ...(factory.repo.lines[id]?.workCenters ?? []).map((wc) => ({ key: `${id}/${wc}`, lineId: id, wc, label: nameOf(wc) })),
-  ]).filter((r) => r.wc || stops.some((s) => s.lineId === r.lineId && !s.workCenterId));
+  ]).filter((r) => (r.wc ? !own || r.lineId === own || stops.some((s) => s.workCenterId === r.wc) : stops.some((s) => s.lineId === r.lineId && !s.workCenterId)));
   const W = 760;
   const rowH = 20;
   const m = { l: 190, r: 24, t: 8, b: 24 };

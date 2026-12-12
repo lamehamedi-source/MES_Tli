@@ -282,6 +282,15 @@ line time, so every load shows the same week (`?t=<seconds>` in the URL starts a
   - **The line chosen:** OEE, output, energy and power tiles; output by hour; the shift's stops; output by day; OEE by
     day; stop time by reason; energy per unit; buffers; demand; stock cover; quality; safety.
   - The window's tabs and the dashboard share the same panels ([`src/ui/opsPanels.jsx`](src/ui/opsPanels.jsx)).
+  - While the dashboard or TV mode covers the 3D view, the 3D is drawn 4 times a second only; the lines keep
+    running in real time.
+- **TV mode** (**TV mode** in the dashboard, or `?view=tv`): the dashboard for a screen on the shop floor. Full
+  screen, large type, no scrolling (a 1920 × 1080 page scaled to the screen), and the screen is kept awake.
+  - The pages turn by themselves: the site overview (line cards, OEE of the lines compared), then each line (shift
+    tiles, work-centre states and buffers; output by hour; the shift's stops; stop time by reason; this week's
+    demand, or OEE by day for the nacelle line, which has no demand of its own).
+  - `?rotate=<seconds>`: time per page (default 20). `?tvline=<line id>`: stay on one line.
+  - Keys: Space pauses, ← → change page, Esc goes back to the dashboard. The pointer hides after 3 seconds.
 
 Charts follow the project's chart rules: one axis, a legend and end labels, a hover tooltip, and status colours always
 with an icon and a label.

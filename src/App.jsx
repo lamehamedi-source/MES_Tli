@@ -13,14 +13,19 @@ import { FlyOverlay } from './ui/FlyOverlay.jsx';
 import { ShiftStrip } from './ui/ShiftStrip.jsx';
 import { OperationsWindow } from './ui/OperationsWindow.jsx';
 import { Dashboard } from './ui/Dashboard.jsx';
+import { TvMode } from './ui/TvMode.jsx';
+import { useUi } from './state/store.js';
 
 export function App() {
+  // while the dashboard or TV mode covers it, the 3D is drawn a few times a second only (FactoryScene)
+  const covered = useUi((s) => s.page !== '3d');
   return (
     <>
       <Canvas
         shadows="percentage"
         camera={{ fov: 40, near: 0.05, far: 100, position: [-5.2, 1.4, 5.6] }}
         gl={{ antialias: true }}
+        frameloop={covered ? 'demand' : 'always'}
       >
         {/* left: turn, middle or Shift + left: pan, wheel: zoom; the right button flies (src/factory/flyControls.js) */}
         <OrbitControls makeDefault enableDamping target={[-0.8, -0.3, 0]} mouseButtons={{ LEFT: MOUSE.ROTATE, MIDDLE: MOUSE.PAN, RIGHT: -1 }} />
@@ -38,6 +43,7 @@ export function App() {
       <LinePicker />
       <ShiftStrip />
       <Dashboard />
+      <TvMode />
     </>
   );
 }

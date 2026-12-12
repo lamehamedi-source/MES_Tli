@@ -9,6 +9,7 @@ import { lineHistory, daysWithout } from '../operations/opsModel.js';
 import { powerNow } from '../operations/figures.js';
 import { STATUS, planTime, hhmm, statusText } from '../operations/status.js';
 import { paceOf } from './ShiftStrip.jsx';
+import { openTv } from './TvMode.jsx';
 import { HourChart, Timeline } from './OperationsWindow.jsx';
 import { LineChart, SERIES } from './opsCharts.jsx';
 import {
@@ -19,30 +20,38 @@ import {
 const left = (ms) => { const m = Math.max(0, Math.round(ms / 60000)); return `${Math.floor(m / 60)} h ${String(m % 60).padStart(2, '0')}`; };
 const shortDate = (iso) => { const [, m, d] = iso.split('-'); return `${Number(d)}/${Number(m)}`; };
 
-export function Dashboard() {
-  const page = useUi((s) => s.page);
+/**
+ * The figures the dashboard and TV mode show: the lines of the site (in its order), their plan view now and their
+ * 4-week histories. plan is null until the operations data and the factory are loaded.
+ */
+export function useSiteData() {
   const factory = useUi((s) => s.factory);
   const choices = useUi((s) => s.lineChoices);
-  const selection = useUi((s) => s.lineSelection);
-  const siteName = useUi((s) => s.siteName);
   const lineTime = useLive((s) => s.lineTime);
   const { storage, ix } = useOperations();
-  const [chosen, setChosen] = useState(null);
   const run = factory?.plan;
   const ids = useMemo(() => choices.filter((c) => c.type !== 'all' && factory?.repo.lines[c.id]).map((c) => c.id), [choices, factory]);
   // the 4-week history of every line (computed once per data set)
   const histories = useMemo(() => (run && ix ? Object.fromEntries(ids.map((id) => [id, lineHistory(ix, id, factory.repo.lines[id].workCenters, run.clock)])) : {}), [ids, ix, run, factory]);
+  const plan = run && ix ? run.snapshot(lineTime, ids) : null;
+  const safe = plan ? daysWithout(ix, ['first-aid', 'lost-time'], null, run.clock, new Date(plan.time)) : null;
+  return { factory, run, ix, storage, ids, histories, plan, safe };
+}
+
+export function Dashboard() {
+  const page = useUi((s) => s.page);
+  const selection = useUi((s) => s.lineSelection);
+  const siteName = useUi((s) => s.siteName);
+  const { factory, run, ix, storage, ids, histories, plan, safe } = useSiteData();
+  const [chosen, setChosen] = useState(null);
 
   if (page !== 'dashboard') return null;
-  if (!run || !ix) {
+  if (!plan) {
     return <div className="dashboard"><header><strong>Dashboard</strong><span className="muted">Loading the operations data…</span><button onClick={() => setPage('3d')}>3D view</button></header></div>;
   }
-  const plan = run.snapshot(lineTime, ids);
   const lineId = chosen ?? (ids.includes(selection) ? selection : ids[0]);
   const line = plan.lines.find((l) => l.id === lineId) ?? plan.lines[0];
   const history = histories[line.id] ?? [];
-  const nameOf = (id) => factory.data[id]?.name ?? id;
-  const safe = daysWithout(ix, ['first-aid', 'lost-time'], null, run.clock, new Date(plan.time));
   const props = { plan, line, run, ix, factory };
 
   return (
@@ -53,36 +62,15 @@ export function Dashboard() {
         <span className="dash-safe"><b>{safe}</b> <span className="muted">days without injury</span></span>
         <span className="muted small grow">sample data · {storage === 'database' ? 'from the database' : 'from the exported file'}</span>
         <span className="badge">SAMPLE DATA</span>
+        <button onClick={() => openTv()} title="Full screen, large type, the pages turn by themselves (Esc: back)">TV mode</button>
         <button onClick={() => setPage('3d')} title="Back to the 3D factory">3D view</button>
       </header>
       <div className="dash-body">
         <section className="dash-overview" aria-label="Site overview">
           <div className="dash-cards">
-          {plan.lines.map((l) => {
-            const pace = paceOf(l);
-            const h = histories[l.id] ?? [];
-            return (
-              <button key={l.id} className={`dash-card ${l.id === line.id ? 'on' : ''}`} aria-pressed={l.id === line.id} onClick={() => setChosen(l.id)} title={`${l.name}: show its details below`}>
-                <span className="dash-card-name">{l.name}</span>
-                <span className="dash-card-count"><b>{l.output}</b><span className="muted"> / {l.target} this shift</span></span>
-                <span className="ss-bar" aria-hidden>
-                  <span style={{ width: `${l.target ? Math.min(100, (100 * l.output) / l.target) : 0}%` }} />
-                  <i style={{ left: `${Math.min(100, l.elapsed * 100)}%` }} />
-                </span>
-                <span className="dash-card-figs">
-                  <span className={pace < 0 ? 'warn' : ''}>{!plan.shift ? '—' : pace < 0 ? `▼ ${-pace} behind` : pace > 0 ? `▲ ${pace} ahead` : '● on pace'}</span>
-                  <span>forecast <b>{l.forecast}</b></span>
-                  <span>OEE <b>{pct(avg(h.map((r) => r.oee)))}</b> <span className="muted">4 wk</span></span>
-                  <span><b>{Math.round(powerNow(ix, l))}</b> kW</span>
-                </span>
-                <span className="ss-wcs">
-                  {Object.entries(l.states).map(([wc, s]) => (
-                    <span key={wc} className="ss-wc" style={{ background: STATUS[s.state].color }} title={`${nameOf(wc)}: ${statusText(s, nameOf)}`}>{STATUS[s.state].icon}</span>
-                  ))}
-                </span>
-              </button>
-            );
-          })}
+          {plan.lines.map((l) => (
+            <LineCard key={l.id} l={l} shift={plan.shift} history={histories[l.id] ?? []} ix={ix} factory={factory} on={l.id === line.id} onClick={() => setChosen(l.id)} />
+          ))}
           </div>
           <div className="dash-panel">
             <h3>OEE by day, the lines compared (last 4 weeks)</h3>
@@ -114,23 +102,51 @@ export function Dashboard() {
   );
 }
 
+/** A line's card: units this shift against the target, pace, forecast, OEE over 4 weeks, power now, work-centre states. */
+export function LineCard({ l, shift, history, ix, factory, on, onClick }) {
+  const pace = paceOf(l);
+  const nameOf = (id) => factory.data[id]?.name ?? id;
+  const Tag = onClick ? 'button' : 'div';
+  return (
+    <Tag className={`dash-card ${on ? 'on' : ''}`} aria-pressed={onClick ? !!on : undefined} onClick={onClick} title={onClick ? `${l.name}: show its details below` : undefined}>
+      <span className="dash-card-name">{l.name}</span>
+      <span className="dash-card-count"><b>{l.output}</b><span className="muted"> / {l.target} this shift</span></span>
+      <span className="ss-bar" aria-hidden>
+        <span style={{ width: `${l.target ? Math.min(100, (100 * l.output) / l.target) : 0}%` }} />
+        <i style={{ left: `${Math.min(100, l.elapsed * 100)}%` }} />
+      </span>
+      <span className="dash-card-figs">
+        <span className={pace < 0 ? 'warn' : ''}>{!shift ? '—' : pace < 0 ? `▼ ${-pace} behind` : pace > 0 ? `▲ ${pace} ahead` : '● on pace'}</span>
+        <span>forecast <b>{l.forecast}</b></span>
+        <span>OEE <b>{pct(avg(history.map((r) => r.oee)))}</b> <span className="muted">4 wk</span></span>
+        <span><b>{Math.round(powerNow(ix, l))}</b> kW</span>
+      </span>
+      <span className="ss-wcs">
+        {Object.entries(l.states).map(([wc, s]) => (
+          <span key={wc} className="ss-wc" style={{ background: STATUS[s.state].color }} title={`${nameOf(wc)}: ${statusText(s, nameOf)}`}>{STATUS[s.state].icon}</span>
+        ))}
+      </span>
+    </Tag>
+  );
+}
+
 const Panel = ({ title, wide, children }) => (
   <section className={`dash-panel ${wide ? 'wide' : ''}`}><h3>{title}</h3>{children}</section>
 );
 
-function StopTimeline({ plan, line, run, factory }) {
+export function StopTimeline({ plan, line, run, factory, own = false }) {
   const shift = plan.shift;
   const stops = run.stopsOfGroup(line.group, shift.start, shift.end).filter((s) => s.planned || s.a <= plan.time);
   return (
     <>
       <p className="muted small">{hhmm(shift.start)}–{hhmm(shift.end)} · planned stops for the whole shift, breakdowns once they happen.</p>
-      <Timeline stops={stops} shift={shift} now={plan.time} members={run.membersOf(line.group)} run={run} factory={factory} edited={null} />
+      <Timeline stops={stops} shift={shift} now={plan.time} members={run.membersOf(line.group)} run={run} factory={factory} edited={null} own={own ? line.id : null} />
     </>
   );
 }
 
 /** The daily OEE of each line, one series per line (fixed colour order, the lines in the site's order). */
-function OeeCompare({ ids, histories, factory }) {
+export function OeeCompare({ ids, histories, factory }) {
   const first = histories[ids[0]] ?? [];
   if (!first.length) return <p className="muted small">No history.</p>;
   const series = ids.slice(0, SERIES.length).map((id, i) => ({ name: (factory.repo.lines[id]?.name ?? id).replace(/ (assembly|line)$/, ''), color: SERIES[i], values: (histories[id] ?? []).map((r) => r.oee) }));

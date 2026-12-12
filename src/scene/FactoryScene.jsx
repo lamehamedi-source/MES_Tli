@@ -117,11 +117,23 @@ export function FactoryScene() {
 
   const acc = useRef(0);
   const tick = useRef(0);
+  // Covered by the dashboard or TV mode: draw 4 frames a second; the lines still run in real time, in steps.
+  const covered = useUi((s) => s.page !== '3d');
+  const invalidate = useThree((s) => s.invalidate);
+  useEffect(() => {
+    if (!covered) return undefined;
+    const id = setInterval(() => invalidate(), 250);
+    return () => clearInterval(id);
+  }, [covered, invalidate]);
   useFrame((_, delta) => {
     if (!factory) return;
-    const dt = Math.min(delta, 0.1);
-    factory.update(dt);
-    acc.current += dt;
+    let rest = Math.min(delta, covered ? 1 : 0.1);
+    while (rest > 1e-6) {
+      const dt = Math.min(rest, 0.1);
+      factory.update(dt);
+      acc.current += dt;
+      rest -= dt;
+    }
     // refresh rate from the factory configuration
     if (acc.current >= 1 / useConfig.getState().config.data.refreshRateHz) {
       const snap = factory.snapshot();

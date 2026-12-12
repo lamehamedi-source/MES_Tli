@@ -201,7 +201,7 @@ export function StockPanel({ line, run, ix, factory }) {
   );
 }
 
-export function DemandPanel({ plan, line, run, ix, height }) {
+export function DemandPanel({ plan, line, run, ix, height, tiles = true }) {
   const week = planWeek(run, ix, line.id, plan.time);
   if (!week.some((d) => d.demand != null)) return <p className="muted small">No demand recorded for this line (it feeds the LEAP-1A line, whose demand it follows).</p>;
   let cd = 0;
@@ -211,10 +211,12 @@ export function DemandPanel({ plan, line, run, ix, height }) {
   const due = cumDemand[week.findLastIndex((d) => d.output != null)] ?? 0;
   return (
     <>
-      <div className="ops-tiles">
-        <Tile label="Demand this week" value={cumDemand.at(-1)} note="units, Monday to Sunday" />
-        <Tile label="Made so far" value={co} note={`demand to date ${due}`} warn={co < due} />
-      </div>
+      {tiles && (
+        <div className="ops-tiles">
+          <Tile label="Demand this week" value={cumDemand.at(-1)} note="units, Monday to Sunday" />
+          <Tile label="Made so far" value={co} note={`demand to date ${due}`} warn={co < due} />
+        </div>
+      )}
       <LineChart
         labels={week.map((d) => dayLabel(d.date))} height={height}
         series={[{ name: 'Demand', color: SERIES[1], values: cumDemand }, { name: 'Made', color: SERIES[0], values: cumOut }]}
