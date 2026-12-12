@@ -1,0 +1,74 @@
+{
+  "format": 1,
+  "name": "Smart Factory · LEAP engine assembly (sample)",
+  "_comment": "The factory site, stored on the server with its lines and catalog: public/factory/site.json (this file: building, showcase, the list of lines), lines/<id>.json (each production line: flow, MES numbering, work-centre data and asset instances), packages/<id>.json (the catalog: one manifest per package, index.json lists them) and models/ (3D files of imported packages). Units: 1 unit = 1.1 m; the floor is at y = -1.3.",
+  "floorY": -1.3,
+  "defaultLine": "leap1a-engine",
+  "lines": [
+    {
+      "id": "leap1a-engine",
+      "name": "LEAP-1A engine assembly",
+      "type": "pulse",
+      "file": "lines/leap1a-engine.json"
+    },
+    {
+      "id": "leap1a-nacelle",
+      "name": "LEAP-1A nacelle line",
+      "type": "feeder",
+      "file": "lines/leap1a-nacelle.json"
+    },
+    {
+      "id": "leap1b-engine",
+      "name": "LEAP-1B engine assembly",
+      "type": "pulse",
+      "file": "lines/leap1b-engine.json"
+    }
+  ],
+  "displays": [
+    {
+      "id": "showcase-engine",
+      "product": "leap.leap-1a",
+      "params": {
+        "mode": "display",
+        "shadows": true
+      },
+      "position": [
+        0,
+        0,
+        0
+      ]
+    }
+  ],
+  "views": {
+    "engine": {
+      "name": "Showcase engine",
+      "pos": [
+        -5.2,
+        1.4,
+        5.6
+      ],
+      "target": [
+        -0.8,
+        -0.3,
+        0
+      ]
+    },
+    "overview": {
+      "name": "All lines (overview)",
+      "pos": [
+        0,
+        34,
+        22
+      ],
+      "target": [
+        0,
+        -1,
+        -22
+      ]
+    }
+  },
+  "assets": [
+    {"id":"building","packageId":"sf.building","params":{"lengthSections":7,"widthSections":7,"docksAtZ":"-11,-23,-38","doorsAt":"1,5"},"position":[0,-1.3,-17.36]},
+    {"id":"showcase-mannequin","packageId":"sf.operator","position":[-3.4,-1.33,-0.3],"rotationY":-0.2961}
+  ]
+}

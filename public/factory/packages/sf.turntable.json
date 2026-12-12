@@ -1,0 +1,41 @@
+{
+  "format": 1,
+  "id": "sf.turntable",
+  "kind": "asset",
+  "name": "Assembly turntable",
+  "category": "Equipment",
+  "description": "Powered round table; a part on it turns slowly so operators reach every side.",
+  "params": {
+    "radius": {
+      "type": "number",
+      "default": 1.25
+    },
+    "height": {
+      "type": "number",
+      "default": 0.35
+    },
+    "speed": {
+      "type": "number",
+      "default": 0.15,
+      "unit": "rad/s"
+    }
+  },
+  "tags": {
+    "run": {
+      "dir": "in",
+      "stType": "BOOL"
+    },
+    "angle": {
+      "dir": "out",
+      "stType": "REAL"
+    }
+  },
+  "mounts": {
+    "top": "On the table top; turns with it"
+  },
+  "geometry": {
+    "kind": "builder",
+    "builder": "sf.turntable"
+  },
+  "source": "built-in"
+}

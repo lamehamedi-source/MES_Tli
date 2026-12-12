@@ -1,0 +1,290 @@
+{
+  "format": 1,
+  "id": "leap.leap-1a",
+  "kind": "product",
+  "name": "LEAP-1A engine",
+  "category": "Engines",
+  "description": "Turbofan engine build: HP core, LP turbine, fan and booster modules, externals and nacelle. Sample product.",
+  "partNumber": "DEMO-LEAP1A-BUILD",
+  "params": {
+    "mode": {
+      "type": "enum",
+      "options": [
+        "display",
+        "build"
+      ],
+      "default": "build"
+    },
+    "shadows": {
+      "type": "boolean",
+      "default": false
+    },
+    "scale": {
+      "type": "number",
+      "default": 1,
+      "min": 0.5,
+      "max": 1.5,
+      "label": "Engine scale"
+    }
+  },
+  "tags": {
+    "opDone": {
+      "dir": "out",
+      "stType": "INT",
+      "desc": "Operations completed (0..7)"
+    }
+  },
+  "bom": [
+    {
+      "item": "leap.hp-core",
+      "qty": 1,
+      "note": "received at 0010"
+    },
+    {
+      "item": "leap.lpt-module",
+      "qty": 1
+    },
+    {
+      "item": "leap.fan-module",
+      "qty": 1
+    },
+    {
+      "item": "leap.fan-blade",
+      "qty": 18
+    },
+    {
+      "item": "leap.externals-kit",
+      "qty": 1
+    },
+    {
+      "item": "leap.nacelle-kit",
+      "qty": 1,
+      "note": "built on the nacelle line, consumed at 0060"
+    }
+  ],
+  "routing": [
+    {
+      "op": "0010",
+      "title": "Core receiving & kitting",
+      "installs": [
+        "hpc",
+        "combustor",
+        "hpt"
+      ],
+      "done": "HP core module received"
+    },
+    {
+      "op": "0020",
+      "title": "LP turbine module",
+      "installs": [
+        "lpt",
+        "exhaust-plug"
+      ],
+      "done": "LP turbine installed"
+    },
+    {
+      "op": "0030",
+      "title": "Fan & booster module",
+      "installs": [
+        "booster",
+        "ogv"
+      ],
+      "done": "Fan & booster module mated"
+    },
+    {
+      "op": "0040",
+      "title": "Fan blades & spinner",
+      "installs": [
+        "fan",
+        "spinner"
+      ],
+      "done": "Fan blades & spinner fitted"
+    },
+    {
+      "op": "0050",
+      "title": "Externals dressing",
+      "installs": [
+        "core-cowl",
+        "externals"
+      ],
+      "done": "Externals & core cowl fitted"
+    },
+    {
+      "op": "0060",
+      "title": "Nacelle fit check",
+      "installs": [
+        "inlet-cowl",
+        "fan-cowl-lh",
+        "fan-cowl-rh",
+        "thrust-reverser-lh",
+        "thrust-reverser-rh"
+      ],
+      "consumes": "leap.nacelle-kit",
+      "done": "Nacelle fitted"
+    },
+    {
+      "op": "0070",
+      "title": "Final inspection & dispatch",
+      "installs": [],
+      "done": "Inspected, ready for test cell"
+    }
+  ],
+  "geometry": {
+    "kind": "builder",
+    "builder": "leap.leap-1a"
+  },
+  "source": "built-in",
+  "componentData": {
+    "inlet-cowl": {
+      "name": "Inlet cowl",
+      "section": "Nacelle",
+      "partNumber": "DEMO-NAC-IN-001",
+      "serialNumber": "DEMO-SN-01000",
+      "status": "Serviceable",
+      "lastInspection": "2026-09-15",
+      "nextInspectionDue": "2027-03-15",
+      "inspectionBooklet": "https://example.com/inspection/inlet-cowl"
+    },
+    "fan-cowl-lh": {
+      "name": "Fan cowl, left-hand",
+      "section": "Nacelle",
+      "partNumber": "DEMO-NAC-FC-L-001",
+      "serialNumber": "DEMO-SN-01037",
+      "status": "Serviceable",
+      "lastInspection": "2026-09-15",
+      "nextInspectionDue": "2027-03-15",
+      "inspectionBooklet": "https://example.com/inspection/fan-cowl-lh"
+    },
+    "fan-cowl-rh": {
+      "name": "Fan cowl, right-hand",
+      "section": "Nacelle",
+      "partNumber": "DEMO-NAC-FC-R-001",
+      "serialNumber": "DEMO-SN-01074",
+      "status": "Serviceable",
+      "lastInspection": "2026-09-15",
+      "nextInspectionDue": "2027-03-15",
+      "inspectionBooklet": "https://example.com/inspection/fan-cowl-rh"
+    },
+    "thrust-reverser-lh": {
+      "name": "Thrust reverser, left-hand half",
+      "section": "Nacelle",
+      "partNumber": "DEMO-NAC-TR-L-001",
+      "serialNumber": "DEMO-SN-01111",
+      "status": "Serviceable",
+      "lastInspection": "2026-09-15",
+      "nextInspectionDue": "2027-03-15",
+      "inspectionBooklet": "https://example.com/inspection/thrust-reverser-lh"
+    },
+    "thrust-reverser-rh": {
+      "name": "Thrust reverser, right-hand half",
+      "section": "Nacelle",
+      "partNumber": "DEMO-NAC-TR-R-001",
+      "serialNumber": "DEMO-SN-01148",
+      "status": "Serviceable",
+      "lastInspection": "2026-09-15",
+      "nextInspectionDue": "2027-03-15",
+      "inspectionBooklet": "https://example.com/inspection/thrust-reverser-rh"
+    },
+    "core-cowl": {
+      "name": "Core cowl",
+      "section": "Nacelle",
+      "partNumber": "DEMO-NAC-CC-001",
+      "serialNumber": "DEMO-SN-01185",
+      "status": "Serviceable",
+      "lastInspection": "2026-09-15",
+      "nextInspectionDue": "2027-03-15",
+      "inspectionBooklet": "https://example.com/inspection/core-cowl"
+    },
+    "exhaust-plug": {
+      "name": "Exhaust plug",
+      "section": "Nacelle",
+      "partNumber": "DEMO-NAC-PLG-001",
+      "serialNumber": "DEMO-SN-01222",
+      "status": "Serviceable",
+      "lastInspection": "2026-09-15",
+      "nextInspectionDue": "2027-03-15",
+      "inspectionBooklet": "https://example.com/inspection/exhaust-plug"
+    },
+    "spinner": {
+      "name": "Spinner",
+      "section": "Fan module",
+      "partNumber": "DEMO-FAN-SPN-001",
+      "serialNumber": "DEMO-SN-01259",
+      "status": "Serviceable",
+      "lastInspection": "2026-09-15",
+      "nextInspectionDue": "2027-03-15",
+      "inspectionBooklet": "https://example.com/inspection/spinner"
+    },
+    "fan": {
+      "name": "Fan blade set (18)",
+      "section": "Fan module",
+      "partNumber": "DEMO-FAN-BLD-001",
+      "serialNumber": "DEMO-SN-01296",
+      "status": "Inspect at next shop visit",
+      "lastInspection": "2026-09-15",
+      "nextInspectionDue": "2027-03-15",
+      "inspectionBooklet": "https://example.com/inspection/fan",
+      "notes": "Sample note: leading-edge erosion within limits."
+    },
+    "ogv": {
+      "name": "Outlet guide vanes",
+      "section": "Fan module",
+      "partNumber": "DEMO-FAN-OGV-001",
+      "serialNumber": "DEMO-SN-01333",
+      "status": "Serviceable",
+      "lastInspection": "2026-09-15",
+      "nextInspectionDue": "2027-03-15",
+      "inspectionBooklet": "https://example.com/inspection/ogv"
+    },
+    "booster": {
+      "name": "Booster (LP compressor)",
+      "section": "Core",
+      "partNumber": "DEMO-CORE-LPC-001",
+      "serialNumber": "DEMO-SN-01370",
+      "status": "Serviceable",
+      "lastInspection": "2026-09-15",
+      "nextInspectionDue": "2027-03-15",
+      "inspectionBooklet": "https://example.com/inspection/booster"
+    },
+    "hpc": {
+      "name": "HP compressor",
+      "section": "Core",
+      "partNumber": "DEMO-CORE-HPC-001",
+      "serialNumber": "DEMO-SN-01407",
+      "status": "Serviceable",
+      "lastInspection": "2026-09-15",
+      "nextInspectionDue": "2027-03-15",
+      "inspectionBooklet": "https://example.com/inspection/hpc"
+    },
+    "combustor": {
+      "name": "Combustor",
+      "section": "Core",
+      "partNumber": "DEMO-CORE-CMB-001",
+      "serialNumber": "DEMO-SN-01444",
+      "status": "Serviceable",
+      "lastInspection": "2026-09-15",
+      "nextInspectionDue": "2027-03-15",
+      "inspectionBooklet": "https://example.com/inspection/combustor"
+    },
+    "hpt": {
+      "name": "HP turbine",
+      "section": "Core",
+      "partNumber": "DEMO-CORE-HPT-001",
+      "serialNumber": "DEMO-SN-01481",
+      "status": "Serviceable",
+      "lastInspection": "2026-09-15",
+      "nextInspectionDue": "2027-03-15",
+      "inspectionBooklet": "https://example.com/inspection/hpt"
+    },
+    "lpt": {
+      "name": "LP turbine",
+      "section": "LP turbine module",
+      "partNumber": "DEMO-LPT-001",
+      "serialNumber": "DEMO-SN-01518",
+      "status": "Serviceable",
+      "lastInspection": "2026-09-15",
+      "nextInspectionDue": "2027-03-15",
+      "inspectionBooklet": "https://example.com/inspection/lpt"
+    }
+  }
+}

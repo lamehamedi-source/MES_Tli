@@ -1,0 +1,11 @@
+node_modules/
+dist/
+public/config/rtfdt.xml.bak
+public/config/rtfdt.xml.tmp
+
+# backups the app server keeps when it overwrites a factory file
+public/factory/**/*.bak
+public/factory/**/*.tmp
+
+# the personalization database (user preferences), created by the app server
+data/

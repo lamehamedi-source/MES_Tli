@@ -1,0 +1,39 @@
+{
+  "format": 1,
+  "id": "sf.building",
+  "kind": "asset",
+  "name": "Factory building",
+  "category": "Structure",
+  "description": "Steel building from Open Industry Project modules (walls, roof, docks, doors), on a 10 m grid.",
+  "params": {
+    "lengthSections": {
+      "type": "number",
+      "default": 7,
+      "min": 1,
+      "max": 20,
+      "label": "Length (10 m sections)"
+    },
+    "widthSections": {
+      "type": "number",
+      "default": 5,
+      "min": 1,
+      "max": 20,
+      "label": "Width (10 m sections)"
+    },
+    "docksAtZ": {
+      "type": "string",
+      "default": "",
+      "label": "Docks at world Z (comma-separated)"
+    },
+    "doorsAt": {
+      "type": "string",
+      "default": "1",
+      "label": "Front doors at cells (comma-separated)"
+    }
+  },
+  "geometry": {
+    "kind": "builder",
+    "builder": "sf.building"
+  },
+  "source": "built-in"
+}
