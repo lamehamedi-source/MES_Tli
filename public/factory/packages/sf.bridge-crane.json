@@ -1,0 +1,42 @@
+{
+  "format": 1,
+  "id": "sf.bridge-crane",
+  "kind": "asset",
+  "name": "Overhead bridge crane",
+  "category": "Equipment",
+  "description": "Runway beams on columns along the line, with a bridge and hoist.",
+  "params": {
+    "length": {
+      "type": "number",
+      "default": 42,
+      "unit": "units"
+    },
+    "span": {
+      "type": "number",
+      "default": 7,
+      "unit": "units"
+    },
+    "columnSpacing": {
+      "type": "number",
+      "default": 12,
+      "unit": "units"
+    },
+    "railHeight": {
+      "type": "number",
+      "default": 6.1,
+      "unit": "units above floor"
+    }
+  },
+  "tags": {
+    "hoistPosition": {
+      "dir": "out",
+      "stType": "REAL",
+      "desc": "Bridge position along the runway"
+    }
+  },
+  "geometry": {
+    "kind": "builder",
+    "builder": "sf.bridge-crane"
+  },
+  "source": "built-in"
+}

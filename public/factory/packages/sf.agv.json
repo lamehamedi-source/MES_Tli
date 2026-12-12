@@ -1,0 +1,60 @@
+{
+  "format": 1,
+  "id": "sf.agv",
+  "kind": "asset",
+  "name": "Automated guided vehicle",
+  "category": "Transport",
+  "description": "Low cart with lidar and status beacon. Variant \"engine\": a saddle under the fan case and a post under the core; \"kit\": two saddles for a nacelle kit.",
+  "params": {
+    "variant": {
+      "type": "enum",
+      "options": [
+        "engine",
+        "kit"
+      ],
+      "default": "engine"
+    },
+    "length": {
+      "type": "number",
+      "default": 4.4
+    },
+    "width": {
+      "type": "number",
+      "default": 2
+    },
+    "axisHeight": {
+      "type": "number",
+      "default": 1.3,
+      "label": "Carried part axis height"
+    },
+    "saddleRadius": {
+      "type": "number",
+      "default": 1.12,
+      "label": "Saddle radius"
+    }
+  },
+  "tags": {
+    "moving": {
+      "dir": "out",
+      "stType": "BOOL"
+    },
+    "position": {
+      "dir": "out",
+      "stType": "REAL",
+      "desc": "Position along its route"
+    },
+    "go": {
+      "dir": "in",
+      "stType": "BOOL",
+      "desc": "Release to the next station"
+    }
+  },
+  "mounts": {
+    "carry": "Carried part frame: axis along X at axisHeight"
+  },
+  "geometry": {
+    "kind": "builder",
+    "builder": "sf.agv"
+  },
+  "source": "built-in"
+}

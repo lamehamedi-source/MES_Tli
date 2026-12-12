@@ -1,0 +1,30 @@
+{
+  "format": 1,
+  "id": "leap.nacelle-kit",
+  "kind": "product",
+  "name": "Nacelle kit",
+  "category": "Nacelle parts",
+  "partNumber": "DEMO-NAC-KIT-001",
+  "params": {},
+  "bom": [
+    {
+      "item": "leap.inlet-cowl",
+      "qty": 1
+    },
+    {
+      "item": "leap.fan-cowl",
+      "qty": 2,
+      "note": "LH + RH"
+    },
+    {
+      "item": "leap.thrust-reverser",
+      "qty": 2,
+      "note": "LH + RH"
+    }
+  ],
+  "geometry": {
+    "kind": "builder",
+    "builder": "leap.nacelle-kit"
+  },
+  "source": "built-in"
+}

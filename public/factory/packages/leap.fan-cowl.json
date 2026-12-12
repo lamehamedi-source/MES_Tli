@@ -1,0 +1,35 @@
+{
+  "format": 1,
+  "id": "leap.fan-cowl",
+  "kind": "product",
+  "name": "Fan cowl half",
+  "category": "Nacelle parts",
+  "partNumber": "DEMO-NAC-FC-001",
+  "serialPrefix": {
+    "lh": "FCL",
+    "rh": "FCR"
+  },
+  "params": {
+    "side": {
+      "type": "enum",
+      "options": [
+        "lh",
+        "rh"
+      ],
+      "default": "lh"
+    },
+    "orientation": {
+      "type": "enum",
+      "options": [
+        "horizontal",
+        "vertical"
+      ],
+      "default": "horizontal"
+    }
+  },
+  "geometry": {
+    "kind": "builder",
+    "builder": "leap.fan-cowl"
+  },
+  "source": "built-in"
+}

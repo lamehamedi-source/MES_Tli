@@ -1,0 +1,20 @@
+{
+  "format": 1,
+  "id": "sf.operator",
+  "kind": "asset",
+  "name": "Operator (1.75 m mannequin)",
+  "category": "People",
+  "params": {
+    "phase": {
+      "type": "number",
+      "default": 0,
+      "unit": "s",
+      "label": "Animation offset"
+    }
+  },
+  "geometry": {
+    "kind": "builder",
+    "builder": "sf.operator"
+  },
+  "source": "built-in"
+}

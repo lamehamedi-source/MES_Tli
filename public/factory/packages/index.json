@@ -1,0 +1,195 @@
+{
+  "format": 1,
+  "_comment": "Package catalog stored on the server: one file per package in this folder (built-in packages name their geometry builder in the app; imported ones their 3D file in ../models). The app's server keeps this index up to date when packages are saved or deleted.",
+  "packages": [
+    {
+      "id": "sf.building",
+      "kind": "asset",
+      "name": "Factory building",
+      "category": "Structure",
+      "file": "packages/sf.building.json",
+      "geometry": "builder",
+      "source": "built-in"
+    },
+    {
+      "id": "sf.bay-floor",
+      "kind": "asset",
+      "name": "Work bay floor marking",
+      "category": "Structure",
+      "file": "packages/sf.bay-floor.json",
+      "geometry": "builder",
+      "source": "built-in"
+    },
+    {
+      "id": "sf.floor-arrow",
+      "kind": "asset",
+      "name": "Flow arrow (floor marking)",
+      "category": "Structure",
+      "file": "packages/sf.floor-arrow.json",
+      "geometry": "builder",
+      "source": "built-in"
+    },
+    {
+      "id": "sf.overhead-sign",
+      "kind": "asset",
+      "name": "Overhead station sign",
+      "category": "Structure",
+      "file": "packages/sf.overhead-sign.json",
+      "geometry": "builder",
+      "source": "built-in"
+    },
+    {
+      "id": "sf.bridge-crane",
+      "kind": "asset",
+      "name": "Overhead bridge crane",
+      "category": "Equipment",
+      "file": "packages/sf.bridge-crane.json",
+      "geometry": "builder",
+      "source": "built-in"
+    },
+    {
+      "id": "sf.workbench",
+      "kind": "asset",
+      "name": "Workbench with tool board",
+      "category": "Equipment",
+      "file": "packages/sf.workbench.json",
+      "geometry": "builder",
+      "source": "built-in"
+    },
+    {
+      "id": "sf.tool-cart",
+      "kind": "asset",
+      "name": "Tool cart",
+      "category": "Tools",
+      "file": "packages/sf.tool-cart.json",
+      "geometry": "builder",
+      "source": "built-in"
+    },
+    {
+      "id": "sf.station-monitor",
+      "kind": "asset",
+      "name": "Station monitor (operator screen)",
+      "category": "Devices",
+      "file": "packages/sf.station-monitor.json",
+      "geometry": "builder",
+      "source": "built-in"
+    },
+    {
+      "id": "sf.turntable",
+      "kind": "asset",
+      "name": "Assembly turntable",
+      "category": "Equipment",
+      "file": "packages/sf.turntable.json",
+      "geometry": "builder",
+      "source": "built-in"
+    },
+    {
+      "id": "sf.panel-fixture",
+      "kind": "asset",
+      "name": "Nacelle panel fixture",
+      "category": "Equipment",
+      "file": "packages/sf.panel-fixture.json",
+      "geometry": "builder",
+      "source": "built-in"
+    },
+    {
+      "id": "sf.actuator-test-rig",
+      "kind": "asset",
+      "name": "Thrust reverser actuator rig",
+      "category": "Equipment",
+      "file": "packages/sf.actuator-test-rig.json",
+      "geometry": "builder",
+      "source": "built-in"
+    },
+    {
+      "id": "sf.agv",
+      "kind": "asset",
+      "name": "Automated guided vehicle",
+      "category": "Transport",
+      "file": "packages/sf.agv.json",
+      "geometry": "builder",
+      "source": "built-in"
+    },
+    {
+      "id": "sf.operator",
+      "kind": "asset",
+      "name": "Operator (1.75 m mannequin)",
+      "category": "People",
+      "file": "packages/sf.operator.json",
+      "geometry": "builder",
+      "source": "built-in"
+    },
+    {
+      "id": "leap.inlet-fs-panel",
+      "kind": "product",
+      "name": "Inlet fixed-structure panel",
+      "category": "Composite parts",
+      "file": "packages/leap.inlet-fs-panel.json",
+      "geometry": "builder",
+      "source": "built-in"
+    },
+    {
+      "id": "sf.afp-cell",
+      "kind": "asset",
+      "name": "Robot AFP cell (Coriolis-style)",
+      "category": "Robots",
+      "file": "packages/sf.afp-cell.json",
+      "geometry": "builder",
+      "source": "built-in"
+    },
+    {
+      "id": "leap.leap-1a",
+      "kind": "product",
+      "name": "LEAP-1A engine",
+      "category": "Engines",
+      "file": "packages/leap.leap-1a.json",
+      "geometry": "builder",
+      "source": "built-in"
+    },
+    {
+      "id": "leap.inlet-cowl",
+      "kind": "product",
+      "name": "Inlet cowl",
+      "category": "Nacelle parts",
+      "file": "packages/leap.inlet-cowl.json",
+      "geometry": "builder",
+      "source": "built-in"
+    },
+    {
+      "id": "leap.fan-cowl",
+      "kind": "product",
+      "name": "Fan cowl half",
+      "category": "Nacelle parts",
+      "file": "packages/leap.fan-cowl.json",
+      "geometry": "builder",
+      "source": "built-in"
+    },
+    {
+      "id": "leap.thrust-reverser",
+      "kind": "product",
+      "name": "Thrust reverser half",
+      "category": "Nacelle parts",
+      "file": "packages/leap.thrust-reverser.json",
+      "geometry": "builder",
+      "source": "built-in"
+    },
+    {
+      "id": "leap.nacelle-kit",
+      "kind": "product",
+      "name": "Nacelle kit",
+      "category": "Nacelle parts",
+      "file": "packages/leap.nacelle-kit.json",
+      "geometry": "builder",
+      "source": "built-in"
+    },
+    {
+      "id": "leap.leap-1b",
+      "kind": "product",
+      "name": "LEAP-1B engine",
+      "category": "Engines",
+      "file": "packages/leap.leap-1b.json",
+      "geometry": "builder",
+      "source": "built-in"
+    }
+  ]
+}

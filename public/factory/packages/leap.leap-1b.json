@@ -1,0 +1,136 @@
+{
+  "format": 1,
+  "id": "leap.leap-1b",
+  "kind": "product",
+  "name": "LEAP-1B engine",
+  "category": "Engines",
+  "description": "Turbofan engine build for single-aisle aircraft, with a smaller fan than the LEAP-1A (sample product: the LEAP-1A geometry scaled to the 1B fan).",
+  "partNumber": "DEMO-LEAP1B-BUILD",
+  "params": {
+    "mode": {
+      "type": "enum",
+      "options": [
+        "display",
+        "build"
+      ],
+      "default": "build"
+    },
+    "shadows": {
+      "type": "boolean",
+      "default": false
+    },
+    "scale": {
+      "type": "number",
+      "default": 0.885,
+      "min": 0.5,
+      "max": 1.5,
+      "label": "Engine scale"
+    }
+  },
+  "tags": {
+    "opDone": {
+      "dir": "out",
+      "stType": "INT",
+      "desc": "Operations completed (0..7)"
+    }
+  },
+  "bom": [
+    {
+      "item": "leap.hp-core",
+      "qty": 1,
+      "note": "received at 0010"
+    },
+    {
+      "item": "leap.lpt-module",
+      "qty": 1
+    },
+    {
+      "item": "leap.fan-module",
+      "qty": 1
+    },
+    {
+      "item": "leap.fan-blade",
+      "qty": 18
+    },
+    {
+      "item": "leap.externals-kit",
+      "qty": 1
+    },
+    {
+      "item": "nacelle (supplier)",
+      "qty": 1,
+      "note": "delivered complete by the nacelle supplier"
+    }
+  ],
+  "routing": [
+    {
+      "op": "0010",
+      "title": "Core receiving & kitting",
+      "installs": [
+        "hpc",
+        "combustor",
+        "hpt"
+      ],
+      "done": "HP core module received"
+    },
+    {
+      "op": "0020",
+      "title": "LP turbine module",
+      "installs": [
+        "lpt",
+        "exhaust-plug"
+      ],
+      "done": "LP turbine installed"
+    },
+    {
+      "op": "0030",
+      "title": "Fan & booster module",
+      "installs": [
+        "booster",
+        "ogv"
+      ],
+      "done": "Fan & booster module mated"
+    },
+    {
+      "op": "0040",
+      "title": "Fan blades & spinner",
+      "installs": [
+        "fan",
+        "spinner"
+      ],
+      "done": "Fan blades & spinner fitted"
+    },
+    {
+      "op": "0050",
+      "title": "Externals dressing",
+      "installs": [
+        "core-cowl",
+        "externals"
+      ],
+      "done": "Externals & core cowl fitted"
+    },
+    {
+      "op": "0060",
+      "title": "Nacelle installation",
+      "installs": [
+        "inlet-cowl",
+        "fan-cowl-lh",
+        "fan-cowl-rh",
+        "thrust-reverser-lh",
+        "thrust-reverser-rh"
+      ],
+      "done": "Nacelle installed"
+    },
+    {
+      "op": "0070",
+      "title": "Final inspection & dispatch",
+      "installs": [],
+      "done": "Inspected, ready for test cell"
+    }
+  ],
+  "geometry": {
+    "kind": "builder",
+    "builder": "leap.leap-1a"
+  },
+  "source": "built-in"
+}

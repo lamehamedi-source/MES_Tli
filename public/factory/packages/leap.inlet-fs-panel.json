@@ -1,0 +1,64 @@
+{
+  "format": 1,
+  "id": "leap.inlet-fs-panel",
+  "kind": "product",
+  "name": "Inlet fixed-structure panel",
+  "category": "Composite parts",
+  "description": "Carbon prepreg panel of the inlet fixed structure: 8 AFP plies (quasi-isotropic, with drop-offs) and one woven doubler. Sample design.",
+  "partNumber": "DEMO-NAC-IN-FS-001",
+  "params": {},
+  "geometry": {
+    "kind": "builder",
+    "builder": "leap.inlet-fs-panel"
+  },
+  "source": "built-in",
+  "plyBook": {
+    "outline": {
+      "halfX": 0.8,
+      "halfS": 0.92,
+      "chamfer": 0.22
+    },
+    "plies": [
+      {
+        "angle": 45,
+        "inset": 0
+      },
+      {
+        "angle": -45,
+        "inset": 0.02
+      },
+      {
+        "angle": 0,
+        "inset": 0.05
+      },
+      {
+        "angle": 90,
+        "inset": 0.08
+      },
+      {
+        "angle": 90,
+        "inset": 0.08
+      },
+      {
+        "angle": 0,
+        "inset": 0.05
+      },
+      {
+        "angle": -45,
+        "inset": 0.02
+      },
+      {
+        "angle": 45,
+        "inset": 0
+      }
+    ],
+    "doubler": {
+      "id": "D01",
+      "material": "WOVEN PREPREG 0/90 (doubler)",
+      "sizeX": 0.32,
+      "sizeS": 0.27,
+      "x": 0.05,
+      "s": 0.12
+    }
+  }
+}

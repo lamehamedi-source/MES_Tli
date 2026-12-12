@@ -1,0 +1,47 @@
+{
+  "format": 1,
+  "id": "sf.afp-cell",
+  "kind": "asset",
+  "name": "Robot AFP cell (Coriolis-style)",
+  "category": "Robots",
+  "description": "Six-axis robot on a rail car with creel, 8-tow AFP head and ply gripper on quick-change plates, docking station, kit table, positioner with a curved layup tool.",
+  "params": {
+    "speed": {
+      "type": "number",
+      "default": 25,
+      "min": 1,
+      "max": 100,
+      "label": "Program speed ×"
+    }
+  },
+  "tags": {
+    "heaterTemp": {
+      "dir": "out",
+      "stType": "REAL"
+    },
+    "compaction": {
+      "dir": "out",
+      "stType": "REAL"
+    },
+    "ply": {
+      "dir": "out",
+      "stType": "INT"
+    },
+    "course": {
+      "dir": "out",
+      "stType": "INT"
+    },
+    "cycleStart": {
+      "dir": "in",
+      "stType": "BOOL"
+    }
+  },
+  "mounts": {
+    "tool": "Layup tool on the positioner (the workpiece is laid here)"
+  },
+  "geometry": {
+    "kind": "builder",
+    "builder": "sf.afp-cell"
+  },
+  "source": "built-in"
+}

@@ -1,0 +1,30 @@
+{
+  "format": 1,
+  "id": "leap.inlet-cowl",
+  "kind": "product",
+  "name": "Inlet cowl",
+  "category": "Nacelle parts",
+  "partNumber": "DEMO-NAC-IN-001",
+  "serialPrefix": "IC",
+  "params": {
+    "orientation": {
+      "type": "enum",
+      "options": [
+        "horizontal",
+        "vertical"
+      ],
+      "default": "horizontal"
+    }
+  },
+  "bom": [
+    {
+      "item": "leap.inlet-fs-panel",
+      "qty": 1
+    }
+  ],
+  "geometry": {
+    "kind": "builder",
+    "builder": "leap.inlet-cowl"
+  },
+  "source": "built-in"
+}

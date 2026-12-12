@@ -1,0 +1,29 @@
+{
+  "format": 1,
+  "id": "sf.floor-arrow",
+  "kind": "asset",
+  "name": "Flow arrow (floor marking)",
+  "category": "Structure",
+  "description": "Painted arrow showing the flow direction (+X, turn the instance to point elsewhere).",
+  "params": {
+    "count": {
+      "type": "number",
+      "default": 1,
+      "min": 1,
+      "max": 40
+    },
+    "spacing": {
+      "type": "number",
+      "default": 1.2
+    },
+    "scale": {
+      "type": "number",
+      "default": 1
+    }
+  },
+  "geometry": {
+    "kind": "builder",
+    "builder": "sf.floor-arrow"
+  },
+  "source": "built-in"
+}
