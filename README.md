@@ -181,6 +181,12 @@ certifications have **levels and expiry dates**; work centres say what their ope
 fictional people, filled on first start from [`public/factory/people.json`](public/factory/people.json) and written
 back by `npm run export:factory`. The published page reads that file.
 
+**Shifts:** early (A, 06:00–14:00) and late (B, 14:00–22:00) Monday to Friday, night (C, 22:00–06:00) Monday to
+Friday nights, and two 12-hour **weekend shifts** (WD 06:00–18:00 and WN 18:00–06:00, Saturday and Sunday), so the
+lines work from Friday through to Monday morning. Each line has a crew per weekday shift (A, B) and a smaller weekend
+crew per weekend shift (a supervisor, an inspector with a stamp, and three operators who each cover a few work
+centres, qualified for what they require). The migration `2026-12-12-weekend-shifts` adds them to existing databases.
+
 | Table | One row per | Main columns |
 |---|---|---|
 | `employees` | person | `id` (employee number), names, `badge_id` (unique), `job_title`, `department_id`, `crew_id`, `supervisor_id`, `status` (active / on-leave / left), `hire_date`, `account_id` |
@@ -240,8 +246,9 @@ minutes, availability, performance, quality, OEE, energy per unit). The app read
 
 **The lines run on the plan clock** ([`src/operations/planRun.js`](src/operations/planRun.js)): a line works only
 during its shifts, and a stop anywhere holds it (a pulse line moves all its AGVs together; the nacelle line works in
-step with the LEAP-1A line, so a stop on either holds both). The AGVs really wait, so stops cost output. Nights and
-weekends without a shift are skipped: the clock jumps to the next shift start. Everything is a pure function of the
+step with the LEAP-1A line, so a stop on either holds both). The AGVs really wait, so stops cost output. With the
+weekend shifts the lines work around the clock; any time without a shift is skipped (the clock jumps to the next
+shift start). Everything is a pure function of the
 line time, so every load shows the same week (`?t=<seconds>` in the URL starts at a given line time).
 
 **Screens** (all sample data):

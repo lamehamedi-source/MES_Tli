@@ -14,7 +14,13 @@
     {"id":6,"lineId":"leap1a-nacelle","shiftId":"C","units":3,"validFrom":"2026-01-01","validTo":null},
     {"id":7,"lineId":"leap1b-engine","shiftId":"A","units":3,"validFrom":"2026-01-01","validTo":null},
     {"id":8,"lineId":"leap1b-engine","shiftId":"B","units":3,"validFrom":"2026-01-01","validTo":null},
-    {"id":9,"lineId":"leap1b-engine","shiftId":"C","units":2,"validFrom":"2026-01-01","validTo":null}
+    {"id":9,"lineId":"leap1b-engine","shiftId":"C","units":2,"validFrom":"2026-01-01","validTo":null},
+    {"id":10,"lineId":"leap1a-engine","shiftId":"WD","units":5,"validFrom":"2026-01-01","validTo":null},
+    {"id":11,"lineId":"leap1a-engine","shiftId":"WN","units":5,"validFrom":"2026-01-01","validTo":null},
+    {"id":12,"lineId":"leap1a-nacelle","shiftId":"WD","units":5,"validFrom":"2026-01-01","validTo":null},
+    {"id":13,"lineId":"leap1a-nacelle","shiftId":"WN","units":5,"validFrom":"2026-01-01","validTo":null},
+    {"id":14,"lineId":"leap1b-engine","shiftId":"WD","units":4,"validFrom":"2026-01-01","validTo":null},
+    {"id":15,"lineId":"leap1b-engine","shiftId":"WN","units":4,"validFrom":"2026-01-01","validTo":null}
   ],
   "stopReasons": [
     {"id":"briefing","name":"Shift briefing","kind":"planned","perWeek":null,"meanMinutes":null,"description":"Start-of-shift team briefing."},
@@ -42,7 +48,13 @@
     {"id":11,"lineId":"leap1a-nacelle","workCenterId":"nacelle-0","reasonId":"afp-head-change","days":["mon","tue","wed","thu","fri"],"startTime":"19:00","minutes":30,"note":null},
     {"id":12,"lineId":"leap1a-nacelle","workCenterId":null,"reasonId":"preventive-maintenance","days":["thu"],"startTime":"22:00","minutes":120,"note":"With the LEAP-1A line"},
     {"id":13,"lineId":"leap1b-engine","workCenterId":null,"reasonId":"preventive-maintenance","days":["mon"],"startTime":"22:00","minutes":120,"note":"Weekly maintenance window"},
-    {"id":14,"lineId":"leap1b-engine","workCenterId":"b-station-3","reasonId":"changeover","days":["wed"],"startTime":"10:30","minutes":45,"note":null}
+    {"id":14,"lineId":"leap1b-engine","workCenterId":"b-station-3","reasonId":"changeover","days":["wed"],"startTime":"10:30","minutes":45,"note":null},
+    {"id":15,"lineId":"leap1a-engine","workCenterId":null,"reasonId":"briefing","days":["sat","sun"],"startTime":"06:00","minutes":15,"note":"Weekend day shift"},
+    {"id":16,"lineId":"leap1a-engine","workCenterId":null,"reasonId":"briefing","days":["sat","sun"],"startTime":"18:00","minutes":15,"note":"Weekend night shift"},
+    {"id":17,"lineId":"leap1a-nacelle","workCenterId":null,"reasonId":"briefing","days":["sat","sun"],"startTime":"06:00","minutes":15,"note":"Weekend day shift"},
+    {"id":18,"lineId":"leap1a-nacelle","workCenterId":null,"reasonId":"briefing","days":["sat","sun"],"startTime":"18:00","minutes":15,"note":"Weekend night shift"},
+    {"id":19,"lineId":"leap1b-engine","workCenterId":null,"reasonId":"briefing","days":["sat","sun"],"startTime":"06:00","minutes":15,"note":"Weekend day shift"},
+    {"id":20,"lineId":"leap1b-engine","workCenterId":null,"reasonId":"briefing","days":["sat","sun"],"startTime":"18:00","minutes":15,"note":"Weekend night shift"}
   ],
   "buffers": [
     {"id":"leap1a-incoming","lineId":"leap1a-engine","name":"Incoming modules","afterWorkCenterId":null,"beforeWorkCenterId":"station-1","capacity":3,"unit":"engine kits","targetLevel":2},

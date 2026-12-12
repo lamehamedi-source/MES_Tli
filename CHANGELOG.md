@@ -10,6 +10,11 @@ To release: add your notes under **Unreleased**, then run `npm run release -- pa
 version in `package.json` and turns **Unreleased** into the new version's heading, with the date and commit range.
 
 ## Unreleased
+- **Weekend shifts:** the night shift also works on Friday night, and two 12-hour weekend shifts (Saturday and Sunday,
+  06:00–18:00 and 18:00–06:00) have a weekend crew per line: 6 crews, 30 fictional employees with roles,
+  qualifications and inspection stamps, weekend targets (5 units per shift, LEAP-1B 4) and briefings. Migrations
+  `2026-12-12-weekend-shifts` and `2026-12-12-weekend-targets` add them to existing databases. The lines now work
+  from Friday through to Monday.
 - **The lines run on the plan clock.** A line works only during its shifts; planned stops and the seeded breakdowns
   hold it (the nacelle line and the LEAP-1A line hold together), so the AGVs wait and stops cost output. Nights and
   weekends are skipped.

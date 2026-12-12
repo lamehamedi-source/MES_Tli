@@ -24,7 +24,7 @@
 // ?employee=, ?line=, ?work-center=, ?crew=, as the table has them).
 import fs from 'node:fs';
 import path from 'node:path';
-import { database, dbProblem, onOpen, transaction, now, bad, apiMiddleware, formatDoc, writeIfChanged } from './db.mjs';
+import { database, dbProblem, onOpen, transaction, now, bad, apiMiddleware, formatDoc, writeIfChanged, addMigration, audit, toJson, fromJson } from './db.mjs';
 import { specTables } from './specTables.mjs';
 import { FACTORY_DIR } from './factoryDb.mjs';
 import { addMonths, holdsOn, coversLine } from '../src/people/peopleModel.js';
@@ -234,6 +234,115 @@ function seed(d) {
 }
 
 onOpen((d) => { d.exec(SCHEMA); seed(d); });
+
+// ---------------------------------------------------------------------------------------------------------------
+// Migration: weekend shifts (sample data). The night shift also works Friday night; two 12-hour weekend shifts
+// (Saturday and Sunday, 06:00–18:00 and 18:00–06:00) with a weekend crew per line: a supervisor, an inspector and
+// three operators who each cover a few work centres, qualified for what those work centres require.
+
+const WEEKEND_SHIFTS = [
+  { id: 'WD', name: 'Weekend day shift', startTime: '06:00', endTime: '18:00', days: ['sat', 'sun'] },
+  { id: 'WN', name: 'Weekend night shift', startTime: '18:00', endTime: '06:00', days: ['sat', 'sun'] },
+];
+// per line: the crew prefix, the crew A to take the manager and department from, the operators' work centres
+const WEEKEND_LINES = [
+  { lineId: 'leap1a-engine', prefix: '1a', label: 'LEAP-1A', crewA: '1a-a', stamp: '1A', ops: [['station-1', 'station-2', 'station-3'], ['station-4', 'station-5'], ['station-6', 'station-7']] },
+  { lineId: 'leap1a-nacelle', prefix: 'nac', label: 'Nacelle', crewA: 'nac-a', stamp: 'NAC', ops: [['nacelle-0'], ['nacelle-1', 'nacelle-2'], ['nacelle-3', 'nacelle-4']] },
+  { lineId: 'leap1b-engine', prefix: '1b', label: 'LEAP-1B', crewA: '1b-a', stamp: '1B', ops: [['b-station-1', 'b-station-2', 'b-station-3'], ['b-station-4', 'b-station-5'], ['b-station-6', 'b-station-7']] },
+];
+// fictional people, 5 per crew (supervisor, inspector, 3 operators)
+const WEEKEND_NAMES = [
+  ['Inès', 'Barthe'], ['Rafael', 'Moreau'], ['Aylin', 'Kaya'], ['Bastien', 'Royer'], ['Clémence', 'Vidal'],
+  ['Jonas', 'Weber'], ['Nadia', 'Benali'], ['Quentin', 'Lemaire'], ['Sofia', 'Marchetti'], ['Théo', 'Perrin'],
+  ['Maëlle', 'Guérin'], ['Karim', 'Saidi'], ['Elena', 'Popescu'], ['Loïc', 'Fabre'], ['Agathe', 'Renaud'],
+  ['Matteo', 'Ricci'], ['Yasmine', 'Cherif'], ['Arthur', 'Colin'], ['Léna', 'Hoffmann'], ['Victor', 'Dumas'],
+  ['Zoé', 'Lefort'], ['Samuel', 'Ndiaye'], ['Carla', 'Ferreira'], ['Gaspard', 'Roux'], ['Margaux', 'Blanc'],
+  ['Ilyes', 'Amrani'], ['Pauline', 'Mercier'], ['Tom', 'Jansen'], ['Héloïse', 'Caron'], ['Adrien', 'Lopez'],
+];
+
+addMigration('2026-12-12-weekend-shifts', (d) => {
+  if (d.prepare("SELECT 1 FROM shifts WHERE id = 'WD'").get()) return 'already in the data';
+  if (!d.prepare("SELECT 1 FROM shifts WHERE id = 'C' AND active = 1").get()) return 'skipped: no night shift C';
+  const at = now();
+  const notes = [];
+  const add = (name, entry) => {
+    validate(d, name, entry);
+    insert(d, TABLES[name], entry, at);
+    const id = entry[TABLES[name].key ?? 'id'] ?? d.prepare('SELECT last_insert_rowid() AS id').get().id;
+    audit(d, { actor: 'migration', table: TABLES[name].table, rowId: id, action: 'create', after: entry });
+  };
+
+  // the night shift also on Friday night (into Saturday morning)
+  const c = d.prepare("SELECT days FROM shifts WHERE id = 'C'").get();
+  const days = fromJson(c.days) ?? [];
+  if (!days.includes('fri')) {
+    const next = [...days, 'fri'];
+    d.prepare("UPDATE shifts SET days = ?, updated_at = ? WHERE id = 'C'").run(toJson(next), at);
+    audit(d, { actor: 'migration', table: 'shifts', rowId: 'C', action: 'update', before: { days }, after: { days: next } });
+    notes.push('night shift C also on Friday');
+  }
+  for (const sh of WEEKEND_SHIFTS) add('shifts', sh);
+
+  const taken = new Set(d.prepare('SELECT badge_id FROM employees').all().map((r) => r.badge_id));
+  let n = Math.max(...d.prepare('SELECT id FROM employees').all().map((r) => Number(r.id.slice(1))).filter(Number.isFinite), 1000);
+  let badge = 47000;
+  let stampNo = d.prepare('SELECT COUNT(*) AS n FROM inspection_stamps').get().n;
+  let who = 0;
+  const reqs = d.prepare('SELECT work_center_id, qualification_id, min_level FROM work_center_requirements WHERE active = 1').all();
+  const maxLevel = new Map(d.prepare('SELECT id, max_level, validity_months FROM qualification_types').all().map((q) => [q.id, q]));
+  const expires = (on, id) => { const m = maxLevel.get(id)?.validity_months; return m ? addMonths(on, m) : null; };
+  let people = 0;
+
+  for (const L of WEEKEND_LINES) {
+    const crewA = d.prepare('SELECT * FROM crews WHERE id = ?').get(L.crewA);
+    if (!crewA) continue;
+    const leadA = crewA.leader_id ? d.prepare('SELECT * FROM employees WHERE id = ?').get(crewA.leader_id) : null;
+    const inspA = d.prepare("SELECT e.* FROM employees e JOIN employee_roles r ON r.employee_id = e.id WHERE e.crew_id = ? AND r.role_id = 'inspector' AND r.active = 1").get(L.crewA);
+    const inspQuals = inspA ? d.prepare('SELECT qualification_id, level FROM employee_qualifications WHERE employee_id = ? AND active = 1').all(inspA.id) : [];
+    for (const sh of WEEKEND_SHIFTS) {
+      const crewId = `${L.prefix}-${sh.id.toLowerCase()}`;
+      add('crews', { id: crewId, name: `${L.label} weekend crew ${sh.id === 'WD' ? 'day' : 'night'}`, lineId: L.lineId, shiftId: sh.id, leaderId: null });
+      const person = (jobTitle, departmentId, supervisorId, k) => {
+        const [firstName, lastName] = WEEKEND_NAMES[who++ % WEEKEND_NAMES.length];
+        while (taken.has(`B${badge}`)) badge += 7;
+        const e = {
+          id: `E${++n}`, firstName, lastName, displayName: `${firstName} ${lastName}`, badgeId: `B${badge}`, jobTitle, departmentId,
+          crewId, supervisorId, status: 'active', hireDate: `${2018 + ((n * 3 + k) % 7)}-${String(1 + ((n * 5) % 12)).padStart(2, '0')}-0${1 + (n % 9)}`, accountId: null,
+        };
+        taken.add(e.badgeId);
+        badge += 13;
+        add('employees', e);
+        people++;
+        return e;
+      };
+      const granted = '2026-06-15';
+      const lead = person(`Line supervisor, ${sh.name.toLowerCase()}`, leadA?.department_id ?? crewA.line_id, leadA?.supervisor_id ?? null, 0);
+      add('employeeRoles', { employeeId: lead.id, roleId: 'supervisor', lineId: L.lineId, workCenterId: null, validFrom: lead.hireDate, validTo: null });
+      d.prepare('UPDATE crews SET leader_id = ? WHERE id = ?').run(lead.id, crewId);
+
+      const insp = person('Quality inspector', 'quality', lead.id, 1);
+      add('employeeRoles', { employeeId: insp.id, roleId: 'inspector', lineId: L.lineId, workCenterId: null, validFrom: insp.hireDate, validTo: null });
+      for (const q of inspQuals) {
+        add('employeeQualifications', { employeeId: insp.id, qualificationId: q.qualification_id, level: q.level, grantedOn: granted, expiresOn: expires(granted, q.qualification_id), grantedBy: inspA?.supervisor_id ?? null, status: 'valid' });
+      }
+      add('inspectionStamps', { stampNo: `QA-${L.stamp}${sh.id}${String(++stampNo).padStart(2, '0')}`, employeeId: insp.id, lineId: L.lineId, issuedOn: '2026-06-15', expiresOn: '2028-06-14', status: 'active' });
+
+      L.ops.forEach((wcs, k) => {
+        const op = person('Assembly operator', leadA?.department_id ?? 'engine-assembly', lead.id, k + 2);
+        for (const wc of wcs) add('employeeRoles', { employeeId: op.id, roleId: 'operator', lineId: L.lineId, workCenterId: wc, validFrom: op.hireDate, validTo: null });
+        // qualified for what their work centres require, a level above the minimum where the type allows
+        const need = new Map();
+        for (const r of reqs.filter((x) => wcs.includes(x.work_center_id))) need.set(r.qualification_id, Math.max(need.get(r.qualification_id) ?? 0, r.min_level));
+        for (const [q, min] of need) {
+          const level = Math.min(maxLevel.get(q)?.max_level ?? min, min + 1);
+          add('employeeQualifications', { employeeId: op.id, qualificationId: q, level, grantedOn: granted, expiresOn: expires(granted, q), grantedBy: lead.id, status: 'valid' });
+        }
+      });
+    }
+  }
+  notes.push(`weekend shifts WD and WN, 6 weekend crews, ${people} employees`);
+  return notes.join('; ');
+});
 
 // ---------------------------------------------------------------------------------------------------------------
 // The document (GET /api/people, people.json)

@@ -24,7 +24,7 @@
 // /api/inventory-items, /api/demand, /api/energy-profiles, /api/incidents (filters ?line=, ?work-center=).
 import fs from 'node:fs';
 import path from 'node:path';
-import { database, dbProblem, onOpen, transaction, now, bad, apiMiddleware, formatDoc, writeIfChanged } from './db.mjs';
+import { database, dbProblem, onOpen, transaction, now, bad, apiMiddleware, formatDoc, writeIfChanged, addMigration, audit } from './db.mjs';
 import { specTables } from './specTables.mjs';
 import { FACTORY_DIR } from './factoryDb.mjs';
 import './peopleDb.mjs'; // its tables (shifts) first: the targets refer to them
@@ -235,6 +235,34 @@ function seed(d) {
 }
 
 onOpen((d) => { d.exec(SCHEMA); seed(d); });
+
+// ---------------------------------------------------------------------------------------------------------------
+// Migration: targets and briefings of the weekend shifts (people migration 2026-12-12-weekend-shifts). The weekend
+// crews are smaller: a 12-hour weekend shift has a lower hourly target than a weekday shift.
+
+const WEEKEND_TARGETS = { 'leap1a-engine': { WD: 5, WN: 5 }, 'leap1a-nacelle': { WD: 5, WN: 5 }, 'leap1b-engine': { WD: 4, WN: 4 } };
+
+addMigration('2026-12-12-weekend-targets', (d) => {
+  if (!d.prepare("SELECT 1 FROM shifts WHERE id = 'WD' AND active = 1").get()) return 'skipped: no weekend shifts';
+  if (d.prepare("SELECT 1 FROM line_targets WHERE shift_id IN ('WD', 'WN')").get()) return 'already in the data';
+  const at = now();
+  const add = (name, entry) => {
+    validate(d, name, entry);
+    insert(d, TABLES[name], entry, at);
+    const id = d.prepare('SELECT last_insert_rowid() AS id').get().id;
+    audit(d, { actor: 'migration', table: TABLES[name].table, rowId: id, action: 'create', after: entry });
+  };
+  let n = 0;
+  for (const [lineId, targets] of Object.entries(WEEKEND_TARGETS)) {
+    if (!d.prepare('SELECT 1 FROM production_lines WHERE id = ? AND active = 1').get(lineId)) continue;
+    for (const [shiftId, units] of Object.entries(targets)) add('lineTargets', { lineId, shiftId, units, validFrom: '2026-01-01', validTo: null });
+    for (const [startTime, note] of [['06:00', 'Weekend day shift'], ['18:00', 'Weekend night shift']]) {
+      add('plannedStops', { lineId, workCenterId: null, reasonId: 'briefing', days: ['sat', 'sun'], startTime, minutes: 15, note });
+    }
+    n++;
+  }
+  return `weekend targets and briefings on ${n} lines`;
+});
 
 // ---------------------------------------------------------------------------------------------------------------
 // The document (GET /api/operations, operations.json)
