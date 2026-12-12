@@ -236,7 +236,30 @@ stops, **unplanned breakdowns drawn from the seed** (per line and week, from the
 centre's state (running, planned stop, unplanned stop, off shift), its power, the quality outcome of a unit, days of
 stock cover, days without an incident, and four weeks of daily history (target, output, good, rework, rejects, stop
 minutes, availability, performance, quality, OEE, energy per unit). The app reads them at start
-([`src/state/operations.js`](src/state/operations.js)); the screens that show them come later.
+([`src/state/operations.js`](src/state/operations.js)).
+
+**The lines run on the plan clock** ([`src/operations/planRun.js`](src/operations/planRun.js)): a line works only
+during its shifts, and a stop anywhere holds it (a pulse line moves all its AGVs together; the nacelle line works in
+step with the LEAP-1A line, so a stop on either holds both). The AGVs really wait, so stops cost output. Nights and
+weekends without a shift are skipped: the clock jumps to the next shift start. Everything is a pure function of the
+line time, so every load shows the same week (`?t=<seconds>` in the URL starts at a given line time).
+
+**Screens** (all sample data):
+
+- **Status colours in 3D.** Each work centre's bay markings and the lamp and screen of its monitor show its state:
+  ▶ running (green), ⏸ waiting for a stop elsewhere on the line (amber), ◆ planned stop (blue), ✕ breakdown (red),
+  – off shift (grey). Its details show the state, the reason and until when.
+- **Shift strip** (top of the screen): plan time, shift and time left; per line, units completed against the shift's
+  target, ahead or behind the target's pace, the forecast to the shift end, and each work centre's state; days
+  without an injury. Clicking a line opens the Operations window.
+- **Operations window** (Smart Factory panel → Operations, or the strip):
+  - **Shift:** output, pace, forecast and takt; output by hour against the target pace; each work centre's state and
+    minutes of planned stop and breakdown this shift.
+  - **Stops:** the shift's timeline of planned stops and breakdowns per work centre (breakdowns show once they
+    happen), and a **what-if**: remove or move (±30 min) the planned stops still to come and see the forecast change.
+    Tried on screen only, not saved: the line keeps its plan.
+
+Buffers, performance (OEE history), quality, stock and demand screens come next.
 
 | API | What |
 |---|---|

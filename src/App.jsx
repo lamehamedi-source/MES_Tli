@@ -10,6 +10,8 @@ import { DetailPanel, ListingModal, BuildingStatus, LinePicker } from './ui/Over
 import { FactoryConfigDialog } from './ui/FactoryConfigDialog.jsx';
 import { PeopleWindow } from './ui/PeopleWindow.jsx';
 import { FlyOverlay } from './ui/FlyOverlay.jsx';
+import { ShiftStrip } from './ui/ShiftStrip.jsx';
+import { OperationsWindow } from './ui/OperationsWindow.jsx';
 
 export function App() {
   return (
@@ -29,9 +31,11 @@ export function App() {
       <ListingModal />
       <FactoryConfigDialog />
       <PeopleWindow />
+      <OperationsWindow />
       <FlyOverlay />
       <BuildingStatus />
       <LinePicker />
+      <ShiftStrip />
     </>
   );
 }

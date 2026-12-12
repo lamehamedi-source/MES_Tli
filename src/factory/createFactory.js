@@ -18,6 +18,8 @@ import { productData } from '../products/index.js';
 import { loadLayout } from '../layout/loadLayout.js';
 import { createPulseLine } from '../sim/pulseLine.js';
 import { createFeederLine } from '../sim/feederLine.js';
+import { createPlanRun } from '../operations/planRun.js';
+import { STATUS, statusText } from '../operations/status.js';
 
 // Scale reference: the fan is ~1.98 m across on a LEAP-1A and 1.8 units here.
 export const UNITS_PER_METER = 1.8 / 1.98;
@@ -37,7 +39,7 @@ export function linesOf(repo, selection) {
  * selection: the line to monitor (a line id) or 'all'. importReports: what the importer found in each imported
  * package's file (for the details panel).
  */
-export function createFactory({ scene, gl, camera, getControls, repo, selection, importReports = {} }) {
+export function createFactory({ scene, gl, camera, getControls, repo, selection, importReports = {}, operations = null }) {
   const { site } = repo;
   const added = [];
   const add = (...objs) => { scene.add(...objs); added.push(...objs); };
@@ -120,9 +122,33 @@ export function createFactory({ scene, gl, camera, getControls, repo, selection,
   const feederSims = sims.filter((s) => s.type === 'feeder');
   const stations = sims.flatMap((s) => s.stations);
   const afp = feederSims.find((s) => s.afp)?.afp ?? null;
+  // The plan run (operations data): the lines work during their shifts and a stop holds them, so each simulation
+  // runs on its line's work time; nights and weekends are skipped. Without operations data, plain line time.
+  const plan = operations ? createPlanRun(operations, { lines: repo.lines }) : null;
+  const simTime = (l, t) => (plan ? plan.workTime(l.id, t) : t);
   // ?t=<seconds> in the URL starts the lines at that time (handy for screenshots).
   let lineTime = Number(new URLSearchParams(location.search).get('t')) || 0;
-  for (const l of sims) l.update(lineTime, 0); // fill in the live state before anything reads it
+  if (plan) lineTime = plan.skipOffShift(lineTime);
+  for (const l of sims) l.update(simTime(l, lineTime), 0); // fill in the live state before anything reads it
+
+  // the status of each work centre shown, on its bay markings, its monitor and in its details (a few times a second)
+  const wcData = Object.assign({}, ...Object.values(repo.lines).map((d) => d.workCenterData ?? {}));
+  let planView = null;
+  let statusAge = Infinity;
+  function updateStatus(dt) {
+    if (!plan || (statusAge += dt) < 0.25) return;
+    statusAge = 0;
+    planView = plan.snapshot(lineTime, docs.map((d) => d.id));
+    for (const l of planView.lines) {
+      for (const [wc, st] of Object.entries(l.states)) {
+        const color = STATUS[st.state]?.color ?? null;
+        const text = statusText(st, nameOf);
+        assets.get(wc)?.api?.setStatus?.(color);
+        assets.get(`${wc}/monitor`)?.api?.setStatus?.({ color, text });
+        if (wcData[wc]) setData(wc, { ...wcData[wc], status: text });
+      }
+    }
+  }
 
   // Cutaway removes the half of the engine shells facing the default camera (z > 0).
   const cutPlane = new THREE.Plane(new THREE.Vector3(0, 0, -1), 0);
@@ -419,8 +445,12 @@ export function createFactory({ scene, gl, camera, getControls, repo, selection,
     for (const m of engine.combustorMaterials) m.emissiveIntensity = sim.heat * (0.8 + 1.6 * sim.n2) * flicker;
     for (const m of engine.turbineMaterials) m.emissiveIntensity = sim.heat * sim.n2 * 0.35;
     mannequin.api.update(elapsed);
-    if (settings.lineRunning) lineTime += dt;
-    for (const l of sims) l.update(lineTime, dt);
+    if (settings.lineRunning) {
+      lineTime += dt;
+      if (plan) lineTime = plan.skipOffShift(lineTime);
+    }
+    for (const l of sims) l.update(simTime(l, lineTime), dt);
+    updateStatus(dt);
     fly.update(dt);
     if (flight) {
       const controls = getControls();
@@ -471,6 +501,7 @@ export function createFactory({ scene, gl, camera, getControls, repo, selection,
     return {
       engine: { state: sim.state, n1: sim.n1, n2: sim.n2, heat: sim.heat, throttle: settings.throttle },
       lineTime,
+      plan: planView,
       lines,
       // the first pulse line's takt (the panel shows it), every engine on the lines shown, and the feeder work
       takt: pulse[0]?.takt ?? null,
@@ -481,7 +512,7 @@ export function createFactory({ scene, gl, camera, getControls, repo, selection,
   }
 
   return {
-    update, snapshot, actions, settings, views, data, components, inspector, fly, engine, assets, repo, selection,
+    update, snapshot, actions, settings, views, data, components, inspector, fly, engine, assets, repo, selection, plan,
     lineIds, problems, changed,
     lines: docs,
     afp,

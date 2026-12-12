@@ -4,6 +4,8 @@ import * as THREE from 'three';
 import { useLive, useTags, useUi } from '../state/store.js';
 import { usePrefs, switchUser, resetPersonalization } from '../state/personalization.js';
 import { usePeople } from '../state/people.js';
+import { useOperations } from '../state/operations.js';
+import { planTime } from '../operations/status.js';
 import { employeesOfLine, employeeView, todayIso } from '../people/peopleModel.js';
 
 const pct = (x) => `${Math.round(x * 100)} %`;
@@ -172,6 +174,24 @@ function Catalog({ factory }) {
   );
 }
 
+// The operations (sample data): plan time and shift, and the Operations window (shift progress, stops, what-if).
+function Operations() {
+  const plan = useLive((s) => s.plan);
+  const { storage, error } = useOperations();
+  if (!plan) return <div className="muted small">Not available{error ? `: ${error}` : ''}.</div>;
+  return (
+    <>
+      <div className="row kv"><span>Plan time</span><b>{planTime(plan.time)}</b></div>
+      <div className="row kv"><span>Shift</span><b>{plan.shift?.name ?? 'none'}</b></div>
+      <div className="row kv"><span>Source</span><b>{storage === 'database' ? 'Database' : 'Exported file'}</b></div>
+      <div className="row btns">
+        <button onClick={() => useUi.setState({ opsOpen: { tab: 'shift' } })}>Shift…</button>
+        <button onClick={() => useUi.setState({ opsOpen: { tab: 'stops' } })}>Stops…</button>
+      </div>
+    </>
+  );
+}
+
 // The people of the line monitored: how many, how many with warnings (expiring qualifications or stamps, gaps
 // against work-centre requirements), and the Employees window.
 function People() {
@@ -312,6 +332,9 @@ export function ControlsPanel() {
                 Show AFP program
               </button>
             )}
+          </Section>
+          <Section title="Operations" open={false}>
+            <Operations />
           </Section>
           <Section title="People" open={false}>
             <People />

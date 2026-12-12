@@ -14,7 +14,7 @@ import { loadConfig, useConfig } from '../config/factoryConfig.js';
 import { ProductLabels } from './ProductLabels.jsx';
 import { TagBoards } from './TagBoards.jsx';
 import { loadPeople } from '../state/people.js';
-import { loadOperations } from '../state/operations.js';
+import { loadOperations, useOperations } from '../state/operations.js';
 import { NacellePartLabels } from './NacellePartLabels.jsx';
 
 // the repository is read once per page (a reload reads it again); imported models once per session
@@ -62,7 +62,7 @@ export function FactoryScene() {
       const ids = linesOf(repo, selection);
       const { problems } = await loadImported(repo, [repo.site.assets, ...ids.map((id) => repo.lines[id].assets)], importReports);
       if (cancelled) return;
-      f = createFactory({ scene, gl, camera, getControls: () => get().controls, repo, selection, importReports });
+      f = createFactory({ scene, gl, camera, getControls: () => get().controls, repo, selection, importReports, operations: useOperations.getState().ix });
       f.problems.push(...problems);
       cleanup = start(f);
     })().catch((e) => useUi.setState({ buildingStatus: { text: e.message, error: true, visible: true } }));

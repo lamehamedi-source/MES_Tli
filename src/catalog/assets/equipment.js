@@ -40,8 +40,26 @@ definePackage({
       new THREE.MeshBasicMaterial({ map: textTexture([heading, title, 'Status: in work'], { width: 512, height: 320 }) }),
     );
     screen.position.set(0, 1.6, 0.04);
-    g.add(box(0.96, 0.6, 0.06, mat.dark, 0, 1.6, 0), screen);
-    return { object: g };
+    // andon lamp on top of the screen, lit in the status colour (setStatus)
+    const lamp = new THREE.Mesh(new THREE.CylinderGeometry(0.07, 0.07, 0.16, 20), new THREE.MeshBasicMaterial({ color: 0x3a3f47 }));
+    lamp.position.set(0, 2.0, 0);
+    g.add(box(0.96, 0.6, 0.06, mat.dark, 0, 1.6, 0), screen, box(0.04, 0.1, 0.04, mat.steel, 0, 1.92, 0), lamp);
+    let key = '';
+    return {
+      object: g,
+      api: {
+        /** Show a status on the screen and the lamp: { color, text } (CSS colour, one line); null: back to idle. */
+        setStatus(status) {
+          const next = status ? `${status.color}|${status.text}` : '';
+          if (next === key) return;
+          key = next;
+          lamp.material.color.set(status?.color ?? 0x3a3f47);
+          screen.material.map?.dispose();
+          screen.material.map = textTexture([heading, title, status ? status.text : 'Status: in work'], { width: 512, height: 320, accent: status?.color ?? '#f2c230' });
+          screen.material.needsUpdate = true;
+        },
+      },
+    };
   },
 });
 

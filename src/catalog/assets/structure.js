@@ -38,9 +38,26 @@ definePackage({
     const floor = box(w, 0.02, depth, mat.bay, 0, 0.01, 0);
     floor.receiveShadow = true;
     const t = 0.08;
-    g.add(floor,
-      box(w, 0.025, t, mat.stripe, 0, 0.012, depth / 2), box(w, 0.025, t, mat.stripe, 0, 0.012, -depth / 2),
-      box(t, 0.025, depth, mat.stripe, -w / 2, 0.012, 0), box(t, 0.025, depth, mat.stripe, w / 2, 0.012, 0));
+    // the stripes take the work centre's status colour (setStatus); their own material per bay
+    const stripe = mat.stripe.clone();
+    const stripes = [
+      box(w, 0.025, t, stripe, 0, 0.012, depth / 2), box(w, 0.025, t, stripe, 0, 0.012, -depth / 2),
+      box(t, 0.025, depth, stripe, -w / 2, 0.012, 0), box(t, 0.025, depth, stripe, w / 2, 0.012, 0)];
+    g.add(floor, ...stripes);
+    // a wider status band inside the stripes, shown while a status is set
+    const band = new THREE.Mesh(new THREE.PlaneGeometry(1, 1), new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0.55 }));
+    const bandFrame = new THREE.Group();
+    const bt = 0.25;
+    for (const [sx, sz, x, z] of [[w, bt, 0, depth / 2 - bt / 2 - t], [w, bt, 0, -depth / 2 + bt / 2 + t], [bt, depth - 2 * t, -w / 2 + bt / 2 + t, 0], [bt, depth - 2 * t, w / 2 - bt / 2 - t, 0]]) {
+      const m = band.clone();
+      m.scale.set(sx - (sz === bt ? 2 * t : 0), sz, 1);
+      m.rotation.x = -Math.PI / 2;
+      m.position.set(x, 0.024, z);
+      m.raycast = () => {};
+      bandFrame.add(m);
+    }
+    bandFrame.visible = false;
+    g.add(bandFrame);
     const tag = new THREE.Mesh(
       new THREE.PlaneGeometry(1.6, 0.8),
       new THREE.MeshStandardMaterial({ map: textTexture([label], { width: 256, height: 128, bg: '#323843' }), roughness: 0.8 }),
@@ -48,7 +65,21 @@ definePackage({
     tag.rotation.x = -Math.PI / 2;
     tag.position.set(-width / 2 + 1.1, 0.03, depth / 2 - 0.6);
     g.add(tag);
-    return { object: g };
+    let current = null;
+    return {
+      object: g,
+      api: {
+        /** Show a status colour (CSS colour) on the bay's markings; null: the painted yellow again. */
+        setStatus(color) {
+          if (color === current) return;
+          current = color;
+          // the meshes' materials as they are now (the layout may have given them their own copies)
+          for (const m of stripes) m.material.color.set(color ?? mat.stripe.color);
+          bandFrame.visible = !!color;
+          if (color) for (const m of bandFrame.children) m.material.color.set(color);
+        },
+      },
+    };
   },
 });
 

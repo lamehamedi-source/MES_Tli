@@ -13,6 +13,7 @@ export const useUi = create((set) => ({
   listing: null,        // { title, lines } while the program listing is open
   configOpen: false,    // the Factory configuration dialog
   peopleOpen: null,     // the Employees window: { lineId?, employeeId? } while open
+  opsOpen: null,        // the Operations window: { tab, lineId? } while open
   imports: 0,           // changes to the imported models (lists refresh on change)
   importProblems: [],   // what could not be loaded from the factory repository (files, packages)
   lineSelection: null,  // the line monitored (a line id from site.json) or 'all'; set when the repository loads
@@ -30,6 +31,7 @@ export const useUi = create((set) => ({
 export const useLive = create(() => ({
   tick: 0,
   lineTime: 0,
+  plan: null,           // the plan run's view (plan time, shift, per line: target, output, work-centre states)
   engine: { state: 'off', n1: 0, n2: 0, heat: 0, throttle: 0.5 },
   takt: null,
   lines: [],

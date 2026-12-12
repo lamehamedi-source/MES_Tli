@@ -10,6 +10,15 @@ To release: add your notes under **Unreleased**, then run `npm run release -- pa
 version in `package.json` and turns **Unreleased** into the new version's heading, with the date and commit range.
 
 ## Unreleased
+- **The lines run on the plan clock.** A line works only during its shifts; planned stops and the seeded breakdowns
+  hold it (the nacelle line and the LEAP-1A line hold together), so the AGVs wait and stops cost output. Nights and
+  weekends are skipped.
+- **Status colours in 3D:** each work centre's bay markings and its monitor (lamp and screen) show running, waiting,
+  planned stop, breakdown or off shift, with an icon and a label; its details show the reason and until when.
+- **Shift strip** at the top: plan time, shift, output against target per line, ahead or behind, forecast, work-centre
+  states, days without an injury.
+- **Operations window** with the **Shift** tab (output by hour against the target pace, work-centre states and stop
+  minutes) and the **Stops** tab (the shift's stop timeline and a what-if on the planned stops still to come, not saved).
 - **Operations sample data** for line-status screens (data only, no new screens yet): new database tables
   `plan_settings`, `line_targets`, `stop_reasons`, `planned_stops`, `buffers`, `quality_checks`, `inventory_items`,
   `demand`, `energy_profiles` and `incidents`, seeded from and exported to `factory/operations.json`, with the API
