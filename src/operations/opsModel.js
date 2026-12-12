@@ -254,7 +254,7 @@ function unionMs(intervals) {
 /**
  * The daily figures of a line for the `days` days before the plan week (oldest first), generated from the targets,
  * the stops and the seed: [{ date, target, output, good, rework, rejects, plannedStopMin, unplannedStopMin,
- * availability, performance, quality, oee, energyKwh, energyPerUnit }]. A day without a shift has target 0 and no
+ * availability, performance, quality, oee, energyKwh, energyPerUnit, byReason (line minutes per stop reason) }]. A day without a shift has target 0 and no
  * OEE. The line runs as long as its slowest work centre: a stop anywhere stops the line (a pulse line).
  */
 export function lineHistory(ix, lineId, workCenterIds, clock, days = ix.history.days) {
@@ -270,6 +270,11 @@ export function lineHistory(ix, lineId, workCenterIds, clock, days = ix.history.
     const plannedMs = unionMs(inShifts(stops.filter((s) => s.planned)).map(([a, b]) => [+a, +b]));
     const unplannedMs = Math.max(0, unionMs(inShifts(stops).map(([a, b]) => [+a, +b])) - plannedMs);
     const runMs = Math.max(0, shiftMs - plannedMs - unplannedMs);
+    // line minutes lost per stop reason (each reason's stops merged, within the shifts)
+    const byReason = {};
+    for (const id of new Set(stops.map((x) => x.reasonId))) {
+      byReason[id] = Math.round(unionMs(inShifts(stops.filter((x) => x.reasonId === id)).map(([a, b]) => [+a, +b])) / MIN_MS);
+    }
     const availability = shiftMs - plannedMs > 0 ? runMs / (shiftMs - plannedMs) : null;
     const performance = target ? 0.9 + rnd() * 0.1 : null;
     const made = target ? Math.round(target * availability * performance) : 0;
@@ -291,7 +296,7 @@ export function lineHistory(ix, lineId, workCenterIds, clock, days = ix.history.
     }, 0);
     out.push({
       date: isoDay(day), target, output: made, good, rework, rejects,
-      plannedStopMin: Math.round(plannedMs / MIN_MS), unplannedStopMin: Math.round(unplannedMs / MIN_MS),
+      plannedStopMin: Math.round(plannedMs / MIN_MS), unplannedStopMin: Math.round(unplannedMs / MIN_MS), byReason,
       availability, performance, quality,
       oee: availability != null && performance != null && quality != null ? availability * performance * quality : null,
       energyKwh: Math.round(energyKwh), energyPerUnit: good ? Math.round(energyKwh / good) : null,

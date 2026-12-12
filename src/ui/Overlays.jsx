@@ -2,7 +2,7 @@
 // the production line to monitor.
 import { useEffect } from 'react';
 import { FIELDS } from '../inspector.js';
-import { useLive, useUi } from '../state/store.js';
+import { useLive, useUi, setPage } from '../state/store.js';
 import { chooseLine } from '../scene/FactoryScene.jsx';
 import { WorkCenterPeople } from './PeopleWindow.jsx';
 import { CameraToolbar } from './CameraToolbar.jsx';
@@ -82,6 +82,7 @@ export function LinePicker() {
         </select>
       </label>
       {loading && <span className="muted small">loading…</span>}
+      <button className="dash-switch" onClick={() => setPage('dashboard')} title="All the operations charts on one page (sample data)">▦ Dashboard</button>
       <CameraToolbar />
     </div>
   );

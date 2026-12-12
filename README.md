@@ -268,10 +268,20 @@ line time, so every load shows the same week (`?t=<seconds>` in the URL starts a
     topped up every 4 hours from stores; a buffer between steps fills with what the line makes, so a stop upstream
     empties it ([`src/operations/figures.js`](src/operations/figures.js)).
   - **Performance:** OEE, availability, performance and quality by day over the last 4 weeks; output against target
-    by day, the 4 weeks and this week so far (live); energy per good unit by day; the power the line draws now.
+    by day, the 4 weeks and this week so far (live); stop minutes by reason over 4 weeks (largest first, planned stop
+    or breakdown, with the cumulative share); energy per good unit by day; the power the line draws now.
   - **Quality, stock, demand:** first-pass yield, rework and rejects over 4 weeks and the quality checks' rates; days
     of stock cover against the minimum and maximum (bullet bars); this week's cumulative demand against units made;
     the safety incidents.
+
+- **Dashboard** (▦ Dashboard in the toolbar, or `?view=dashboard` in the URL; **3D view** goes back): every chart on
+  one page, over the 3D view, which keeps running behind it.
+  - **Site overview:** a card per line (units this shift against the target, ahead or behind, the forecast, OEE over
+    4 weeks, the power drawn now, each work centre's state) and the daily OEE of the lines compared over 4 weeks.
+    Clicking a card shows that line below.
+  - **The line chosen:** OEE, output, energy and power tiles; output by hour; the shift's stops; output by day; OEE by
+    day; stop time by reason; energy per unit; buffers; demand; stock cover; quality; safety.
+  - The window's tabs and the dashboard share the same panels ([`src/ui/opsPanels.jsx`](src/ui/opsPanels.jsx)).
 
 Charts follow the project's chart rules: one axis, a legend and end labels, a hover tooltip, and status colours always
 with an icon and a label.

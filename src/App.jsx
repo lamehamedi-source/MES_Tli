@@ -12,6 +12,7 @@ import { PeopleWindow } from './ui/PeopleWindow.jsx';
 import { FlyOverlay } from './ui/FlyOverlay.jsx';
 import { ShiftStrip } from './ui/ShiftStrip.jsx';
 import { OperationsWindow } from './ui/OperationsWindow.jsx';
+import { Dashboard } from './ui/Dashboard.jsx';
 
 export function App() {
   return (
@@ -36,6 +37,7 @@ export function App() {
       <BuildingStatus />
       <LinePicker />
       <ShiftStrip />
+      <Dashboard />
     </>
   );
 }

@@ -14,6 +14,7 @@ export const useUi = create((set) => ({
   configOpen: false,    // the Factory configuration dialog
   peopleOpen: null,     // the Employees window: { lineId?, employeeId? } while open
   opsOpen: null,        // the Operations window: { tab, lineId? } while open
+  page: new URLSearchParams(location.search).get('view') === 'dashboard' ? 'dashboard' : '3d', // the 3D factory or the dashboard
   imports: 0,           // changes to the imported models (lists refresh on change)
   importProblems: [],   // what could not be loaded from the factory repository (files, packages)
   lineSelection: null,  // the line monitored (a line id from site.json) or 'all'; set when the repository loads
@@ -26,6 +27,15 @@ export const useUi = create((set) => ({
   buildingStatus: { text: 'Building: loading…', error: false, visible: true },
   set: (patch) => set(patch),
 }));
+
+/** Show the 3D factory ('3d') or the dashboard ('dashboard'); kept in the URL (?view=dashboard). */
+export function setPage(page) {
+  const url = new URL(location.href);
+  if (page === 'dashboard') url.searchParams.set('view', 'dashboard');
+  else url.searchParams.delete('view');
+  history.replaceState(null, '', url);
+  useUi.setState({ page });
+}
 
 /** Live scene state, sampled from the factory. */
 export const useLive = create(() => ({

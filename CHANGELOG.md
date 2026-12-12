@@ -10,6 +10,11 @@ To release: add your notes under **Unreleased**, then run `npm run release -- pa
 version in `package.json` and turns **Unreleased** into the new version's heading, with the date and commit range.
 
 ## Unreleased
+- **Dashboard:** every operations chart on one page, opened with **▦ Dashboard** in the toolbar or `?view=dashboard`
+  (the 3D view keeps running behind it). A site overview (a card per line: shift output, pace, forecast, OEE, power,
+  work-centre states; the lines' daily OEE compared) and every panel for the line chosen. New charts: stop time by
+  reason over 4 weeks (also in the Performance tab) and the OEE comparison of the lines. The Operations window's tabs
+  and the dashboard share the same panels.
 - **Operations window, part 2:** **Buffers** (levels against target and capacity, state, last 12 hours),
   **Performance** (OEE, availability, performance and quality by day over 4 weeks; output against target, also this
   week live; energy per good unit; power now) and **Quality, stock, demand** (first-pass yield, rework, rejects and

@@ -186,3 +186,49 @@ export function BulletChart({ rows, unit = 'days', ariaLabel }) {
     </div>
   );
 }
+
+/**
+ * Ranked horizontal bars, largest first (a Pareto of losses): rows [{ label, value, color, icon, kind }], one scale
+ * from 0; the value and the running share of the total are written next to each bar. Colour marks the kind (with its
+ * icon and a legend), never the rank.
+ */
+export function RankBars({ rows, unit = 'min', kinds = [], ariaLabel }) {
+  const [hover, setHover] = useState(null);
+  const sorted = rows.filter((r) => r.value > 0).sort((a, b) => b.value - a.value);
+  const total = sorted.reduce((n, r) => n + r.value, 0);
+  const W = 720;
+  const rowH = 24;
+  const m = { l: 200, r: 150, t: 4, b: 20 };
+  const H = m.t + sorted.length * rowH + m.b;
+  const top = niceMax(Math.max(1, ...sorted.map((r) => r.value)));
+  const x = (v) => m.l + (v / top) * (W - m.l - m.r);
+  let run = 0;
+  return (
+    <div className="chart">
+      {kinds.length > 0 && <Legend items={kinds.map((k) => ({ name: `${k.icon} ${k.name}`, color: k.color }))} />}
+      <svg viewBox={`0 0 ${W} ${H}`} role="img" aria-label={ariaLabel} onMouseLeave={() => setHover(null)}>
+        {[0, 0.5, 1].map((k) => (
+          <g key={k}>
+            <line x1={x(k * top)} x2={x(k * top)} y1={m.t} y2={H - m.b} stroke={AXIS} strokeWidth="0.5" />
+            <text x={x(k * top)} y={H - 5} textAnchor="middle" fill={MUTED} fontSize="11">{Math.round(k * top)}</text>
+          </g>
+        ))}
+        {sorted.map((r, i) => {
+          run += r.value;
+          const cy = m.t + i * rowH;
+          return (
+            <g key={r.label} onMouseEnter={() => setHover(i)}>
+              <rect x={0} y={cy} width={W} height={rowH} fill={hover === i ? '#ffffff10' : 'transparent'} />
+              <text x={m.l - 8} y={cy + rowH / 2 + 4} textAnchor="end" fill={INK} fontSize="11">{r.icon ? `${r.icon} ` : ''}{r.label}</text>
+              <path d={`M${m.l},${cy + 5}H${Math.max(m.l + 4, x(r.value)) - 4}q4,0 4,4V${cy + rowH - 9}q0,4 -4,4H${m.l}Z`} fill={r.color ?? SERIES[0]} />
+              <text x={W - m.r + 8} y={cy + rowH / 2 + 4} fill={INK} fontSize="11">{r.value.toLocaleString('en-GB')} {unit} · {Math.round((100 * run) / total)} % cumulative</text>
+            </g>
+          );
+        })}
+      </svg>
+      {hover != null && (
+        <div className="tip small"><b>{sorted[hover].label}</b> · {sorted[hover].value.toLocaleString('en-GB')} {unit} · {Math.round((100 * sorted[hover].value) / total)} % of all stop time{sorted[hover].kind ? ` · ${sorted[hover].kind}` : ''}</div>
+      )}
+    </div>
+  );
+}

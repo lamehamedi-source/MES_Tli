@@ -1,7 +1,7 @@
 // The Operations window (sample data, from the plan run of the operations data):
 // - Shift: per line, output against target, ahead or behind, the forecast, the output hour by hour, and each work
 //   centre's state and stop time this shift.
-// - Buffers, Performance, Quality / stock / demand: see OpsTabs2.jsx.
+// - Buffers, Performance, Quality / stock / demand: the panels in opsPanels.jsx (shared with the dashboard).
 // - Stops: the shift's timeline of planned stops and breakdowns per work centre, and a what-if: remove or move the
 //   planned stops still to come and see the forecast change. Tried on screen only, not saved; the line keeps its plan.
 import { useEffect, useMemo, useState } from 'react';
@@ -10,7 +10,7 @@ import { useOperations } from '../state/operations.js';
 import { STATUS, planTime, hhmm, statusText } from '../operations/status.js';
 import { paceOf } from './ShiftStrip.jsx';
 import { Tile, StateBadge, SERIES, AXIS, INK, MUTED } from './opsCharts.jsx';
-import { BuffersTab, PerformanceTab, QualityTab } from './OpsTabs2.jsx';
+import { BuffersTab, PerformanceTab, QualityTab } from './opsPanels.jsx';
 
 const TABS = [['shift', 'Shift'], ['stops', 'Stops'], ['buffers', 'Buffers'], ['performance', 'Performance'], ['quality', 'Quality, stock, demand']];
 const MIN = 60000;
@@ -73,7 +73,7 @@ export function OperationsWindow() {
 // Shift
 
 /** Minutes of planned and unplanned stop per work centre in the shift up to now (a whole-line stop counts for all). */
-function stopMinutes(run, line, shift, now) {
+export function stopMinutes(run, line, shift, now) {
   const out = {};
   for (const s of run.stopsOf(line.id, shift.start, now)) {
     const a = Math.max(s.a, shift.start);
@@ -122,7 +122,7 @@ function ShiftTab({ plan, line, run, factory }) {
 
 
 /** Cumulative output at each hour of the shift (the hours to come are empty), against the target's straight pace. */
-function HourChart({ line, shift }) {
+export function HourChart({ line, shift }) {
   const [hover, setHover] = useState(null);
   const W = 560;
   const H = 190;
@@ -245,7 +245,7 @@ function StopsTab({ plan, line, run, factory }) {
 const reasonName = (factory, id) => factory.plan.reasonOf(id)?.name ?? id;
 
 /** The shift's stops per work centre (and whole-line stops) on a time axis, with a marker at the plan time now. */
-function Timeline({ stops, shift, now, members, run, factory, edited }) {
+export function Timeline({ stops, shift, now, members, run, factory, edited }) {
   const [hover, setHover] = useState(null);
   const nameOf = (id) => factory.data[id]?.name ?? id;
   const rows = members.flatMap((id) => [
