@@ -174,7 +174,8 @@ function Catalog({ factory }) {
   );
 }
 
-// The operations (sample data): plan time and shift, and the Operations window (shift progress, stops, what-if).
+// The operations (sample data): plan time and shift, and the Operations window (shift, stops and what-if, buffers,
+// performance, quality, stock and demand).
 function Operations() {
   const plan = useLive((s) => s.plan);
   const { storage, error } = useOperations();
@@ -187,6 +188,11 @@ function Operations() {
       <div className="row btns">
         <button onClick={() => useUi.setState({ opsOpen: { tab: 'shift' } })}>Shift…</button>
         <button onClick={() => useUi.setState({ opsOpen: { tab: 'stops' } })}>Stops…</button>
+        <button onClick={() => useUi.setState({ opsOpen: { tab: 'buffers' } })}>Buffers…</button>
+      </div>
+      <div className="row btns">
+        <button onClick={() => useUi.setState({ opsOpen: { tab: 'performance' } })}>Performance…</button>
+        <button onClick={() => useUi.setState({ opsOpen: { tab: 'quality' } })}>Quality, stock…</button>
       </div>
     </>
   );

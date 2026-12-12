@@ -312,3 +312,9 @@ button:disabled { opacity: 0.5; cursor: not-allowed; }
 .chart .legend i.ghost { background: none; border: 1.5px dashed #c9d3de; }
 .chart .legend i.now { width: 2px; background: #c9d3de; border-radius: 0; }
 .chart .tip { margin-top: 4px; padding: 4px 8px; border-radius: 5px; background: #1c222a; border: 1px solid #2c333d; display: inline-block; }
+
+.ops-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(560px, 1fr)); gap: 4px 24px; }
+.chart .legend i.tick { height: 0; width: 14px; border-top: 2px solid #c9d3de; border-radius: 0; vertical-align: 3px; }
+.chart .legend i.partial { opacity: 0.45; }
+.chart .legend i.band { background: #ffffff14; border: 1px solid #ffffff30; }
+.modal.ops .tabs { flex-wrap: wrap; }

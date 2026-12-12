@@ -10,6 +10,10 @@ To release: add your notes under **Unreleased**, then run `npm run release -- pa
 version in `package.json` and turns **Unreleased** into the new version's heading, with the date and commit range.
 
 ## Unreleased
+- **Operations window, part 2:** **Buffers** (levels against target and capacity, state, last 12 hours),
+  **Performance** (OEE, availability, performance and quality by day over 4 weeks; output against target, also this
+  week live; energy per good unit; power now) and **Quality, stock, demand** (first-pass yield, rework, rejects and
+  check rates; days of stock cover against minimum and maximum; this week's demand against output; safety incidents).
 - **Weekend shifts:** the night shift also works on Friday night, and two 12-hour weekend shifts (Saturday and Sunday,
   06:00–18:00 and 18:00–06:00) have a weekend crew per line: 6 crews, 30 fictional employees with roles,
   qualifications and inspection stamps, weekend targets (5 units per shift, LEAP-1B 4) and briefings. Migrations

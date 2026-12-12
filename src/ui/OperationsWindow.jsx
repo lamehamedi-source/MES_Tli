@@ -1,6 +1,7 @@
 // The Operations window (sample data, from the plan run of the operations data):
 // - Shift: per line, output against target, ahead or behind, the forecast, the output hour by hour, and each work
 //   centre's state and stop time this shift.
+// - Buffers, Performance, Quality / stock / demand: see OpsTabs2.jsx.
 // - Stops: the shift's timeline of planned stops and breakdowns per work centre, and a what-if: remove or move the
 //   planned stops still to come and see the forecast change. Tried on screen only, not saved; the line keeps its plan.
 import { useEffect, useMemo, useState } from 'react';
@@ -8,19 +9,18 @@ import { useLive, useUi } from '../state/store.js';
 import { useOperations } from '../state/operations.js';
 import { STATUS, planTime, hhmm, statusText } from '../operations/status.js';
 import { paceOf } from './ShiftStrip.jsx';
+import { Tile, StateBadge, SERIES, AXIS, INK, MUTED } from './opsCharts.jsx';
+import { BuffersTab, PerformanceTab, QualityTab } from './OpsTabs2.jsx';
 
-const TABS = [['shift', 'Shift'], ['stops', 'Stops']];
+const TABS = [['shift', 'Shift'], ['stops', 'Stops'], ['buffers', 'Buffers'], ['performance', 'Performance'], ['quality', 'Quality, stock, demand']];
 const MIN = 60000;
-const BLUE = '#338ced'; // categorical slot 1 (dark): the output series
-const AXIS = '#3a424d';
-const INK = '#c9d3de';
-const MUTED = '#8b96a3';
+const BLUE = SERIES[0]; // the output series
 
 export function OperationsWindow() {
   const open = useUi((s) => s.opsOpen);
   const factory = useUi((s) => s.factory);
   const plan = useLive((s) => s.plan);
-  const { storage } = useOperations();
+  const { storage, ix } = useOperations();
   const [tab, setTab] = useState('shift');
   const [lineId, setLineId] = useState(null);
 
@@ -60,7 +60,10 @@ export function OperationsWindow() {
       <div className="ops-body">
         {!run || !line ? <p className="muted">No operations data for the lines shown.</p>
           : tab === 'shift' ? <ShiftTab plan={plan} line={line} run={run} factory={factory} />
-            : <StopsTab plan={plan} line={line} run={run} factory={factory} />}
+            : tab === 'stops' ? <StopsTab plan={plan} line={line} run={run} factory={factory} />
+              : tab === 'buffers' ? <BuffersTab plan={plan} line={line} run={run} ix={ix} factory={factory} />
+                : tab === 'performance' ? <PerformanceTab plan={plan} line={line} run={run} ix={ix} factory={factory} />
+                  : <QualityTab plan={plan} line={line} run={run} ix={ix} factory={factory} />}
       </div>
     </div>
   );
@@ -117,14 +120,6 @@ function ShiftTab({ plan, line, run, factory }) {
   );
 }
 
-const Tile = ({ label, value, note, warn }) => (
-  <div className="ops-tile"><span className="muted small">{label}</span><b className={warn ? 'warn' : ''}>{value}</b><span className="muted small">{note}</span></div>
-);
-export const StateBadge = ({ s }) => (
-  <span className="state-badge" style={{ borderColor: STATUS[s.state].color }}>
-    <i style={{ background: STATUS[s.state].color }}>{STATUS[s.state].icon}</i>{STATUS[s.state].label}
-  </span>
-);
 
 /** Cumulative output at each hour of the shift (the hours to come are empty), against the target's straight pace. */
 function HourChart({ line, shift }) {

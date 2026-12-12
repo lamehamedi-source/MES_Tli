@@ -265,8 +265,18 @@ line time, so every load shows the same week (`?t=<seconds>` in the URL starts a
   - **Stops:** the shift's timeline of planned stops and breakdowns per work centre (breakdowns show once they
     happen), and a **what-if**: remove or move (±30 min) the planned stops still to come and see the forecast change.
     Tried on screen only, not saved: the line keeps its plan.
+  - **Buffers:** each buffer's level against its target and capacity, its state (✓ OK, ▼ under target, ■ full: blocks
+    the step before, ✕ empty: starves the next step) and its level over the last 12 hours. An incoming buffer is
+    topped up every 4 hours from stores; a buffer between steps fills with what the line makes, so a stop upstream
+    empties it ([`src/operations/figures.js`](src/operations/figures.js)).
+  - **Performance:** OEE, availability, performance and quality by day over the last 4 weeks; output against target
+    by day, the 4 weeks and this week so far (live); energy per good unit by day; the power the line draws now.
+  - **Quality, stock, demand:** first-pass yield, rework and rejects over 4 weeks and the quality checks' rates; days
+    of stock cover against the minimum and maximum (bullet bars); this week's cumulative demand against units made;
+    the safety incidents.
 
-Buffers, performance (OEE history), quality, stock and demand screens come next.
+Charts follow the project's chart rules: one axis, a legend and end labels, a hover tooltip, and status colours always
+with an icon and a label.
 
 | API | What |
 |---|---|
