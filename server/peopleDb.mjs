@@ -24,11 +24,10 @@
 // ?employee=, ?line=, ?work-center=, ?crew=, as the table has them).
 import fs from 'node:fs';
 import path from 'node:path';
-import {
-  database, dbProblem, onOpen, transaction, now, toJson, fromJson, snake, bad, addReference, apiMiddleware, formatDoc, writeIfChanged,
-} from './db.mjs';
+import { database, dbProblem, onOpen, transaction, now, bad, apiMiddleware, formatDoc, writeIfChanged } from './db.mjs';
+import { specTables } from './specTables.mjs';
 import { FACTORY_DIR } from './factoryDb.mjs';
-import { isDate, addMonths, holdsOn, coversLine } from '../src/people/peopleModel.js';
+import { addMonths, holdsOn, coversLine } from '../src/people/peopleModel.js';
 
 export const PEOPLE_FILE = 'people.json';
 
@@ -84,9 +83,6 @@ const ENUMS = {
 };
 const DATES = ['hireDate', 'validFrom', 'validTo', 'grantedOn', 'expiresOn', 'issuedOn'];
 const INTS = ['sortOrder', 'validityMonths', 'maxLevel', 'level', 'minLevel'];
-
-const keyOf = (t) => t.key ?? 'id';
-for (const t of Object.values(TABLES)) for (const [column, [target, label]] of Object.entries(t.refs ?? {})) addReference({ table: t.table, column, target, label });
 
 const SCHEMA = `
 CREATE TABLE IF NOT EXISTS departments (
@@ -146,50 +142,7 @@ CREATE TABLE IF NOT EXISTS work_center_requirements (
 );`;
 
 // ---------------------------------------------------------------------------------------------------------------
-// Rows ↔ document entries
-
-/** A row as a document entry: the spec's keys in order, every key present (null when empty). */
-function entryOf(t, row) {
-  return Object.fromEntries(t.cols.map((k) => {
-    const v = row[snake(k)];
-    return [k, t.json?.includes(k) ? (fromJson(v) ?? null) : (v ?? null)];
-  }));
-}
-/** A row for the API: the entry, plus active and the dates. */
-const outOf = (t) => (row) => ({ ...entryOf(t, row), active: Boolean(row.active), createdAt: row.created_at, updatedAt: row.updated_at, removedAt: row.removed_at });
-
-function insert(d, t, entry, at = now()) {
-  const cols = t.cols.filter((k) => !(t.int && k === 'id' && entry.id == null));
-  d.prepare(`INSERT INTO ${t.table} (${cols.map(snake).join(', ')}, created_at, updated_at) VALUES (${cols.map(() => '?').join(', ')}, ?, ?)`)
-    .run(...cols.map((k) => (t.json?.includes(k) ? toJson(entry[k]) : entry[k] ?? null)), at, at);
-}
-
-// ---------------------------------------------------------------------------------------------------------------
 // Checks (on every create and change; the seed is checked by the same rules)
-
-const rowOf = (d, table, id, key = 'id') => d.prepare(`SELECT * FROM ${table} WHERE ${key} = ?`).get(id);
-
-function validate(d, name, e, selfKey = null) {
-  const t = TABLES[name];
-  for (const k of t.required) if (e[k] === undefined || e[k] === null || e[k] === '') bad(`${k} is needed`);
-  for (const [k, values] of Object.entries(ENUMS[name] ?? {})) if (e[k] != null && !values.includes(e[k])) bad(`${k} is one of ${values.join(', ')}`);
-  for (const k of DATES) if (t.cols.includes(k) && e[k] != null && !isDate(e[k])) bad(`${k} must be a date (YYYY-MM-DD)`);
-  for (const k of INTS) if (t.cols.includes(k) && e[k] != null && !Number.isInteger(e[k])) bad(`${k} must be a whole number`);
-  if (!t.int && typeof e[keyOf(t)] === 'string' && !/^[A-Za-z0-9][A-Za-z0-9._-]{0,60}$/.test(e[keyOf(t)])) bad(`${keyOf(t)}: letters, digits and . _ -`);
-  // references: the row referred to exists and is active
-  for (const [column, [target]] of Object.entries(t.refs ?? {})) {
-    const k = t.cols.find((c) => snake(c) === column);
-    if (e[k] == null) continue;
-    const r = rowOf(d, target, e[k]);
-    if (!r?.active) bad(`${k}: no ${target.replace(/_/g, ' ').replace(/s$/, '')} ${e[k]}`);
-  }
-  for (const k of t.unique ?? []) {
-    if (e[k] == null) continue;
-    const other = d.prepare(`SELECT ${snake(keyOf(t))} AS k FROM ${t.table} WHERE ${snake(k)} = ?`).get(e[k]);
-    if (other && other.k !== selfKey) bad(`${k} ${e[k]} is already used (${other.k})`, 409);
-  }
-  RULES[name]?.(d, e, selfKey);
-}
 
 const scopeOf = (d, roleId) => rowOf(d, 'job_roles', roleId)?.scope;
 const aRole = (id) => `${/^[aeiou]/.test(id) ? 'an' : 'a'} ${id}`;
@@ -250,6 +203,8 @@ const RULES = {
   },
 };
 
+const { insert, rowOf, validate, docOf, resources } = specTables({ tables: TABLES, enums: ENUMS, dates: DATES, ints: INTS, rules: RULES });
+
 // ---------------------------------------------------------------------------------------------------------------
 // First start: fill from people.json (after the factory, whose lines and work centres it refers to)
 
@@ -285,13 +240,7 @@ onOpen((d) => { d.exec(SCHEMA); seed(d); });
 
 /** The people as a document: the active rows of each table, in the order they were added, in the file's shape. */
 export function peopleDoc(d) {
-  const doc = { format: 1, _comment: 'Sample data: fictional employees. The database is the source of truth; npm run export:factory writes this file.' };
-  for (const name of ORDER) {
-    const t = TABLES[name];
-    // in the order the rows were added (new rows at the end), as the factory keeps its layout order
-    doc[name] = d.prepare(`SELECT * FROM ${t.table} WHERE active = 1 ORDER BY rowid`).all().map((r) => entryOf(t, r));
-  }
-  return doc;
+  return docOf(d, ORDER, { format: 1, _comment: 'Sample data: fictional employees. The database is the source of truth; npm run export:factory writes this file.' });
 }
 
 /** Write people.json from the database into dir (default public/factory). → the files written */
@@ -304,47 +253,7 @@ export async function exportPeople(dir = FACTORY_DIR) {
 // ---------------------------------------------------------------------------------------------------------------
 // API
 
-function resource(name) {
-  const t = TABLES[name];
-  const key = keyOf(t);
-  const col = snake(key);
-  const out = outOf(t);
-  const pick = (body) => Object.fromEntries(t.cols.filter((k) => k in body).map((k) => [k, body[k]]));
-  const r = { table: t.table, key: col, out, filters: t.filters, order: t.order ?? (t.int ? 'id' : col) };
-  if (t.readOnly) return r;
-  r.create = (d, body) => {
-    const e = Object.fromEntries(t.cols.map((k) => [k, null]));
-    Object.assign(e, pick(body));
-    if (t.int) e.id = null; // the database numbers the row
-    else if (rowOf(d, t.table, e[key], col)) bad(`${e[key]} already exists`, 409);
-    validate(d, name, e);
-    insert(d, t, e);
-    const id = t.int ? d.prepare('SELECT last_insert_rowid() AS id').get().id : e[key];
-    return out(rowOf(d, t.table, id, col));
-  };
-  r.update = (d, id, body) => {
-    const row = rowOf(d, t.table, id, col);
-    if (!row?.active) bad(`no ${name} ${id}`, 404);
-    const before = entryOf(t, row);
-    const e = { ...before, ...pick(body), [key]: before[key] }; // the key does not change
-    validate(d, name, e, row[col]);
-    const cols = t.cols.filter((k) => k !== key);
-    d.prepare(`UPDATE ${t.table} SET ${cols.map((k) => `${snake(k)} = ?`).join(', ')}, updated_at = ? WHERE ${col} = ?`)
-      .run(...cols.map((k) => (t.json?.includes(k) ? toJson(e[k]) : e[k] ?? null)), now(), row[col]);
-    return out(rowOf(d, t.table, row[col], col));
-  };
-  r.remove = (d, id) => {
-    const row = rowOf(d, t.table, id, col);
-    if (!row?.active) bad(`no ${name} ${id}`, 404);
-    const at = now();
-    d.prepare(`UPDATE ${t.table} SET active = 0, removed_at = ?, updated_at = ? WHERE ${col} = ?`).run(at, at, row[col]);
-    return out(rowOf(d, t.table, row[col], col));
-  };
-  return r;
-}
-
-const kebab = (s) => s.replace(/[A-Z]/g, (c) => `-${c.toLowerCase()}`);
-const RESOURCES = Object.fromEntries(ORDER.map((name) => [kebab(name), resource(name)]));
+const RESOURCES = resources(ORDER);
 
 /** Connect-style middleware for /api/people and the people tables. */
 export const peopleDbMiddleware = (base = '/') => apiMiddleware(base, { docs: { people: peopleDoc }, resources: RESOURCES });

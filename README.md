@@ -210,13 +210,48 @@ server and the app ([`src/people/peopleModel.js`](src/people/peopleModel.js)).
 | `GET /api/people` | The whole document, the same shape as `people.json`. |
 | `/api/employees`, `/api/departments`, `/api/shifts`, `/api/crews`, `/api/qualification-types`, `/api/employee-roles`, `/api/employee-qualifications`, `/api/inspection-stamps`, `/api/work-center-requirements` | `GET` (filters such as `?employee=`, `?line=`, `?work-center=`, `?crew=`; `?all=1`), `POST`, `PUT /<id>`, `DELETE /<id>` (deactivates). `/api/job-roles` is read-only. |
 
+### Operations data (sample)
+
+The planning and shop-floor data that line-status screens need (shift progress, stops, buffers, quality, stock,
+demand, energy, safety) are tables in the same database, seeded from
+[`public/factory/operations.json`](public/factory/operations.json) and exported to it
+([`server/operationsDb.mjs`](server/operationsDb.mjs)). All values are illustrative.
+
+| Table | What |
+|---|---|
+| `plan_settings` | The **plan clock** (`clock`: the simulation starts at Monday 06:00 of the current week, 1 s of line time = 400 s of plan time, so one LEAP-1A takt of 18 s = 2 h) and the history (`history`: 28 days, random seed). |
+| `line_targets` | Units per shift and line, with dates (`validFrom`, `validTo`, no overlaps). |
+| `stop_reasons` | Planned (briefing, preventive maintenance, changeover, calibration, AFP head change) and unplanned reasons, with how often (`perWeek`) and how long (`meanMinutes`) unplanned stops happen. |
+| `planned_stops` | Recurring planned stops per line or work centre: days, start time, minutes. |
+| `buffers` | Buffers between work centres: capacity, unit, target level. |
+| `quality_checks` | Reject and rework rates and rework time per work centre. |
+| `inventory_items` | Raw material, WIP and finished stock per line: per unit, on hand, minimum and maximum days of cover. |
+| `demand` | Units wanted per line and day of the plan week. |
+| `energy_profiles` | kW per work centre when running, waiting and stopped. |
+| `incidents` | Past safety events (near-miss, first aid, lost time), as days before the plan start. |
+
+The figures come from this data and the simulation, the same on every load
+([`src/operations/opsModel.js`](src/operations/opsModel.js)): the shift at any moment, the target, the planned
+stops, **unplanned breakdowns drawn from the seed** (per line and week, from the stop reasons' rates), each work
+centre's state (running, planned stop, unplanned stop, off shift), its power, the quality outcome of a unit, days of
+stock cover, days without an incident, and four weeks of daily history (target, output, good, rework, rejects, stop
+minutes, availability, performance, quality, OEE, energy per unit). The app reads them at start
+([`src/state/operations.js`](src/state/operations.js)); the screens that show them come later.
+
+| API | What |
+|---|---|
+| `GET /api/operations` | The whole document, the same shape as `operations.json`. |
+| `/api/plan-settings`, `/api/line-targets`, `/api/stop-reasons`, `/api/planned-stops`, `/api/buffers`, `/api/quality-checks`, `/api/inventory-items`, `/api/demand`, `/api/energy-profiles`, `/api/incidents` | `GET` (`?all=1`), `POST`, `PUT /<id>`, `DELETE /<id>` (deactivates). The server checks each write (for example, a planned stop's work centre must be on its line, rates add up to at most 1, a stop reason in use can't be removed). |
+
 ### One data layer
 
 The factory, the people and the preferences share one database and one data layer
 ([`server/db.mjs`](server/db.mjs)): rows are deactivated, not deleted; references between tables (also between the
 factory and the people) keep a row in use from being removed; every change through the API is written to
 **`audit_log`** (who: the sign-on user or the user chosen under Personalization, when, the table and row, before and
-after); and the seed and export files share one format. `RTFDT_READONLY=1` refuses every write.
+after); and the seed and export files share one format. The people and operations tables are described once each
+(columns, enums, dates, references, rules) and served by one shared table engine
+([`server/specTables.mjs`](server/specTables.mjs)). `RTFDT_READONLY=1` refuses every write.
 
 **Migrations** bring an existing database up to date with new data the app needs: each runs once, in a transaction,
 when the server starts, and is recorded in the `migrations` table (id, when, what it did); its changes are audited
@@ -320,7 +355,7 @@ Behind the showcase engine are three lines (files in `public/factory/lines/`, lo
 
 ### Engine line and AGVs
 
-Each engine rides on its own AGV (automated guided vehicle). The line works in a **pulse**: during the work time at each station the next parts appear on the engine, then **all AGVs move one station forward together**. A new HP core module waits in the incoming buffer before station 1, and the finished engine leaves after station 7 toward the test cell. The AGV beacon is green while the AGV is stopped and flashes amber while it moves. For the demo, one takt is 18 s: 14 s of work and 4 s of transfer.
+Each engine rides on its own AGV (automated guided vehicle). The line works in a **pulse**: during the work time at each station the next parts appear on the engine, then **all AGVs move one station forward together**. A new HP core module waits in the incoming buffer before station 1, and the finished engine leaves after station 7 toward the test cell. The AGV beacon is green while the AGV is stopped and flashes amber while it moves. For the demo, one takt is 18 s: 14 s of work and 4 s of transfer; on the plan clock that is 2 h (see Operations data).
 
 | # | Station | Installed here |
 |---|---------|----------------|

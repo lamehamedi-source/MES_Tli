@@ -519,3 +519,17 @@ addMigration('2026-12-07-nacelle-milk-run', (d) => {
   notes.push('added milkRun to the flow setup');
   return notes.join('; ');
 });
+
+// The plan clock (operations data, server/operationsDb.mjs) makes one LEAP-1A takt 2 h of plan time (LEAP-1B: 20 s of
+// line time, 2 h 13 min). The work centres' takt text said "1 shift": bring it in line where it still says so.
+const PLAN_TAKT = { 'leap1a-engine': '2 h (sample value, plan clock)', 'leap1a-nacelle': '2 h, the takt of the LEAP-1A line (sample value, plan clock)', 'leap1b-engine': '2 h 13 min (sample value, plan clock)' };
+addMigration('2026-12-12-plan-clock-takt', (d) => {
+  const rows = d.prepare("SELECT id, line_id, takt_time FROM work_centers WHERE active = 1 AND takt_time = '1 shift (sample value)'").all();
+  const at = now();
+  for (const r of rows) {
+    if (!PLAN_TAKT[r.line_id]) continue;
+    d.prepare('UPDATE work_centers SET takt_time = ?, updated_at = ? WHERE id = ?').run(PLAN_TAKT[r.line_id], at, r.id);
+    audit(d, { actor: 'migration', table: 'work_centers', rowId: r.id, action: 'update', before: { taktTime: r.takt_time }, after: { taktTime: PLAN_TAKT[r.line_id] } });
+  }
+  return `takt text updated on ${rows.length} work centres`;
+});

@@ -10,6 +10,17 @@ To release: add your notes under **Unreleased**, then run `npm run release -- pa
 version in `package.json` and turns **Unreleased** into the new version's heading, with the date and commit range.
 
 ## Unreleased
+- **Operations sample data** for line-status screens (data only, no new screens yet): new database tables
+  `plan_settings`, `line_targets`, `stop_reasons`, `planned_stops`, `buffers`, `quality_checks`, `inventory_items`,
+  `demand`, `energy_profiles` and `incidents`, seeded from and exported to `factory/operations.json`, with the API
+  `/api/operations` and a checked API per table. A **plan clock** maps the simulation to real hours (one LEAP-1A
+  takt = 2 h, starting Monday 06:00). `src/operations/opsModel.js` derives shifts, targets, planned stops, seeded
+  unplanned breakdowns, work-centre states, power, quality outcomes, stock cover, days without incident and four
+  weeks of daily history with OEE. The app loads it at start.
+- **Takt text** of the work centres changed from "1 shift" to the plan-clock takt (2 h; 2 h 13 min on LEAP-1B), by
+  the migration `2026-12-12-plan-clock-takt`.
+- **One table engine** (`server/specTables.mjs`) now serves the people and the operations tables; the people export
+  is unchanged.
 - **Camera toolbar** next to the line picker: Orbit / Fly mode, **Fly to** the selection (also F or a double-click,
   like "focus selection" in the Godot editor; it follows a moving AGV), and Home, Top and Overview views. It
   replaces the Fly switch in the panel.

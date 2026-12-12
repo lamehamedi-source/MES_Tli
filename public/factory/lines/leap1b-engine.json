@@ -68,7 +68,7 @@
       "sample": true,
       "description": "The HP core module (HP compressor, combustor, HP turbine) arrives from the core supplier and is placed on the line's AGV cart.",
       "operators": 2,
-      "taktTime": "1 shift (sample value)",
+      "taktTime": "2 h 13 min (sample value, plan clock)",
       "tooling": "Overhead crane, transfer fixture, RFID reader, borescope",
       "tasks": [
         "Receive the core module on its transport stand and transfer it to the AGV cradle",
@@ -82,7 +82,7 @@
       "sample": true,
       "description": "The LP turbine module and LP shaft are installed behind the core.",
       "operators": 2,
-      "taktTime": "1 shift (sample value)",
+      "taktTime": "2 h 13 min (sample value, plan clock)",
       "tooling": "Shaft insertion tool, torque multiplier, laser projector",
       "tasks": [
         "Install the LP turbine module on the turbine rear flange",
@@ -96,7 +96,7 @@
       "sample": true,
       "description": "The fan hub frame and booster (LP compressor) are mated to the front of the core.",
       "operators": 3,
-      "taktTime": "1 shift (sample value)",
+      "taktTime": "2 h 13 min (sample value, plan clock)",
       "tooling": "Module mating fixture, run-out gauges, overhead crane",
       "tasks": [
         "Mate the fan hub frame and booster to the core front flange",
@@ -110,7 +110,7 @@
       "sample": true,
       "description": "The composite fan blades are fitted to the fan disk, then the spinner.",
       "operators": 2,
-      "taktTime": "1 shift (sample value)",
+      "taktTime": "2 h 13 min (sample value, plan clock)",
       "tooling": "Blade installation tool, balance weights, torque wrenches",
       "tasks": [
         "Install the 18 fan blades in their moment-weighted order",
@@ -124,7 +124,7 @@
       "sample": true,
       "description": "Engine 'dressing': the accessory gearbox, harnesses, tubes and sensors are installed, then the core cowl.",
       "operators": 3,
-      "taktTime": "1 shift (sample value)",
+      "taktTime": "2 h 13 min (sample value, plan clock)",
       "tooling": "Harness boards, torque-controlled tools, leak tester",
       "tasks": [
         "Install the accessory gearbox and its drive",
@@ -138,7 +138,7 @@
       "sample": true,
       "description": "The nacelle arrives complete from the nacelle supplier and is installed on the engine (no in-house nacelle line for the 1B in this sample).",
       "operators": 3,
-      "taktTime": "1 shift (sample value)",
+      "taktTime": "2 h 13 min (sample value, plan clock)",
       "tooling": "Cowl handling dollies, gap and step gauges",
       "tasks": [
         "Receive the supplier nacelle and check its documents",
@@ -152,7 +152,7 @@
       "sample": true,
       "description": "Final quality checks before the engine leaves the line for the test cell and shipping.",
       "operators": 2,
-      "taktTime": "1 shift (sample value)",
+      "taktTime": "2 h 13 min (sample value, plan clock)",
       "tooling": "Vision inspection cameras, borescope, build-record terminal",
       "tasks": [
         "Automated vision inspection of the externals",

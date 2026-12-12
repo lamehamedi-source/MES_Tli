@@ -14,6 +14,7 @@ import { loadConfig, useConfig } from '../config/factoryConfig.js';
 import { ProductLabels } from './ProductLabels.jsx';
 import { TagBoards } from './TagBoards.jsx';
 import { loadPeople } from '../state/people.js';
+import { loadOperations } from '../state/operations.js';
 import { NacellePartLabels } from './NacellePartLabels.jsx';
 
 // the repository is read once per page (a reload reads it again); imported models once per session
@@ -22,7 +23,7 @@ const importReports = {};
 let built = 0;
 function repository() {
   // the user's preferences come first: they say which line to show
-  return (repoPromise ??= Promise.all([loadRepository(), loadPersonalization(), loadPeople()]).then(([repo]) => {
+  return (repoPromise ??= Promise.all([loadRepository(), loadPersonalization(), loadPeople(), loadOperations()]).then(([repo]) => {
     repo.problems.push(...applyCatalog(repo));
     const choices = [...repo.site.lines.filter((l) => repo.lines[l.id]).map((l) => ({ id: l.id, name: l.name, type: l.type })), { id: 'all', name: 'All lines', type: 'all' }];
     const wanted = new URLSearchParams(location.search).get('line') ?? useUi.getState().preferredLine ?? repo.site.defaultLine;

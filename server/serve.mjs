@@ -9,6 +9,7 @@ import { configFileMiddleware, CONFIG_FILE } from './configFile.mjs';
 import { factoryRepoMiddleware, FACTORY_DIR } from './factoryRepo.mjs';
 import { factoryDbMiddleware } from './factoryDb.mjs';
 import { peopleDbMiddleware } from './peopleDb.mjs';
+import { operationsDbMiddleware } from './operationsDb.mjs';
 import { personalizationMiddleware, DB_FILE } from './personalization.mjs';
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..', 'dist');
@@ -21,9 +22,10 @@ const factoryRepo = factoryRepoMiddleware('/');
 const personalization = personalizationMiddleware('/');
 const factoryDb = factoryDbMiddleware('/');
 const peopleDb = peopleDbMiddleware('/');
+const operationsDb = operationsDbMiddleware('/');
 
 http.createServer((req, res) => {
-  config(req, res, () => factoryRepo(req, res, () => personalization(req, res, () => factoryDb(req, res, () => peopleDb(req, res, async () => {
+  config(req, res, () => factoryRepo(req, res, () => personalization(req, res, () => factoryDb(req, res, () => peopleDb(req, res, () => operationsDb(req, res, async () => {
     if (req.method !== 'GET' && req.method !== 'HEAD') { res.statusCode = 405; return res.end(); }
     let rel = decodeURIComponent((req.url || '/').split('?')[0]);
     if (rel.endsWith('/')) rel += 'index.html';
@@ -37,7 +39,7 @@ http.createServer((req, res) => {
       res.statusCode = 404;
       res.end('Not found');
     }
-  })))));
+  }))))));
 }).listen(port, host, () => {
   console.log(`Smart Factory 3D on http://${host}:${port}  (configuration: ${CONFIG_FILE}, factory: ${FACTORY_DIR}, database: ${DB_FILE})`);
 });

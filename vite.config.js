@@ -6,6 +6,7 @@ import { configFileMiddleware } from './server/configFile.mjs';
 import { factoryRepoMiddleware } from './server/factoryRepo.mjs';
 import { factoryDbMiddleware } from './server/factoryDb.mjs';
 import { peopleDbMiddleware } from './server/peopleDb.mjs';
+import { operationsDbMiddleware } from './server/operationsDb.mjs';
 import { personalizationMiddleware } from './server/personalization.mjs';
 
 // Build stamp: version (package.json), commit, and build time. Shown in the app and written to dist/version.json.
@@ -32,6 +33,7 @@ const rtfdtFile = () => ({
     server.middlewares.use(factoryRepoMiddleware(server.config.base));
     server.middlewares.use(factoryDbMiddleware(server.config.base));
     server.middlewares.use(peopleDbMiddleware(server.config.base));
+    server.middlewares.use(operationsDbMiddleware(server.config.base));
     server.middlewares.use(personalizationMiddleware(server.config.base));
   },
   configurePreviewServer(server) {
@@ -39,6 +41,7 @@ const rtfdtFile = () => ({
     server.middlewares.use(factoryRepoMiddleware(server.config.base));
     server.middlewares.use(factoryDbMiddleware(server.config.base));
     server.middlewares.use(peopleDbMiddleware(server.config.base));
+    server.middlewares.use(operationsDbMiddleware(server.config.base));
     server.middlewares.use(personalizationMiddleware(server.config.base));
   },
 });

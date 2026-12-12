@@ -222,7 +222,7 @@
       "sample": true,
       "description": "Robot-based automated fibre placement cell, laid out like a Coriolis Composites robot cell (proposed supplier): an industrial robot on a riser and a creel cabinet ride one rail car along a long linear track; a flexible tow bundle feeds 8 tows from the creel along the arm into a compact head on a quick-change plate, with a docking station for head changes; a positioner turns the curved layup tool so each course is laid straight down. The laid-up inlet fixed-structure panel then goes to cure before inlet cowl assembly at N1.",
       "operators": 1,
-      "taktTime": "1 shift (sample value)",
+      "taktTime": "2 h, the takt of the LEAP-1A line (sample value, plan clock)",
       "tooling": "Robot on rail car with riser, creel cabinet, tow feed bundle, compact 8-tow AFP head and conformable vacuum ply gripper on quick-change plates, two-slot docking station, kit table of pre-cut plies, positioner, curved inlet panel layup tool",
       "tasks": [
         "Clean and prepare the curved layup tool; load it on the positioner",
@@ -238,7 +238,7 @@
       "sample": true,
       "description": "The inlet cowl is assembled lip-down on a turning table: lip skin, acoustic inner barrel and outer barrel.",
       "operators": 2,
-      "taktTime": "1 shift (sample value)",
+      "taktTime": "2 h, the takt of the LEAP-1A line (sample value, plan clock)",
       "tooling": "Turning assembly table, drilling templates, contour gauges",
       "tasks": [
         "Fit the acoustic inner barrel to the forward and aft bulkheads",
@@ -252,7 +252,7 @@
       "sample": true,
       "description": "The left- and right-hand fan cowl halves are assembled on fixtures, with hinges and latches.",
       "operators": 2,
-      "taktTime": "1 shift (sample value)",
+      "taktTime": "2 h, the takt of the LEAP-1A line (sample value, plan clock)",
       "tooling": "Cowl fixtures, latch rigging tools",
       "tasks": [
         "Install hinge fittings on the upper edge",
@@ -266,7 +266,7 @@
       "sample": true,
       "description": "The thrust reverser halves are assembled on fixtures: translating sleeve, cascades and actuators.",
       "operators": 3,
-      "taktTime": "1 shift (sample value)",
+      "taktTime": "2 h, the takt of the LEAP-1A line (sample value, plan clock)",
       "tooling": "Reverser fixtures, actuator rig, functional test box",
       "tasks": [
         "Install the cascade segments",
@@ -280,7 +280,7 @@
       "sample": true,
       "description": "The panels for one engine are checked and loaded onto the kit AGV, which delivers them to engine station 6 once per takt.",
       "operators": 1,
-      "taktTime": "1 shift (sample value)",
+      "taktTime": "2 h, the takt of the LEAP-1A line (sample value, plan clock)",
       "tooling": "Kit AGV, RFID reader",
       "tasks": [
         "Check part and serial numbers against the engine build order",
