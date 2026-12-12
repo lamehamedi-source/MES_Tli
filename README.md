@@ -181,11 +181,10 @@ certifications have **levels and expiry dates**; work centres say what their ope
 fictional people, filled on first start from [`public/factory/people.json`](public/factory/people.json) and written
 back by `npm run export:factory`. The published page reads that file.
 
-**Shifts:** early (A, 06:00–14:00) and late (B, 14:00–22:00) Monday to Friday, night (C, 22:00–06:00) Monday to
-Friday nights, and two 12-hour **weekend shifts** (WD 06:00–18:00 and WN 18:00–06:00, Saturday and Sunday), so the
-lines work from Friday through to Monday morning. Each line has a crew per weekday shift (A, B) and a smaller weekend
-crew per weekend shift (a supervisor, an inspector with a stamp, and three operators who each cover a few work
-centres, qualified for what they require). The migration `2026-12-12-weekend-shifts` adds them to existing databases.
+**Shifts:** the lines run **24/7** on three shifts every day: early (A, 06:00–14:00), late (B, 14:00–22:00) and
+night (C, 22:00–06:00). Each line has a crew per shift; the night crews (a supervisor and deputy, two inspectors with
+stamps, and six operators who each cover a few work centres, qualified for what they require) were added by the
+migrations `2026-12-12-weekend-shifts` and `2026-12-12-shifts-24-7`, which bring existing databases up to date.
 
 | Table | One row per | Main columns |
 |---|---|---|
@@ -232,7 +231,7 @@ demand, energy, safety) are tables in the same database, seeded from
 | `buffers` | Buffers between work centres: capacity, unit, target level. |
 | `quality_checks` | Reject and rework rates and rework time per work centre. |
 | `inventory_items` | Raw material, WIP and finished stock per line: per unit, on hand, minimum and maximum days of cover. |
-| `demand` | Units wanted per line and day of the plan week. |
+| `demand` | Units wanted per line and day (the plan week and the next, weekends included). |
 | `energy_profiles` | kW per work centre when running, waiting and stopped. |
 | `incidents` | Past safety events (near-miss, first aid, lost time), as days before the plan start. |
 
@@ -246,9 +245,8 @@ minutes, availability, performance, quality, OEE, energy per unit). The app read
 
 **The lines run on the plan clock** ([`src/operations/planRun.js`](src/operations/planRun.js)): a line works only
 during its shifts, and a stop anywhere holds it (a pulse line moves all its AGVs together; the nacelle line works in
-step with the LEAP-1A line, so a stop on either holds both). The AGVs really wait, so stops cost output. With the
-weekend shifts the lines work around the clock; any time without a shift is skipped (the clock jumps to the next
-shift start). Everything is a pure function of the
+step with the LEAP-1A line, so a stop on either holds both). The AGVs really wait, so stops cost output. The lines
+work around the clock; any time without a shift would be skipped (the clock jumps to the next shift start). Everything is a pure function of the
 line time, so every load shows the same week (`?t=<seconds>` in the URL starts at a given line time).
 
 **Screens** (all sample data):

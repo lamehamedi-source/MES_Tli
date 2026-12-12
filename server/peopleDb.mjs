@@ -262,6 +262,8 @@ const WEEKEND_NAMES = [
 
 addMigration('2026-12-12-weekend-shifts', (d) => {
   if (d.prepare("SELECT 1 FROM shifts WHERE id = 'WD'").get()) return 'already in the data';
+  // superseded by 2026-12-12-shifts-24-7: data that already runs every shift on Saturday has its weekend people
+  if ((fromJson(d.prepare("SELECT days FROM shifts WHERE id = 'C'").get()?.days) ?? []).includes('sat')) return 'already in the data (24/7 shifts)';
   if (!d.prepare("SELECT 1 FROM shifts WHERE id = 'C' AND active = 1").get()) return 'skipped: no night shift C';
   const at = now();
   const notes = [];
@@ -342,6 +344,55 @@ addMigration('2026-12-12-weekend-shifts', (d) => {
   }
   notes.push(`weekend shifts WD and WN, 6 weekend crews, ${people} employees`);
   return notes.join('; ');
+});
+
+// Migration: the lines run 24/7 on the same three shifts (early, late, night) every day, replacing the 12-hour weekend
+// shifts. Per line, the two weekend crews become the night crew (the night shift had none); the weekend shifts and
+// crews are deactivated.
+const ALL_DAYS = ['mon', 'tue', 'wed', 'thu', 'fri', 'sat', 'sun'];
+addMigration('2026-12-12-shifts-24-7', (d) => {
+  const at = now();
+  const notes = [];
+  const deactivate = (table, id, key = 'id') => {
+    const before = d.prepare(`SELECT * FROM ${table} WHERE ${key} = ?`).get(id);
+    if (!before?.active) return;
+    d.prepare(`UPDATE ${table} SET active = 0, removed_at = ?, updated_at = ? WHERE ${key} = ?`).run(at, at, id);
+    audit(d, { actor: 'migration', table, rowId: id, action: 'remove', before, after: null });
+  };
+  for (const id of ['A', 'B', 'C']) {
+    const row = d.prepare('SELECT days, active FROM shifts WHERE id = ?').get(id);
+    if (!row?.active) continue;
+    const days = fromJson(row.days) ?? [];
+    if (ALL_DAYS.every((x) => days.includes(x))) continue;
+    d.prepare('UPDATE shifts SET days = ?, updated_at = ? WHERE id = ?').run(toJson(ALL_DAYS), at, id);
+    audit(d, { actor: 'migration', table: 'shifts', rowId: id, action: 'update', before: { days }, after: { days: ALL_DAYS } });
+    notes.push(`shift ${id} every day`);
+  }
+  for (const L of WEEKEND_LINES) {
+    const wd = d.prepare('SELECT * FROM crews WHERE id = ?').get(`${L.prefix}-wd`);
+    const wn = d.prepare('SELECT * FROM crews WHERE id = ?').get(`${L.prefix}-wn`);
+    if (!wd?.active && !wn?.active) continue;
+    const night = `${L.prefix}-c`;
+    if (!d.prepare('SELECT 1 FROM crews WHERE id = ?').get(night)) {
+      const entry = { id: night, name: `${L.label} crew C`, lineId: L.lineId, shiftId: 'C', leaderId: (wd ?? wn).leader_id };
+      validate(d, 'crews', entry);
+      insert(d, TABLES.crews, entry, at);
+      audit(d, { actor: 'migration', table: 'crews', rowId: night, action: 'create', after: entry });
+    }
+    for (const crew of [wd, wn].filter((c) => c?.active)) {
+      for (const e of d.prepare('SELECT * FROM employees WHERE crew_id = ? AND active = 1').all(crew.id)) {
+        const jobTitle = /^Line supervisor/.test(e.job_title ?? '') ? 'Line supervisor, night shift' : e.job_title;
+        d.prepare('UPDATE employees SET crew_id = ?, job_title = ?, updated_at = ? WHERE id = ?').run(night, jobTitle, at, e.id);
+        audit(d, { actor: 'migration', table: 'employees', rowId: e.id, action: 'update', before: { crewId: e.crew_id, jobTitle: e.job_title }, after: { crewId: night, jobTitle } });
+      }
+      deactivate('crews', crew.id);
+    }
+    notes.push(`night crew ${night}`);
+  }
+  for (const id of ['WD', 'WN']) {
+    if (d.prepare('SELECT active FROM shifts WHERE id = ?').get(id)?.active) { deactivate('shifts', id); notes.push(`shift ${id} off`); }
+  }
+  return notes.length ? notes.join('; ') : 'already in the data';
 });
 
 // ---------------------------------------------------------------------------------------------------------------

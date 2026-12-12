@@ -14,11 +14,11 @@ version in `package.json` and turns **Unreleased** into the new version's headin
   **Performance** (OEE, availability, performance and quality by day over 4 weeks; output against target, also this
   week live; energy per good unit; power now) and **Quality, stock, demand** (first-pass yield, rework, rejects and
   check rates; days of stock cover against minimum and maximum; this week's demand against output; safety incidents).
-- **Weekend shifts:** the night shift also works on Friday night, and two 12-hour weekend shifts (Saturday and Sunday,
-  06:00–18:00 and 18:00–06:00) have a weekend crew per line: 6 crews, 30 fictional employees with roles,
-  qualifications and inspection stamps, weekend targets (5 units per shift, LEAP-1B 4) and briefings. Migrations
-  `2026-12-12-weekend-shifts` and `2026-12-12-weekend-targets` add them to existing databases. The lines now work
-  from Friday through to Monday.
+- **24/7 lines:** the early, late and night shifts run every day, with the weekday targets and the shift-start
+  briefings every day. The night shift has a crew per line (30 fictional employees with roles, qualifications and
+  inspection stamps), and Saturday and Sunday have demand like weekdays. Migrations `2026-12-12-weekend-shifts`,
+  `2026-12-12-shifts-24-7` and `2026-12-12-shifts-24-7-operations` bring existing databases up to date (the 12-hour
+  weekend shifts they added first are deactivated).
 - **The lines run on the plan clock.** A line works only during its shifts; planned stops and the seeded breakdowns
   hold it (the nacelle line and the LEAP-1A line hold together), so the AGVs wait and stops cost output. Nights and
   weekends are skipped.

@@ -264,6 +264,49 @@ addMigration('2026-12-12-weekend-targets', (d) => {
   return `weekend targets and briefings on ${n} lines`;
 });
 
+// Migration: 24/7 lines (people migration 2026-12-12-shifts-24-7). The weekday targets apply every day: the weekend
+// targets and weekend briefings are deactivated, the shift-start briefings run every day, and Saturday and Sunday get
+// demand like weekdays.
+const DAYS_7 = ['mon', 'tue', 'wed', 'thu', 'fri', 'sat', 'sun'];
+const WEEKEND_DEMAND = { 'leap1a-engine': { 5: 10, 6: 11, 12: 11, 13: 10 }, 'leap1b-engine': { 5: 7, 6: 8, 12: 8, 13: 7 } };
+addMigration('2026-12-12-shifts-24-7-operations', (d) => {
+  const at = now();
+  const notes = [];
+  const remove = (table, row) => {
+    d.prepare(`UPDATE ${table} SET active = 0, removed_at = ?, updated_at = ? WHERE id = ?`).run(at, at, row.id);
+    audit(d, { actor: 'migration', table, rowId: row.id, action: 'remove', before: row, after: null });
+  };
+  const targets = d.prepare("SELECT * FROM line_targets WHERE active = 1 AND shift_id IN ('WD', 'WN')").all();
+  for (const r of targets) remove('line_targets', r);
+  if (targets.length) notes.push(`${targets.length} weekend targets off`);
+  const briefings = d.prepare("SELECT * FROM planned_stops WHERE active = 1 AND reason_id = 'briefing'").all();
+  let off = 0;
+  let widened = 0;
+  for (const r of briefings) {
+    const days = JSON.parse(r.days);
+    if (days.length === 2 && days.includes('sat') && days.includes('sun')) { remove('planned_stops', r); off++; continue; }
+    if (DAYS_7.every((x) => days.includes(x))) continue;
+    d.prepare('UPDATE planned_stops SET days = ?, updated_at = ? WHERE id = ?').run(JSON.stringify(DAYS_7), at, r.id);
+    audit(d, { actor: 'migration', table: 'planned_stops', rowId: r.id, action: 'update', before: { days }, after: { days: DAYS_7 } });
+    widened++;
+  }
+  if (off || widened) notes.push(`${off} weekend briefings off, ${widened} briefings every day`);
+  let added = 0;
+  for (const [lineId, days] of Object.entries(WEEKEND_DEMAND)) {
+    if (!d.prepare('SELECT 1 FROM production_lines WHERE id = ? AND active = 1').get(lineId)) continue;
+    for (const [dayOffset, quantity] of Object.entries(days)) {
+      if (d.prepare('SELECT 1 FROM demand WHERE active = 1 AND line_id = ? AND day_offset = ?').get(lineId, Number(dayOffset))) continue;
+      const entry = { lineId, dayOffset: Number(dayOffset), quantity };
+      validate(d, 'demand', entry);
+      insert(d, TABLES.demand, entry, at);
+      audit(d, { actor: 'migration', table: 'demand', rowId: d.prepare('SELECT last_insert_rowid() AS id').get().id, action: 'create', after: entry });
+      added++;
+    }
+  }
+  if (added) notes.push(`${added} weekend demand rows`);
+  return notes.length ? notes.join('; ') : 'already in the data';
+});
+
 // ---------------------------------------------------------------------------------------------------------------
 // The document (GET /api/operations, operations.json)
 

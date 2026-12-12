@@ -14,13 +14,7 @@
     {"id":6,"lineId":"leap1a-nacelle","shiftId":"C","units":3,"validFrom":"2026-01-01","validTo":null},
     {"id":7,"lineId":"leap1b-engine","shiftId":"A","units":3,"validFrom":"2026-01-01","validTo":null},
     {"id":8,"lineId":"leap1b-engine","shiftId":"B","units":3,"validFrom":"2026-01-01","validTo":null},
-    {"id":9,"lineId":"leap1b-engine","shiftId":"C","units":2,"validFrom":"2026-01-01","validTo":null},
-    {"id":10,"lineId":"leap1a-engine","shiftId":"WD","units":5,"validFrom":"2026-01-01","validTo":null},
-    {"id":11,"lineId":"leap1a-engine","shiftId":"WN","units":5,"validFrom":"2026-01-01","validTo":null},
-    {"id":12,"lineId":"leap1a-nacelle","shiftId":"WD","units":5,"validFrom":"2026-01-01","validTo":null},
-    {"id":13,"lineId":"leap1a-nacelle","shiftId":"WN","units":5,"validFrom":"2026-01-01","validTo":null},
-    {"id":14,"lineId":"leap1b-engine","shiftId":"WD","units":4,"validFrom":"2026-01-01","validTo":null},
-    {"id":15,"lineId":"leap1b-engine","shiftId":"WN","units":4,"validFrom":"2026-01-01","validTo":null}
+    {"id":9,"lineId":"leap1b-engine","shiftId":"C","units":2,"validFrom":"2026-01-01","validTo":null}
   ],
   "stopReasons": [
     {"id":"briefing","name":"Shift briefing","kind":"planned","perWeek":null,"meanMinutes":null,"description":"Start-of-shift team briefing."},
@@ -35,12 +29,12 @@
     {"id":"no-operator","name":"No qualified operator","kind":"unplanned","perWeek":0.3,"meanMinutes":25,"description":"No operator with the required qualification is free."}
   ],
   "plannedStops": [
-    {"id":1,"lineId":"leap1a-engine","workCenterId":null,"reasonId":"briefing","days":["mon","tue","wed","thu","fri"],"startTime":"06:00","minutes":15,"note":"Early shift"},
-    {"id":2,"lineId":"leap1a-engine","workCenterId":null,"reasonId":"briefing","days":["mon","tue","wed","thu","fri"],"startTime":"14:00","minutes":15,"note":"Late shift"},
-    {"id":3,"lineId":"leap1a-nacelle","workCenterId":null,"reasonId":"briefing","days":["mon","tue","wed","thu","fri"],"startTime":"06:00","minutes":15,"note":"Early shift"},
-    {"id":4,"lineId":"leap1a-nacelle","workCenterId":null,"reasonId":"briefing","days":["mon","tue","wed","thu","fri"],"startTime":"14:00","minutes":15,"note":"Late shift"},
-    {"id":5,"lineId":"leap1b-engine","workCenterId":null,"reasonId":"briefing","days":["mon","tue","wed","thu","fri"],"startTime":"06:00","minutes":15,"note":"Early shift"},
-    {"id":6,"lineId":"leap1b-engine","workCenterId":null,"reasonId":"briefing","days":["mon","tue","wed","thu","fri"],"startTime":"14:00","minutes":15,"note":"Late shift"},
+    {"id":1,"lineId":"leap1a-engine","workCenterId":null,"reasonId":"briefing","days":["mon","tue","wed","thu","fri","sat","sun"],"startTime":"06:00","minutes":15,"note":"Early shift"},
+    {"id":2,"lineId":"leap1a-engine","workCenterId":null,"reasonId":"briefing","days":["mon","tue","wed","thu","fri","sat","sun"],"startTime":"14:00","minutes":15,"note":"Late shift"},
+    {"id":3,"lineId":"leap1a-nacelle","workCenterId":null,"reasonId":"briefing","days":["mon","tue","wed","thu","fri","sat","sun"],"startTime":"06:00","minutes":15,"note":"Early shift"},
+    {"id":4,"lineId":"leap1a-nacelle","workCenterId":null,"reasonId":"briefing","days":["mon","tue","wed","thu","fri","sat","sun"],"startTime":"14:00","minutes":15,"note":"Late shift"},
+    {"id":5,"lineId":"leap1b-engine","workCenterId":null,"reasonId":"briefing","days":["mon","tue","wed","thu","fri","sat","sun"],"startTime":"06:00","minutes":15,"note":"Early shift"},
+    {"id":6,"lineId":"leap1b-engine","workCenterId":null,"reasonId":"briefing","days":["mon","tue","wed","thu","fri","sat","sun"],"startTime":"14:00","minutes":15,"note":"Late shift"},
     {"id":7,"lineId":"leap1a-engine","workCenterId":null,"reasonId":"preventive-maintenance","days":["thu"],"startTime":"22:00","minutes":120,"note":"Weekly maintenance window"},
     {"id":8,"lineId":"leap1a-engine","workCenterId":"station-4","reasonId":"calibration","days":["tue"],"startTime":"09:00","minutes":40,"note":null},
     {"id":9,"lineId":"leap1a-engine","workCenterId":"station-2","reasonId":"changeover","days":["wed"],"startTime":"16:30","minutes":45,"note":"Core module fixture swap"},
@@ -48,13 +42,7 @@
     {"id":11,"lineId":"leap1a-nacelle","workCenterId":"nacelle-0","reasonId":"afp-head-change","days":["mon","tue","wed","thu","fri"],"startTime":"19:00","minutes":30,"note":null},
     {"id":12,"lineId":"leap1a-nacelle","workCenterId":null,"reasonId":"preventive-maintenance","days":["thu"],"startTime":"22:00","minutes":120,"note":"With the LEAP-1A line"},
     {"id":13,"lineId":"leap1b-engine","workCenterId":null,"reasonId":"preventive-maintenance","days":["mon"],"startTime":"22:00","minutes":120,"note":"Weekly maintenance window"},
-    {"id":14,"lineId":"leap1b-engine","workCenterId":"b-station-3","reasonId":"changeover","days":["wed"],"startTime":"10:30","minutes":45,"note":null},
-    {"id":15,"lineId":"leap1a-engine","workCenterId":null,"reasonId":"briefing","days":["sat","sun"],"startTime":"06:00","minutes":15,"note":"Weekend day shift"},
-    {"id":16,"lineId":"leap1a-engine","workCenterId":null,"reasonId":"briefing","days":["sat","sun"],"startTime":"18:00","minutes":15,"note":"Weekend night shift"},
-    {"id":17,"lineId":"leap1a-nacelle","workCenterId":null,"reasonId":"briefing","days":["sat","sun"],"startTime":"06:00","minutes":15,"note":"Weekend day shift"},
-    {"id":18,"lineId":"leap1a-nacelle","workCenterId":null,"reasonId":"briefing","days":["sat","sun"],"startTime":"18:00","minutes":15,"note":"Weekend night shift"},
-    {"id":19,"lineId":"leap1b-engine","workCenterId":null,"reasonId":"briefing","days":["sat","sun"],"startTime":"06:00","minutes":15,"note":"Weekend day shift"},
-    {"id":20,"lineId":"leap1b-engine","workCenterId":null,"reasonId":"briefing","days":["sat","sun"],"startTime":"18:00","minutes":15,"note":"Weekend night shift"}
+    {"id":14,"lineId":"leap1b-engine","workCenterId":"b-station-3","reasonId":"changeover","days":["wed"],"startTime":"10:30","minutes":45,"note":null}
   ],
   "buffers": [
     {"id":"leap1a-incoming","lineId":"leap1a-engine","name":"Incoming modules","afterWorkCenterId":null,"beforeWorkCenterId":"station-1","capacity":3,"unit":"engine kits","targetLevel":2},
@@ -108,7 +96,15 @@
     {"id":17,"lineId":"leap1b-engine","dayOffset":8,"quantity":8},
     {"id":18,"lineId":"leap1b-engine","dayOffset":9,"quantity":8},
     {"id":19,"lineId":"leap1b-engine","dayOffset":10,"quantity":6},
-    {"id":20,"lineId":"leap1b-engine","dayOffset":11,"quantity":7}
+    {"id":20,"lineId":"leap1b-engine","dayOffset":11,"quantity":7},
+    {"id":21,"lineId":"leap1a-engine","dayOffset":5,"quantity":10},
+    {"id":22,"lineId":"leap1a-engine","dayOffset":6,"quantity":11},
+    {"id":23,"lineId":"leap1a-engine","dayOffset":12,"quantity":11},
+    {"id":24,"lineId":"leap1a-engine","dayOffset":13,"quantity":10},
+    {"id":25,"lineId":"leap1b-engine","dayOffset":5,"quantity":7},
+    {"id":26,"lineId":"leap1b-engine","dayOffset":6,"quantity":8},
+    {"id":27,"lineId":"leap1b-engine","dayOffset":12,"quantity":8},
+    {"id":28,"lineId":"leap1b-engine","dayOffset":13,"quantity":7}
   ],
   "energyProfiles": [
     {"id":1,"workCenterId":"station-1","runningKw":60,"waitingKw":21,"stoppedKw":6},
