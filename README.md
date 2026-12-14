@@ -67,6 +67,26 @@ It starts itself when the page loads. The control panel has:
 - **Mannequin (1.75 m)**: a wooden artist's mannequin standing beside the engine for scale (`src/mannequin.js`). The model uses the LEAP-1A's ~1.98 m fan diameter, so the two are to scale.
 - **Orbit camera**: slowly circles the engine.
 
+## Mock-up: Routing & Document Compliance Cockpit
+
+`docs/mockups/compliance-cockpit.html` is a standalone, clickable mock-up of the screens described in the functional
+specification "Production Routing & Document Compliance Cockpit" (FDS v1.1): checking routing and document revisions
+in the MES against the PLM reference, by Manufacturing Item and production line. Open the file in a browser; it
+needs no server and does not touch the app or its database. All data is sample data on the demo LEAP lines.
+
+- **01 Production Overview:** filters (site, area, line, item, routing and document status, control dates), the 8
+  KPIs and a grid per line with the overall status (priority Missing / Critical → Warning → Unknown → OK, N/A
+  excluded, an "incomplete check" flag).
+- **02 Item & Routing Details**, **03 Document Compliance** (one routing or the whole line; shared documents are
+  checked in each routing and counted once), **04 Change History** (frozen results, compare two controls),
+  **Alerts** (open → in progress → resolved only by a new passing check) and **Control Schedule** (frequency,
+  lines, a source simulator to make 3DEXPERIENCE unavailable).
+- Manual checks per site, line, item or routing run the same rules as the automatic check; each status shows the
+  business rule (BR-…) that set it. Export gives a CSV (`;`, opens in Excel).
+- The **Démo** buttons simulate changes in the source systems (a new release, an MES update); statuses change only
+  at the next check.
+- Neutral industrial look: no vendor logo or interface copied.
+
 ## Versions and changes
 
 See [`CHANGELOG.md`](CHANGELOG.md) for every version and its commits. Each build shows its version, commit and
