@@ -4,13 +4,13 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Routing compliance cockpit</title>
-<meta name="claude:search" content="Interactive mock-up of an MES screen set that checks production routings and their documents against a PLM reference, line by line. Sample lines numbered 1 to 4 with KPIs, routing and document grids, change history, alerts and scheduled or manual checks. Looks like a dense industrial MES client with status chips and data grids.">
+<meta name="claude:search" content="Interactive mock-up of an MES screen set that checks production routings and their documents against a PLM reference, line by line. Sample lines numbered 1 to 4 with KPIs, routing and document grids, change history, alerts and scheduled or manual checks. Looks like a dense industrial MES client in blue and white, with a blue header bar, status chips and data grids.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600;700&family=IBM+Plex+Sans+Condensed:wght@600;700&display=swap" rel="stylesheet">
 <style>
 :root{color-scheme:light dark;
---bg:light-dark(#eef1f4,#11161b);--panel:light-dark(#fff,#1a2128);--ink:light-dark(#18212a,#e4e9ee);--mute:light-dark(#5b6876,#98a5b2);
---line:light-dark(#d5dbe1,#2c3640);--head:light-dark(#e6eaee,#222b34);--bar:#1c2630;--bar2:#26333f;--acc:light-dark(#1d5fa6,#5aa2ee);--accbg:light-dark(#e3eefa,#1b3048);
+--bg:light-dark(#f4f7fa,#0f1720);--panel:light-dark(#fff,#1a2128);--ink:light-dark(#18212a,#e4e9ee);--mute:light-dark(#5b6876,#98a5b2);
+--line:light-dark(#d5dbe1,#2c3640);--head:light-dark(#e8f0f7,#1c2a38);--bar:#005386;--bar2:#0b649c;--acc:light-dark(#005386,#5aa9e6);--accbg:light-dark(#e3eff8,#16314a);--navbg:light-dark(#fff,#16202a);--navink:light-dark(#1f3346,#cfdbe6);
 --ok:light-dark(#1d7a3a,#5bc27c);--okbg:light-dark(#e2f3e7,#173322);--warn:light-dark(#9a5b00,#f0b04a);--warnbg:light-dark(#fff1d6,#3a2c12);
 --crit:light-dark(#b3261e,#ff7b72);--critbg:light-dark(#fde4e1,#43201d);--miss:light-dark(#9c1b5c,#f27ab3);--missbg:light-dark(#fbe3ef,#3d1a2c);
 --unk:light-dark(#4e5d6c,#a9b6c3);--unkbg:light-dark(#e7ebef,#2a333c);--na:light-dark(#8a96a2,#6f7c88);--nabg:light-dark(#f3f5f7,#1f262d)}
@@ -20,25 +20,25 @@ html,body{height:100%}
 body{margin:0;background:var(--bg);color:var(--ink);font:14px/1.45 "IBM Plex Sans",system-ui,sans-serif;overflow-x:clip}
 button,select,input,textarea{font:inherit;color:inherit}
 h1,h2,h3{font-family:"IBM Plex Sans Condensed","IBM Plex Sans",sans-serif;line-height:1.1;margin:0}
-.top{background:var(--bar);color:#e8eef3;display:flex;flex-wrap:wrap;align-items:center;gap:8px 18px;padding:8px max(16px,2vw)}
+.top{background:var(--bar);color:#eaf3fa;display:flex;flex-wrap:wrap;align-items:center;gap:8px 18px;padding:8px max(16px,2vw)}
 .top h1{font-size:20px;color:#fff;margin-right:auto}
-.top h1 small{display:block;font:500 13px "IBM Plex Sans",sans-serif;color:#a9b8c6}
-.top label{font-size:13px;color:#a9b8c6;display:flex;align-items:center;gap:6px}
-.top select{background:var(--bar2);color:#fff;border:1px solid #3b4b5a;border-radius:4px;padding:6px 8px;min-height:36px;font-size:15px}
+.top h1 small{display:block;font:500 13px "IBM Plex Sans",sans-serif;color:#cfe2f1}
+.top label{font-size:13px;color:#cfe2f1;display:flex;align-items:center;gap:6px}
+.top select{background:var(--bar2);color:#fff;border:1px solid #4d8fbf;border-radius:4px;padding:6px 8px;min-height:36px;font-size:15px}
 .src{display:flex;gap:6px;flex-wrap:wrap}
-.src span{font-size:13px;padding:4px 9px;border-radius:12px;background:var(--bar2);white-space:nowrap}
+.src span{font-size:13px;padding:4px 9px;border-radius:12px;background:var(--bar2);color:#fff;white-space:nowrap}
 .src span::before{content:"";display:inline-block;width:8px;height:8px;border-radius:50%;background:#4cc274;margin-right:6px}
 .src span.down::before{background:#ff6b5e}
-.user{font-size:13px;color:#c8d3dc}
+.user{font-size:13px;color:#e3eef7}
 .shell{display:grid;grid-template-columns:210px minmax(0,1fr);min-height:calc(100% - 56px)}
-nav{background:var(--bar2);padding:10px 0}
-nav a{display:flex;align-items:center;gap:10px;color:#cfd9e2;text-decoration:none;padding:11px 18px;border-left:4px solid transparent;font-weight:500;min-height:44px}
-nav a b{font:700 12px "IBM Plex Sans Condensed";background:#3b4b5a;border-radius:3px;padding:2px 5px;color:#fff}
-nav a:hover{background:#2f3e4b}
-nav a[aria-current]{background:var(--bg);color:var(--ink);border-left-color:var(--acc)}
+nav{background:var(--navbg);border-right:1px solid var(--line);padding:10px 0}
+nav a{display:flex;align-items:center;gap:10px;color:var(--navink);text-decoration:none;padding:11px 18px;border-left:4px solid transparent;font-weight:500;min-height:44px}
+nav a b{font:700 12px "IBM Plex Sans Condensed";background:#7d94a8;border-radius:3px;padding:2px 5px;color:#fff}
+nav a:hover{background:var(--accbg)}
+nav a[aria-current]{background:var(--accbg);color:var(--acc);font-weight:600;border-left-color:var(--acc)}
 nav a[aria-current] b{background:var(--acc)}
 nav .cnt{margin-left:auto;background:#b3261e;color:#fff;border-radius:10px;padding:0 7px;font-size:12px}
-nav p{color:#8899a8;font-size:12px;padding:16px 18px 0;margin:0}
+nav p{color:var(--mute);font-size:12px;padding:16px 18px 0;margin:0}
 main{padding:16px max(16px,2vw) 40px}
 .scr{display:none}.scr.on{display:block}
 .hd{display:flex;flex-wrap:wrap;align-items:flex-end;gap:10px 16px;margin-bottom:12px}
@@ -115,7 +115,7 @@ dialog textarea{width:100%;min-height:200px;font:13px/1.4 ui-monospace,monospace
 dialog footer{display:flex;gap:8px;justify-content:flex-end;padding:12px 16px;border-top:1px solid var(--line)}
 #toast{position:fixed;right:16px;bottom:16px;max-width:min(460px,92vw);background:var(--bar);color:#fff;padding:12px 16px;border-radius:6px;box-shadow:0 6px 24px #0005;font-size:14px;display:none;z-index:9}
 #toast.on{display:block}
-@media(max-width:900px){.shell{grid-template-columns:1fr}nav{display:flex;overflow-x:auto;padding:0}nav a{flex:none;border-left:0;border-bottom:4px solid transparent;padding:10px 14px}nav a[aria-current]{border-bottom-color:var(--acc)}nav p{display:none}.split{grid-template-columns:1fr}}
+@media(max-width:900px){.shell{grid-template-columns:1fr}nav{display:flex;overflow-x:auto;padding:0;border-right:0;border-bottom:1px solid var(--line)}nav a{flex:none;border-left:0;border-bottom:4px solid transparent;padding:10px 14px}nav a[aria-current]{border-bottom-color:var(--acc)}nav p{display:none}.split{grid-template-columns:1fr}}
 @media(prefers-reduced-motion:reduce){*{transition:none!important}}
 </style>
 </head>
@@ -134,7 +134,7 @@ dialog footer{display:flex;gap:8px;justify-content:flex-end;padding:12px 16px;bo
   <a href="#history"><b>04</b>Change History</a>
   <a href="#alerts"><b>A</b>Alerts<span class="cnt" id="alertCnt">0</span></a>
   <a href="#schedule"><b>S</b>Control Schedule</a>
-  <p>Maquette fonctionnelle de la FDS v1.1. Données fictives (lignes de démonstration).</p>
+  <p>Maquette fonctionnelle de la FDS v1.2. Données fictives (lignes de démonstration).</p>
 </nav>
 <main>
 
@@ -401,8 +401,10 @@ const ALERT_TYPE={CRIT:'Revision mismatch',MISS:'Missing in Apriso'};
 function runControl(scope,trigger,date){
   const id='C-'+String(++S.seq.c).padStart(4,'0');
   const items=scopeKeys(scope);const snap={};
-  for(const it of items){const res=it.ev();snap[it.key]={...res,kind:it.kind,mi:it.mi,rt:it.rt,doc:it.doc};
-    const prev=S.cur[it.key];
+  for(const it of items){let res=it.ev();const prev=S.cur[it.key];
+    // §5.5 / §6.3: with the reference unavailable, a known anomaly stays (dated), nothing becomes conforming
+    if(!S.src3dx&&res.s==='UNK'&&prev&&(prev.s==='CRIT'||prev.s==='MISS'))res={...prev,why:`Dernier résultat connu (${prev.ctl}, ${fmt(prev.date)}) : 3DEXPERIENCE indisponible, non revérifié`,rule:prev.rule};
+    snap[it.key]={...res,kind:it.kind,mi:it.mi,rt:it.rt,doc:it.doc};
     if(!prev||prev.s!==res.s||prev.ref!==res.ref||prev.apr!==res.apr){
       S.events.push({ctl:id,date,key:it.key,kind:it.kind,mi:it.mi,rt:it.rt,doc:it.doc,
         prevRev:prev?revTxt(prev):'—',curRev:revTxt(res),prevS:prev?.s||null,curS:res.s,first:!prev,detect:date})}
@@ -412,7 +414,7 @@ function runControl(scope,trigger,date){
     if((res.s==='CRIT'||res.s==='MISS')&&!open){
       S.alerts.push({id:'AL-'+String(++S.seq.a).padStart(4,'0'),key:it.key,type:it.kind==='MI'&&res.rule==='BR-MI-002'?'Missing line association':it.kind==='DOC'&&res.rule==='BR-DOC-005'?'Obsolete document':ALERT_TYPE[res.s],
         mi:it.mi,rt:it.rt,doc:it.doc,exp:res.ref,act:res.apr,detect:date,status:'Ouverte',dept:deptFor(it.kind,it.doc),comment:'',resDate:null,rule:res.rule})}
-    else if(open&&res.s==='OK'){open.status='Résolue';open.resDate=date;open.comment=(open.comment?open.comment+' · ':'')+`Résolue par le contrôle ${id} (révisions identiques)`}
+    else if(open&&res.s==='OK'){open.status='Résolue';open.resDate=date;open.act=res.apr;open.comment=(open.comment?open.comment+' · ':'')+`Résolue par le contrôle ${id} (révisions identiques)`}
     else if(open&&(res.s==='CRIT'||res.s==='MISS')){open.act=res.apr;open.exp=res.ref}}
   const ctl={id,date,trigger,scope:scopeLabel(scope),status:S.src3dx?'Completed':'Incomplete',n:items.length,
     dev:Object.values(snap).filter(x=>x.s==='CRIT'||x.s==='MISS').length,unk:Object.values(snap).filter(x=>x.s==='UNK').length,snap};

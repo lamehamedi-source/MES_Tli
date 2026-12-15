@@ -10,6 +10,13 @@ To release: add your notes under **Unreleased**, then run `npm run release -- pa
 version in `package.json` and turns **Unreleased** into the new version's heading, with the date and commit range.
 
 ## Unreleased
+- **FDS document (v1.2), French and English** (`docs/FDS-compliance-cockpit-fr.docx`, `-en.docx`): the full
+  functional specification of the compliance cockpit with the mock-up screenshots, the screen 01 examples aligned
+  with the mock-up, an acceptance-criteria traceability appendix and the mock-up data. Screenshots in
+  `docs/mockups/screenshots/`, retaken with `node scripts/mockup-screenshots.mjs`.
+- Compliance cockpit mock-up: blue and white look with a blue header bar; during an incomplete check (3DEXPERIENCE
+  unavailable) known anomalies keep their last dated result instead of becoming *not verifiable*; a resolved alert
+  shows the revision found by the check that resolved it.
 - **Mock-up: Routing & Document Compliance Cockpit** (`docs/mockups/compliance-cockpit.html`): clickable screens of
   the FDS (production overview with KPIs, item and routing details, document compliance, change history with
   comparison of two controls, alerts, control schedule), neutral sample data (Ligne 1 to 4 in two zones, numbered

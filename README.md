@@ -87,7 +87,15 @@ factory's lines: four lines (Ligne 1 to 4, in Zone A and Zone B), and numbered i
   business rule (BR-…) that set it. Export gives a CSV (`;`, opens in Excel).
 - The **Démo** buttons simulate changes in the source systems (a new release, an MES update); statuses change only
   at the next check.
-- Neutral industrial look: no vendor logo or interface copied.
+- Blue and white look with a blue header bar; no vendor logo or interface copied.
+- When 3DEXPERIENCE is unavailable, the check is incomplete: an element already in deviation keeps its last known,
+  dated result and the others become *not verifiable*, so a known anomaly is never hidden and nothing is resolved.
+
+**FDS document:** `docs/FDS-compliance-cockpit-fr.docx` (French) and `docs/FDS-compliance-cockpit-en.docx` (English)
+hold the full functional specification (v1.2) with the screenshots of the mock-up, an acceptance-criteria
+traceability appendix and the mock-up data. Word fills in the table of contents when the file is opened (accept the
+field update). The screenshots are in `docs/mockups/screenshots/`; retake them after a mock-up change with
+`node scripts/mockup-screenshots.mjs` (Playwright).
 
 ## Versions and changes
 
