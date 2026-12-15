@@ -94,8 +94,9 @@ factory's lines: four lines (Ligne 1 to 4, in Zone A and Zone B), and numbered i
 **FDS document:** `docs/FDS-compliance-cockpit-fr.docx` (French) and `docs/FDS-compliance-cockpit-en.docx` (English)
 hold the full functional specification (v1.2) with the screenshots of the mock-up, an acceptance-criteria
 traceability appendix and the mock-up data. Word fills in the table of contents when the file is opened (accept the
-field update). The screenshots are in `docs/mockups/screenshots/`; retake them after a mock-up change with
-`node scripts/mockup-screenshots.mjs` (Playwright).
+field update). Their screenshots, in `docs/fds/screens/`, show the mock-up screens in a Portal-style layout (header
+bar, Home tab, navigation menu on the left, no vendor logo; demo-only controls hidden); the mock-up itself is
+unchanged. The mock-up's own screenshots are in `docs/mockups/screenshots/` (`node scripts/mockup-screenshots.mjs`).
 
 ## Versions and changes
 
