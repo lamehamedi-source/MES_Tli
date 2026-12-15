@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Routing compliance cockpit</title>
-<meta name="claude:search" content="Interactive mock-up of an MES screen set that checks production routings and their documents against a PLM reference, line by line. Sample LEAP engine and nacelle lines with KPIs, routing and document grids, change history, alerts and scheduled or manual checks. Looks like a dense industrial MES client with status chips and data grids.">
+<meta name="claude:search" content="Interactive mock-up of an MES screen set that checks production routings and their documents against a PLM reference, line by line. Sample lines numbered 1 to 4 with KPIs, routing and document grids, change history, alerts and scheduled or manual checks. Looks like a dense industrial MES client with status chips and data grids.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600;700&family=IBM+Plex+Sans+Condensed:wght@600;700&display=swap" rel="stylesheet">
 <style>
@@ -134,7 +134,7 @@ dialog footer{display:flex;gap:8px;justify-content:flex-end;padding:12px 16px;bo
   <a href="#history"><b>04</b>Change History</a>
   <a href="#alerts"><b>A</b>Alerts<span class="cnt" id="alertCnt">0</span></a>
   <a href="#schedule"><b>S</b>Control Schedule</a>
-  <p>Maquette fonctionnelle de la FDS v1.1. Données fictives (lignes LEAP de démonstration).</p>
+  <p>Maquette fonctionnelle de la FDS v1.1. Données fictives (lignes de démonstration).</p>
 </nav>
 <main>
 
@@ -264,89 +264,100 @@ function worst(list){let crit=0,miss=0,best=null;for(const s of list){if(s==='NA
 
 /* ---------- sample data ---------- */
 const LINES=[
- {id:'L1A',name:'LEAP-1A engine assembly',area:'Final assembly'},
- {id:'NAC',name:'LEAP-1A nacelle line',area:'Nacelle'},
- {id:'L1B',name:'LEAP-1B engine assembly',area:'Final assembly'}];
+ {id:'L1',name:'Ligne 1',area:'Zone A'},
+ {id:'L2',name:'Ligne 2',area:'Zone A'},
+ {id:'L3',name:'Ligne 3',area:'Zone B'},
+ {id:'L4',name:'Ligne 4',area:'Zone B'}];
 const lineCodes=ls=>ls.length?ls.map(l=>`<span title="${esc(LINES.find(x=>x.id===l).name)}">${l}</span>`).join(', '):'—';
 const mkMI=(id,name,rev,lines,o={})=>({id,name,rev,lines,maturity:'Released',inApriso:true,active:true,mod:'2026-11-04 09:12',by:'m.durand (PLM)',...o});
 let MIS=[
- mkMI('MI-1A-100','LEAP-1A core module integration','C',['L1A'],{mod:'2026-10-21 14:02'}),
- mkMI('MI-1A-200','LEAP-1A LP turbine module installation','B',['L1A']),
- mkMI('MI-1A-300','LEAP-1A fan & booster module','D',['L1A'],{mod:'2026-12-02 10:40',by:'a.martin (Méthodes)'}),
- mkMI('MI-1A-400','LEAP-1A fan blades & spinner','B',['L1A']),
- mkMI('MI-1A-500','LEAP-1A externals dressing','E',['L1A'],{mod:'2026-11-28 08:15'}),
- mkMI('MI-1A-650','LEAP-1A nacelle fit check (legacy)','B',['L1A'],{active:false,maturity:'Obsolete'}),
- mkMI('MI-1A-700','LEAP-1A final inspection & dispatch','A',['L1A']),
- mkMI('MI-CM-900','Engine dress kit – common hardware','A',['L1A','L1B'],{by:'s.leroy (Méthodes)'}),
- mkMI('MI-NC-010','Inlet fixed-structure panel (AFP layup)','C',['NAC'],{by:'c.petit (Composites)'}),
- mkMI('MI-NC-020','Inlet cowl assembly','B',['NAC']),
- mkMI('MI-NC-030','Fan cowl assembly','B',['NAC'],{mod:'2026-12-13 16:05',by:'c.petit (Composites)'}),
- mkMI('MI-NC-040','Thrust reverser assembly','D',['NAC']),
- mkMI('MI-1B-100','LEAP-1B core module integration','B',['L1B']),
- mkMI('MI-1B-300','LEAP-1B fan & booster module','C',['L1B']),
- mkMI('MI-1B-500','LEAP-1B externals dressing','C',['L1B']),
- mkMI('MI-1B-600','LEAP-1B nacelle installation','A',['L1B'],{inApriso:false,maturity:'Released',mod:'2026-12-09 11:30'}),
- mkMI('MI-XX-950','Ground handling adapter fit','A',[],{by:'s.leroy (Méthodes)'})];
+ mkMI('MI-001','Item 1','C',['L1'],{mod:'2026-10-21 14:02'}),
+ mkMI('MI-002','Item 2','B',['L1']),
+ mkMI('MI-003','Item 3','D',['L1'],{mod:'2026-12-02 10:40',by:'a.martin (Méthodes)'}),
+ mkMI('MI-004','Item 4','B',['L1']),
+ mkMI('MI-005','Item 5','E',['L1'],{mod:'2026-11-28 08:15'}),
+ mkMI('MI-006','Item 6','B',['L1'],{active:false,maturity:'Obsolete'}),
+ mkMI('MI-007','Item 7','A',['L1']),
+ mkMI('MI-008','Item 8','A',['L1','L3'],{by:'s.leroy (Méthodes)'}),
+ mkMI('MI-009','Item 9','C',['L2'],{by:'c.petit (Méthodes)'}),
+ mkMI('MI-010','Item 10','B',['L2']),
+ mkMI('MI-011','Item 11','B',['L2'],{mod:'2026-12-13 16:05',by:'c.petit (Méthodes)'}),
+ mkMI('MI-012','Item 12','D',['L2']),
+ mkMI('MI-013','Item 13','B',['L3']),
+ mkMI('MI-014','Item 14','C',['L3']),
+ mkMI('MI-015','Item 15','C',['L3']),
+ mkMI('MI-016','Item 16','A',['L3'],{inApriso:false,maturity:'Released',mod:'2026-12-09 11:30'}),
+ mkMI('MI-017','Item 17','A',[],{by:'s.leroy (Méthodes)'}),
+ mkMI('MI-018','Item 18','B',['L4']),
+ mkMI('MI-019','Item 19','C',['L4'],{mod:'2026-12-11 09:20'})];
 const mkRT=(id,name,mi,ref,apr,docs,o={})=>({id,name,mi,ref,apr,docs,upd3dx:'2026-10-14 10:00',updApr:'2026-10-16 07:30',inWork:null,pending:null,...o});
 let RTS=[
- mkRT('RT-1A-100','Core module integration','MI-1A-100','C','C',['WI-1A-110','DRW-1A-111','SPEC-TQ-001','IP-1A-120']),
- mkRT('RT-1A-200','LP turbine module installation','MI-1A-200','B','B',['WI-1A-210','TS-1A-211','SPEC-TQ-001']),
- mkRT('RT-1A-300','Fan & booster module assembly','MI-1A-300','D','C',['WI-1A-310','DRW-1A-311','SPEC-BAL-002','SPEC-TQ-001'],{upd3dx:'2026-12-02 10:40',updApr:'2026-09-03 07:30'}),
- mkRT('RT-1A-310','Fan module balancing','MI-1A-300','B','B',['SPEC-BAL-002'],{pending:{rev:'C',eff:'2027-01-11'}}),
- mkRT('RT-1A-400','Fan blades & spinner installation','MI-1A-400','B','B',['WI-1A-410','IP-1A-411'],{updApr:'2026-12-13 18:05'}),
- mkRT('RT-1A-500','Externals dressing','MI-1A-500','E','E',['WI-1A-510','DRW-1A-511','PS-1A-512','SPEC-TQ-001']),
- mkRT('RT-1A-650','Nacelle fit check (legacy)','MI-1A-650','B','B',['WI-1A-650']),
- mkRT('RT-1A-700','Final inspection & dispatch','MI-1A-700','A','A',['WI-1A-710','IP-1A-711']),
- mkRT('RT-CM-900','Dress kit installation','MI-CM-900','A','A',['WI-CM-900','SPEC-TQ-001']),
- mkRT('RT-NC-010','AFP layup – inlet panel','MI-NC-010','C','C',['WI-NC-010','PLY-NC-011','NC-NC-012']),
- mkRT('RT-NC-020','Inlet cowl assembly','MI-NC-020','B','B',['WI-NC-020','DRW-NC-021'],{inWork:'C',upd3dx:'2026-12-12 15:20'}),
- mkRT('RT-NC-030','Fan cowl assembly','MI-NC-030','B','A',['WI-NC-030'],{upd3dx:'2026-12-13 16:05'}),
- mkRT('RT-NC-040','Thrust reverser assembly','MI-NC-040','D','D',['WI-NC-040','IP-NC-041','DRW-NC-042']),
- mkRT('RT-1B-100','LEAP-1B core module integration','MI-1B-100','B','B',['WI-1B-110','SPEC-TQ-001']),
- mkRT('RT-1B-300','LEAP-1B fan & booster module','MI-1B-300','C','C',['WI-1B-310','SPEC-BAL-002']),
- mkRT('RT-1B-500','LEAP-1B externals dressing','MI-1B-500',null,'B',['WI-1B-510'],{upd3dx:null}),
- mkRT('RT-1B-600','LEAP-1B nacelle installation','MI-1B-600','A',null,['WI-1B-610'],{updApr:null}),
- mkRT('RT-XX-950','Handling adapter fit','MI-XX-950','A','A',['WI-XX-950'])];
+ mkRT('RT-001','Gamme 1','MI-001','C','C',['DOC-001','DOC-002','DOC-003','DOC-004']),
+ mkRT('RT-002','Gamme 2','MI-002','B','B',['DOC-005','DOC-006','DOC-003']),
+ mkRT('RT-003','Gamme 3','MI-003','D','C',['DOC-007','DOC-008','DOC-009','DOC-003'],{upd3dx:'2026-12-02 10:40',updApr:'2026-09-03 07:30'}),
+ mkRT('RT-004','Gamme 4','MI-003','B','B',['DOC-009'],{pending:{rev:'C',eff:'2027-01-11'}}),
+ mkRT('RT-005','Gamme 5','MI-004','B','B',['DOC-010','DOC-011'],{updApr:'2026-12-13 18:05'}),
+ mkRT('RT-006','Gamme 6','MI-005','E','E',['DOC-012','DOC-013','DOC-014','DOC-003']),
+ mkRT('RT-007','Gamme 7','MI-006','B','B',['DOC-015']),
+ mkRT('RT-008','Gamme 8','MI-007','A','A',['DOC-016','DOC-017']),
+ mkRT('RT-009','Gamme 9','MI-008','A','A',['DOC-018','DOC-003']),
+ mkRT('RT-010','Gamme 10','MI-009','C','C',['DOC-019','DOC-020','DOC-021']),
+ mkRT('RT-011','Gamme 11','MI-010','B','B',['DOC-022','DOC-023'],{inWork:'C',upd3dx:'2026-12-12 15:20'}),
+ mkRT('RT-012','Gamme 12','MI-011','B','A',['DOC-024'],{upd3dx:'2026-12-13 16:05'}),
+ mkRT('RT-013','Gamme 13','MI-012','D','D',['DOC-025','DOC-026','DOC-027']),
+ mkRT('RT-014','Gamme 14','MI-013','B','B',['DOC-028','DOC-003']),
+ mkRT('RT-015','Gamme 15','MI-014','C','C',['DOC-029','DOC-009']),
+ mkRT('RT-016','Gamme 16','MI-015',null,'B',['DOC-030'],{upd3dx:null}),
+ mkRT('RT-017','Gamme 17','MI-016','A',null,['DOC-031'],{updApr:null}),
+ mkRT('RT-018','Gamme 18','MI-017','A','A',['DOC-032']),
+ mkRT('RT-019','Gamme 19','MI-018','B','B',['DOC-033','DOC-034','DOC-003']),
+ mkRT('RT-020','Gamme 20','MI-019','C','C',['DOC-035','DOC-036']),
+ mkRT('RT-021','Gamme 21','MI-019','B','A',['DOC-037'],{upd3dx:'2026-12-11 09:20'})];
 const mkD=(id,name,type,ref,apr,o={})=>({id,name,type,ref,apr,inWork:null,state:'Released',mod:'2026-09-30 11:00',rel:'2026-10-01 09:00',aprUpd:'2026-10-03 07:30',sync:'2026-12-10 05:40',scope:true,...o});
 let DOCS=[
- mkD('WI-1A-110','Core receiving & kitting','Work instruction','D','D'),
- mkD('DRW-1A-111','Core module interface drawing','Drawing','F','F',{inWork:'G',mod:'2026-12-12 13:48',rel:'2026-06-02 09:00',aprUpd:'2026-06-05 07:30'}),
- mkD('SPEC-TQ-001','Torque values – standard hardware','Specification','H','G',{mod:'2026-11-20 10:10',rel:'2026-11-20 16:00',aprUpd:'2026-08-01 07:30'}),
- mkD('IP-1A-120','Core module inspection plan','Inspection plan','B','B'),
- mkD('WI-1A-210','LPT module installation','Work instruction','C','C'),
- mkD('TS-1A-211','LPT lifting fixture','Tooling sheet','B',null,{aprUpd:null}),
- mkD('WI-1A-310','Fan & booster module assembly','Work instruction','E','D',{mod:'2026-12-13 14:20',rel:'2026-12-13 14:20',aprUpd:'2026-09-03 07:30'}),
- mkD('DRW-1A-311','Fan hub arrangement drawing','Drawing','C','C'),
- mkD('SPEC-BAL-002','Fan module balancing specification','Specification','B','B'),
- mkD('WI-1A-410','Fan blade installation','Work instruction','B','B',{aprUpd:'2026-12-13 18:05'}),
- mkD('IP-1A-411','Fan blade inspection plan','Inspection plan','A','A',{aprUpd:null}),
- mkD('WI-1A-510','Externals dressing','Work instruction','E','E'),
- mkD('DRW-1A-511','Harness routing drawing','Drawing','D','D'),
- mkD('PS-1A-512','Externals process sheet','Process sheet','C','C',{state:'Obsolete',mod:'2026-11-30 09:00'}),
- mkD('WI-1A-650','Nacelle fit check (legacy)','Work instruction','B','B'),
- mkD('WI-1A-710','Final inspection & dispatch','Work instruction','A','A'),
- mkD('IP-1A-711','Final acceptance test plan','Inspection plan','C','C'),
- mkD('WI-CM-900','Dress kit installation','Work instruction','A','A'),
- mkD('WI-NC-010','AFP layup – inlet panel','Work instruction','C','C'),
- mkD('PLY-NC-011','Inlet panel ply book','Ply book','F','F',{inWork:'G',mod:'2026-12-11 17:02'}),
- mkD('NC-NC-012','AFP program listing – inlet panel','NC program','D','D'),
- mkD('WI-NC-020','Inlet cowl assembly','Work instruction','B','B'),
- mkD('DRW-NC-021','Inlet cowl drawing','Drawing','E','E'),
- mkD('WI-NC-030','Fan cowl assembly','Work instruction','A','A'),
- mkD('WI-NC-040','Thrust reverser assembly','Work instruction','D','D'),
- mkD('IP-NC-041','Thrust reverser inspection plan','Inspection plan','C','C',{sync:null}),
- mkD('DRW-NC-042','TR latch arrangement (superseded)','Drawing','B','B',{scope:false}),
- mkD('WI-1B-110','LEAP-1B core module integration','Work instruction','B','B'),
- mkD('WI-1B-310','LEAP-1B fan & booster module','Work instruction','C','C'),
- mkD('WI-1B-510','LEAP-1B externals dressing','Work instruction','B','B'),
- mkD('WI-1B-610','LEAP-1B nacelle installation','Work instruction','A',null,{aprUpd:null}),
- mkD('WI-XX-950','Handling adapter fit','Work instruction','A','A')];
+ mkD('DOC-001','Document 1','Work instruction','D','D'),
+ mkD('DOC-002','Document 2','Drawing','F','F',{inWork:'G',mod:'2026-12-12 13:48',rel:'2026-06-02 09:00',aprUpd:'2026-06-05 07:30'}),
+ mkD('DOC-003','Document 3','Specification','H','G',{mod:'2026-11-20 10:10',rel:'2026-11-20 16:00',aprUpd:'2026-08-01 07:30'}),
+ mkD('DOC-004','Document 4','Inspection plan','B','B'),
+ mkD('DOC-005','Document 5','Work instruction','C','C'),
+ mkD('DOC-006','Document 6','Tooling sheet','B',null,{aprUpd:null}),
+ mkD('DOC-007','Document 7','Work instruction','E','D',{mod:'2026-12-13 14:20',rel:'2026-12-13 14:20',aprUpd:'2026-09-03 07:30'}),
+ mkD('DOC-008','Document 8','Drawing','C','C'),
+ mkD('DOC-009','Document 9','Specification','B','B'),
+ mkD('DOC-010','Document 10','Work instruction','B','B',{aprUpd:'2026-12-13 18:05'}),
+ mkD('DOC-011','Document 11','Inspection plan','A','A',{aprUpd:null}),
+ mkD('DOC-012','Document 12','Work instruction','E','E'),
+ mkD('DOC-013','Document 13','Drawing','D','D'),
+ mkD('DOC-014','Document 14','Process sheet','C','C',{state:'Obsolete',mod:'2026-11-30 09:00'}),
+ mkD('DOC-015','Document 15','Work instruction','B','B'),
+ mkD('DOC-016','Document 16','Work instruction','A','A'),
+ mkD('DOC-017','Document 17','Inspection plan','C','C'),
+ mkD('DOC-018','Document 18','Work instruction','A','A'),
+ mkD('DOC-019','Document 19','Work instruction','C','C'),
+ mkD('DOC-020','Document 20','Process sheet','F','F',{inWork:'G',mod:'2026-12-11 17:02'}),
+ mkD('DOC-021','Document 21','NC program','D','D'),
+ mkD('DOC-022','Document 22','Work instruction','B','B'),
+ mkD('DOC-023','Document 23','Drawing','E','E'),
+ mkD('DOC-024','Document 24','Work instruction','A','A'),
+ mkD('DOC-025','Document 25','Work instruction','D','D'),
+ mkD('DOC-026','Document 26','Inspection plan','C','C',{sync:null}),
+ mkD('DOC-027','Document 27','Drawing','B','B',{scope:false}),
+ mkD('DOC-028','Document 28','Work instruction','B','B'),
+ mkD('DOC-029','Document 29','Work instruction','C','C'),
+ mkD('DOC-030','Document 30','Work instruction','B','B'),
+ mkD('DOC-031','Document 31','Work instruction','A',null,{aprUpd:null}),
+ mkD('DOC-032','Document 32','Work instruction','A','A'),
+ mkD('DOC-033','Document 33','Work instruction','B','B'),
+ mkD('DOC-034','Document 34','Inspection plan','A','A'),
+ mkD('DOC-035','Document 35','Work instruction','C','C'),
+ mkD('DOC-036','Document 36','Drawing','D','D',{inWork:'E',mod:'2026-12-12 10:05'}),
+ mkD('DOC-037','Document 37','Work instruction','A','A')];
 const miById=id=>MIS.find(m=>m.id===id), rtById=id=>RTS.find(r=>r.id===id), docById=id=>DOCS.find(d=>d.id===id);
 const lineName=id=>LINES.find(l=>l.id===id)?.name||'Non rattaché';
 
 /* ---------- control engine (same rules for automatic and manual) ---------- */
-const S={src3dx:true,controls:[],cur:{},events:[],alerts:[],seq:{c:0,a:0},sel:{line:'L1A',mi:'MI-1A-300',rt:'RT-1A-300'},docMode:'rt',
-  sched:{freq:24,time:'06:00',lines:['L1A','NAC','L1B']},cmp:{a:null,b:null}};
+const S={src3dx:true,controls:[],cur:{},events:[],alerts:[],seq:{c:0,a:0},sel:{line:'L1',mi:'MI-003',rt:'RT-003'},docMode:'rt',
+  sched:{freq:24,time:'06:00',lines:['L1','L2','L3','L4']},cmp:{a:null,b:null}};
 const R=(s,rule,why,ref,apr)=>({s,rule,why,ref:ref??null,apr:apr??null});
 function evalMI(m){
   if(!m.active)return R('NA','BR-MI-004','Item retiré du périmètre de production',m.rev);
@@ -384,7 +395,7 @@ function scopeKeys(scope){ // returns [{key,kind,eval,line,mi,rt,doc}]
       out.push({key:'RT:'+r.id,kind:'RT',mi:m.id,rt:r.id,ev:()=>evalRT(r)});
       for(const did of r.docs){const d=docById(did);out.push({key:`DOC:${r.id}:${did}`,kind:'DOC',mi:m.id,rt:r.id,doc:did,ev:()=>evalDoc(d,r)})}}}
   return out}
-const deptFor=(kind,docId)=>kind==='MI'?'MES Team':kind==='RT'?'Industrial Methods':/^(WI|PS|TS|NC|PLY)/.test(docId)?'Industrial Methods':/^IP/.test(docId)?'Quality':'PLM Team';
+const deptFor=(kind,docId)=>kind==='MI'?'MES Team':kind==='RT'?'Industrial Methods':({'Inspection plan':'Quality','Drawing':'PLM Team','Specification':'PLM Team'})[docById(docId).type]||'Industrial Methods';
 const ALERT_TYPE={CRIT:'Revision mismatch',MISS:'Missing in Apriso'};
 
 function runControl(scope,trigger,date){
@@ -415,15 +426,15 @@ function scopeLabel(s){return s.type==='site'?'Site SF-01'+(s.lines&&s.lines.len
 {
   const keep={doc:DOCS.map(d=>({...d})),rt:RTS.map(r=>({...r})),mi:MIS.map(m=>({...m}))};
   const set=(arr,id,o)=>Object.assign(arr.find(x=>x.id===id),o);
-  set(DOCS,'WI-1A-310',{ref:'D',rel:'2026-10-01 09:00',mod:'2026-09-30 11:00'});
-  set(RTS,'RT-NC-030',{ref:'A',upd3dx:'2026-09-12 10:00'});
-  set(RTS,'RT-1A-400',{apr:'A',updApr:'2026-07-02 07:30'});
-  set(DOCS,'WI-1A-410',{apr:'A',aprUpd:'2026-07-02 07:30'});
-  set(MIS,'MI-NC-030',{rev:'A'});
+  set(DOCS,'DOC-007',{ref:'D',rel:'2026-10-01 09:00',mod:'2026-09-30 11:00'});
+  set(RTS,'RT-012',{ref:'A',upd3dx:'2026-09-12 10:00'});
+  set(RTS,'RT-005',{apr:'A',updApr:'2026-07-02 07:30'});
+  set(DOCS,'DOC-010',{apr:'A',aprUpd:'2026-07-02 07:30'});
+  set(MIS,'MI-011',{rev:'A'});
   runControl({type:'site'},'Automatic',P('2026-12-13 06:00'));
   DOCS=keep.doc;RTS=keep.rt;MIS=keep.mi;
   runControl({type:'site'},'Automatic',P('2026-12-14 06:00'));
-  S.alerts.find(a=>a.rt==='RT-1A-300'&&a.kind!=='DOC'&&!a.doc)&&Object.assign(S.alerts.find(a=>a.rt==='RT-1A-300'&&!a.doc),{status:'En cours',comment:'Analyse Méthodes : chargement de la révision D prévu'});
+  S.alerts.find(a=>a.rt==='RT-003'&&a.kind!=='DOC'&&!a.doc)&&Object.assign(S.alerts.find(a=>a.rt==='RT-003'&&!a.doc),{status:'En cours',comment:'Analyse Méthodes : chargement de la révision D prévu'});
   S.cmp={a:S.controls[0].id,b:S.controls[1].id};
 }
 
@@ -440,7 +451,7 @@ function lineAgg(lineId){ // lineId null = unassigned
 
 function fillSelect(sel,opts,val){sel.innerHTML=opts.map(([v,t])=>`<option value="${esc(v)}">${esc(t)}</option>`).join('');if(val!=null)sel.value=val}
 const stOpts=[['','Tous']].concat(Object.keys(ST).map(k=>[k,ST[k][0]+' / '+ST[k][1]]));
-fillSelect($('#fArea'),[['','Toutes'],['Final assembly','Final assembly'],['Nacelle','Nacelle']]);
+fillSelect($('#fArea'),[['','Toutes'],['Zone A','Zone A'],['Zone B','Zone B']]);
 fillSelect($('#fLine'),[['','Toutes']].concat(LINES.map(l=>[l.id,l.name])));
 fillSelect($('#fRt'),stOpts);fillSelect($('#fDoc'),stOpts);
 fillSelect($('#itLine'),LINES.map(l=>[l.id,l.name]).concat([['__none','Non rattachés (BR-MI-002)']]),S.sel.line);

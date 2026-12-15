@@ -72,7 +72,9 @@ It starts itself when the page loads. The control panel has:
 `docs/mockups/compliance-cockpit.html` is a standalone, clickable mock-up of the screens described in the functional
 specification "Production Routing & Document Compliance Cockpit" (FDS v1.1): checking routing and document revisions
 in the MES against the PLM reference, by Manufacturing Item and production line. Open the file in a browser; it
-needs no server and does not touch the app or its database. All data is sample data on the demo LEAP lines.
+needs no server and does not touch the app or its database. All data is neutral sample data, with no link to the
+factory's lines: four lines (Ligne 1 to 4, in Zone A and Zone B), and numbered items, routings and documents
+(`MI-001` Item 1, `RT-001` Gamme 1, `DOC-001` Document 1).
 
 - **01 Production Overview:** filters (site, area, line, item, routing and document status, control dates), the 8
   KPIs and a grid per line with the overall status (priority Missing / Critical → Warning → Unknown → OK, N/A

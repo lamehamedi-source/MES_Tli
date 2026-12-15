@@ -12,8 +12,8 @@ version in `package.json` and turns **Unreleased** into the new version's headin
 ## Unreleased
 - **Mock-up: Routing & Document Compliance Cockpit** (`docs/mockups/compliance-cockpit.html`): clickable screens of
   the FDS (production overview with KPIs, item and routing details, document compliance, change history with
-  comparison of two controls, alerts, control schedule), sample data on the LEAP lines, the FDS business rules shown
-  on each status, CSV export, and a simulator for source changes and an unavailable 3DEXPERIENCE.
+  comparison of two controls, alerts, control schedule), neutral sample data (Ligne 1 to 4 in two zones, numbered
+  items, routings and documents, no link to the factory's lines), the FDS business rules shown on each status, CSV export, and a simulator for source changes and an unavailable 3DEXPERIENCE.
 - **TV mode** for the dashboard (`?view=tv`, or **TV mode** in the dashboard): full screen, large type, no
   scrolling; the site overview, then each line, turn every 20 s (`?rotate=`), or one line only (`?tvline=`). Space
   pauses, ← → change page, Esc goes back. The screen is kept awake.
