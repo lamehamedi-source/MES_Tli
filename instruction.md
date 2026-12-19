@@ -17,6 +17,11 @@ Read this before any action, plan or answer about the project. It is the owner's
 
 ## How to work
 
+- **Every session is a separate project.** Its data, plans and goals are separate from those of other sessions.
+  - Work only with what the owner says in the current session.
+  - Don't bring in lines, work centres, routings, data, plans or goals from other sessions or from other parts of the
+    repository unless the owner asks for them.
+  - Keep one subject per session; don't mix subjects in a plan, a list of decisions or a change.
 - **Suggest an execution plan and ask for the owner's decisions before doing the work.**
   - For each request, first propose the plan: the steps, the files affected, and the choices to make.
   - Give a recommendation for each choice, with the options, and ask the owner to decide.
