@@ -101,4 +101,29 @@ class VisionTest {
         assertEquals("2 0.100000 0.200000 0.300000 1.000000", Labels.yoloSeg(2, listOf(P(0.1, 0.2), P(0.3, 1.4))))
         assertEquals("C12", PanelLocator.zone(P(599.0, 250.0), 600.0, 400.0, 4, 12))
     }
+
+    @Test
+    fun markerMapLocatesStickers() {
+        // a 1200 × 800 mm area with markers every 400 mm along both long edges (as on a tool), panel offset 0
+        val map = (0..3).flatMap { i -> listOf(MapMarker(10 + i, 40.0 + i * 373.0, 40.0), MapMarker(20 + i, 40.0 + i * 373.0, 760.0)) }
+        val st = listOf(P(200.0, 300.0) to 20.0, P(700.0, 500.0) to 20.0, P(1100.0, 150.0) to 20.0)
+        val scene = Synthetic.panel(1200.0, 800.0, st, p, pxPerMm = 1.5, outW = 3000, outH = 2200, mapMarkers = map)
+        val r = MapLocator.analyze(scene.image, p, map, 50.0, P(0.0, 0.0), 1200.0 to 800.0, 4, 6)
+        println("map: ${r.messages}; ${r.stickers.map { it.mm to it.quality }}")
+        assertEquals(8, r.markers.size)
+        assertEquals(3, r.stickers.size)
+        for ((c, _) in st) {
+            val s = r.stickers.minBy { it.mm!!.dist(c) }
+            assertTrue("sticker at $c found at ${s.mm}", s.mm!!.dist(c) < 6.0)
+        }
+        assertEquals("C4", r.stickers.minBy { it.mm!!.dist(P(700.0, 500.0)) }.zone)
+    }
+
+    @Test
+    fun manualZonesStillFindsStickers() {
+        val scene = Synthetic.panel(600.0, 400.0, placed, p)
+        val r = MapLocator.stickersOnly(scene.image, p)
+        assertEquals(4, r.stickers.size)
+        assertTrue(r.stickers.all { it.quality == "none" })
+    }
 }

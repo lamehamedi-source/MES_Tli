@@ -67,6 +67,14 @@ It starts itself when the page loads. The control panel has:
 - **Mannequin (1.75 m)**: a wooden artist's mannequin standing beside the engine for scale (`src/mannequin.js`). The model uses the LEAP-1A's ~1.98 m fan diameter, so the two are to scale.
 - **Orbit camera**: slowly circles the engine.
 
+## Panel Inspect (Android app, separate project)
+
+[`inspection-android/`](inspection-android/README.md) is a separate proof of concept: an Android app for visual
+inspection assistance on composite panels. The inspector marks defects with green stickers; the app finds them in
+the photos, records zones, close-ups, type and text, and builds a report the inspector confirms. Every design choice
+is a setting, shown in its README's decision graph. It shares no code or data with the Smart Factory app; its APK is
+built by the **Panel Inspect APK** workflow.
+
 ## Versions and changes
 
 See [`CHANGELOG.md`](CHANGELOG.md) for every version and its commits. Each build shows its version, commit and

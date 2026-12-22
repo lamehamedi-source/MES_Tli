@@ -10,6 +10,14 @@ To release: add your notes under **Unreleased**, then run `npm run release -- pa
 version in `package.json` and turns **Unreleased** into the new version's heading, with the date and commit range.
 
 ## Unreleased
+- **Panel Inspect** (`inspection-android/`, separate Android app, proof of concept): visual inspection assistance
+  for composite panels. Finds the inspector's green defect stickers in the photos and locates them with 4 corner
+  labels or a marker map (plate, tool or panel grid), or by zone picked by hand; panel identification by QR code,
+  serial number text or typing; close-ups per light direction with the scale from the sticker; defect type,
+  severity, sticker text and outline; PDF and CSV report confirmed by the inspector and locked, with revisions;
+  export zip and a training set (YOLO segmentation labels). Every decision is a setting (groups D1 to D11, presets,
+  export and import), shown in the README's decision graph. Tests on generated photos and a simulated Android; APK
+  built by a GitHub Actions workflow.
 - **Working guidance** (`instruction.md`): every session is a separate project, with its own data, plans and goals.
 - **TV mode** for the dashboard (`?view=tv`, or **TV mode** in the dashboard): full screen, large type, no
   scrolling; the site overview, then each line, turn every 20 s (`?rotate=`), or one line only (`?tvline=`). Space

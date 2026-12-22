@@ -50,13 +50,25 @@ data class PanelFit(
     val panelToImage: Homography,
 )
 
+/**
+ * A green sticker found in a photo. [quality]: "exact" (inside the markers used), "approximate" (outside them, or
+ * few markers), "none" (no position: the inspector picks the zone).
+ */
 data class Sticker(
     val blob: Blob,
     val mm: P?,
     val diameterMm: Double?,
     val zone: String?,
     val insidePanel: Boolean,
+    val quality: String = if (mm != null) "exact" else "none",
 )
+
+/**
+ * A marker of a marker map (on the inspection plate, on the tool, or stuck on the panel): its number and the
+ * position of its centre in mm, measured along the surface. Markers are stuck upright: the top of the printed
+ * marker towards y = 0.
+ */
+data class MapMarker(val id: Int, val x: Double, val y: Double)
 
 data class OverviewResult(
     val width: Int,

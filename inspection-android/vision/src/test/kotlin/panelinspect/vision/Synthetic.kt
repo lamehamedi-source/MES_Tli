@@ -24,6 +24,8 @@ object Synthetic {
     fun panel(
         w: Double, h: Double, stickers: List<Pair<P, Double>>, p: VisionParams = VisionParams(),
         pxPerMm: Double = 2.0, outW: Int = 2400, outH: Int = 1800, tilt: Double = 0.12, seed: Long = 1,
+        mapMarkers: List<MapMarker>? = null,
+        mapMarkerMm: Double = 50.0,
         extra: (Mat, Double) -> Unit = { _, _ -> },
     ): Scene {
         val rnd = Random(seed)
@@ -40,7 +42,18 @@ object Synthetic {
         val s = p.markerSizeMm
         val g = p.markerMarginMm
         val origins = listOf(P(0.0, 0.0), P(w - s - 2 * g, 0.0), P(w - s - 2 * g, h - s - 2 * g), P(0.0, h - s - 2 * g))
-        for ((k, o) in origins.withIndex()) {
+        if (mapMarkers != null) for (mk in mapMarkers) {
+            val side = (mapMarkerMm * pxPerMm).toInt()
+            val lab = ((mapMarkerMm + 2 * g) * pxPerMm).toInt()
+            val x0 = ((mk.x - mapMarkerMm / 2 - g) * pxPerMm).toInt()
+            val y0 = ((mk.y - mapMarkerMm / 2 - g) * pxPerMm).toInt()
+            Imgproc.rectangle(flat, Point(x0.toDouble(), y0.toDouble()), Point((x0 + lab - 1).toDouble(), (y0 + lab - 1).toDouble()), Scalar(235.0, 235.0, 235.0), -1)
+            val bgr = Mat()
+            Imgproc.cvtColor(MarkerDetector.render(mk.id, side), bgr, Imgproc.COLOR_GRAY2BGR)
+            val off = (g * pxPerMm).toInt()
+            bgr.copyTo(flat.submat(Rect(x0 + off, y0 + off, side, side)))
+        }
+        if (mapMarkers == null) for ((k, o) in origins.withIndex()) {
             val x0 = (o.x * pxPerMm).toInt()
             val y0 = (o.y * pxPerMm).toInt()
             val lab = ((s + 2 * g) * pxPerMm).toInt()

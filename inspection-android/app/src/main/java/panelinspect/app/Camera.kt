@@ -2,6 +2,7 @@ package panelinspect.app
 
 import android.annotation.SuppressLint
 import android.content.Context
+import android.content.res.Configuration
 import android.graphics.Bitmap
 import android.hardware.camera2.CameraCharacteristics
 import android.hardware.camera2.CameraMetadata
@@ -32,6 +33,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.viewinterop.AndroidView
 import androidx.core.content.ContextCompat
@@ -142,17 +144,22 @@ fun CameraPreview(
 ) {
     val ctx = LocalContext.current
     val owner = LocalLifecycleOwner.current
+    // the camera is bound again when the device turns, so photos and frames follow the screen
+    val landscape = LocalConfiguration.current.orientation == Configuration.ORIENTATION_LANDSCAPE
+    val ratio = if (landscape) 4f / 3f else 3f / 4f
     val previewView = remember { PreviewView(ctx).apply { scaleType = PreviewView.ScaleType.FIT_CENTER } }
     val executor = remember { Executors.newSingleThreadExecutor() }
-    DisposableEffect(owner) {
+    DisposableEffect(owner, landscape) {
         val future = ProcessCameraProvider.getInstance(ctx)
         val busy = AtomicBoolean(false)
         future.addListener({
             val provider = future.get()
-            val ratio = ResolutionSelector.Builder().setAspectRatioStrategy(AspectRatioStrategy.RATIO_4_3_FALLBACK_AUTO_STRATEGY)
-            val preview = Preview.Builder().setResolutionSelector(ratio.build()).build().also { it.surfaceProvider = previewView.surfaceProvider }
+            val rot = previewView.display?.rotation ?: android.view.Surface.ROTATION_0
+            val sel = ResolutionSelector.Builder().setAspectRatioStrategy(AspectRatioStrategy.RATIO_4_3_FALLBACK_AUTO_STRATEGY)
+            val preview = Preview.Builder().setResolutionSelector(sel.build()).setTargetRotation(rot).build().also { it.surfaceProvider = previewView.surfaceProvider }
             val capture = ImageCapture.Builder()
                 .setCaptureMode(ImageCapture.CAPTURE_MODE_MAXIMIZE_QUALITY)
+                .setTargetRotation(rot)
                 .setResolutionSelector(ResolutionSelector.Builder()
                     .setAspectRatioStrategy(AspectRatioStrategy.RATIO_4_3_FALLBACK_AUTO_STRATEGY)
                     .setResolutionStrategy(ResolutionStrategy.HIGHEST_AVAILABLE_STRATEGY)
@@ -167,6 +174,7 @@ fun CameraPreview(
                         .setResolutionStrategy(ResolutionStrategy(Size(1280, 960), ResolutionStrategy.FALLBACK_RULE_CLOSEST_LOWER_THEN_HIGHER))
                         .build())
                     .setOutputImageFormat(ImageAnalysis.OUTPUT_IMAGE_FORMAT_RGBA_8888)
+                    .setTargetRotation(rot)
                     .setBackpressureStrategy(ImageAnalysis.STRATEGY_KEEP_ONLY_LATEST)
                     .build()
                 analysis.setAnalyzer(executor) { img ->
@@ -195,8 +203,8 @@ fun CameraPreview(
         }
     }
     DisposableEffect(Unit) { onDispose { executor.shutdown() } }
-    Box(modifier.fillMaxWidth().aspectRatio(3f / 4f)) {
-        AndroidView({ previewView }, Modifier.fillMaxWidth().aspectRatio(3f / 4f))
+    Box(modifier.fillMaxWidth().aspectRatio(ratio)) {
+        AndroidView({ previewView }, Modifier.fillMaxWidth().aspectRatio(ratio))
         overlay()
     }
     // re-apply when the preset changes

@@ -1,0 +1,31 @@
+# Builds the Panel Inspect Android app (inspection-android/) and keeps the APK as a download of the run.
+name: Panel Inspect APK
+
+on:
+  push:
+    paths:
+      - "inspection-android/**"
+      - ".github/workflows/panel-inspect-apk.yml"
+  workflow_dispatch:
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: inspection-android
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "21"
+      - uses: android-actions/setup-android@v3
+      - name: Android SDK packages
+        run: sdkmanager "platforms;android-37.1" "build-tools;36.0.0"
+      - name: Tests and release APK
+        run: ./gradlew --no-daemon :vision:test :app:testDebugUnitTest :app:assembleRelease
+      - uses: actions/upload-artifact@v4
+        with:
+          name: panel-inspect-apk
+          path: inspection-android/app/build/outputs/apk/release/app-release.apk
