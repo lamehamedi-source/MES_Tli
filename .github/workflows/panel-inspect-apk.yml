@@ -20,9 +20,12 @@ jobs:
         with:
           distribution: temurin
           java-version: "21"
-      - uses: android-actions/setup-android@v3
+      # the runner image includes the Android SDK (ANDROID_HOME); add the packages this build needs
       - name: Android SDK packages
-        run: sdkmanager "platforms;android-37.1" "build-tools;36.0.0"
+        run: |
+          SDKM="$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager"
+          yes | "$SDKM" --licenses > /dev/null || true
+          "$SDKM" "platforms;android-37.1" "build-tools;36.0.0"
       - name: Tests and release APK
         run: ./gradlew --no-daemon :vision:test :app:testDebugUnitTest :app:assembleRelease
       - uses: actions/upload-artifact@v4
