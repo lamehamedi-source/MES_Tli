@@ -1,0 +1,16 @@
+{
+  "format": 1,
+  "id": "ebike.cell-tray",
+  "kind": "product",
+  "name": "Cell tray (graded cells)",
+  "category": "Battery parts",
+  "description": "30 lithium-ion 21700 cells (3.6 V, 5 Ah), graded by voltage and internal resistance for one module.",
+  "partNumber": "DEMO-CELL-21700-TRAY",
+  "serialPrefix": "CT",
+  "params": {},
+  "geometry": {
+    "kind": "builder",
+    "builder": "ebike.cell-tray"
+  },
+  "source": "built-in"
+}

@@ -1,0 +1,307 @@
+{
+ "_source": "Open Industry Project examples/parts/six-axis-robot/rig.json (upstream 6b0dbd2), MIT: links and joints only, end-of-arm tooling removed",
+ "links": [
+  {
+   "name": "base",
+   "node": "Six-Axis_Base",
+   "offset": [
+    0,
+    0,
+    0
+   ],
+   "quat": [
+    0,
+    -0.7071068,
+    0,
+    0.70710677
+   ]
+  },
+  {
+   "name": "basePivot",
+   "offset": [
+    0,
+    0,
+    0
+   ]
+  },
+  {
+   "name": "linkage1",
+   "node": "Six-Axis_Linkage_01",
+   "parent": "basePivot",
+   "offset": [
+    0,
+    0.23,
+    0
+   ],
+   "quat": [
+    0,
+    -0.7071068,
+    0,
+    0.70710677
+   ]
+  },
+  {
+   "name": "hydBaseAnchor",
+   "parent": "basePivot",
+   "offset": [
+    0.31569114,
+    0.5505995,
+    -0.22799234
+   ],
+   "quat": [
+    0.05364445,
+    -0.70634111,
+    0.0538397,
+    0.70377966
+   ],
+   "aim": "hydRodAnchor"
+  },
+  {
+   "name": "hyd1",
+   "node": "Six-Axis_Hydraulic_01",
+   "parent": "hydBaseAnchor",
+   "offset": [
+    0,
+    0,
+    0
+   ]
+  },
+  {
+   "name": "shoulder",
+   "parent": "basePivot",
+   "offset": [
+    0,
+    0.9,
+    0
+   ]
+  },
+  {
+   "name": "upperArm",
+   "parent": "shoulder",
+   "offset": [
+    -0.72657037,
+    -0.34717786,
+    -0.00242546
+   ]
+  },
+  {
+   "name": "linkage2",
+   "node": "Six-Axis_Linkage_02",
+   "parent": "upperArm",
+   "offset": [
+    0,
+    0,
+    0
+   ],
+   "quat": [
+    -0.50000002,
+    -0.49999996,
+    -0.49999998,
+    0.50000004
+   ]
+  },
+  {
+   "name": "hydRodAnchor",
+   "parent": "upperArm",
+   "offset": [
+    0.19884515,
+    0.00020599,
+    -0.228842
+   ],
+   "quat": [
+    -0.32043198,
+    0.62891006,
+    0.31849341,
+    0.63273804
+   ],
+   "aim": "hydBaseAnchor"
+  },
+  {
+   "name": "hyd2",
+   "node": "Six-Axis_Hydraulic_02",
+   "parent": "hydRodAnchor",
+   "offset": [
+    0,
+    0,
+    0
+   ]
+  },
+  {
+   "name": "elbow",
+   "parent": "upperArm",
+   "offset": [
+    0.01472515,
+    1.3262625,
+    -0.00687705
+   ]
+  },
+  {
+   "name": "forearm",
+   "parent": "elbow",
+   "offset": [
+    -0.01825523,
+    0.01825523,
+    -0.09700517
+   ]
+  },
+  {
+   "name": "linkage3",
+   "node": "Six-Axis_Linkage_03",
+   "parent": "forearm",
+   "offset": [
+    0,
+    0,
+    0
+   ],
+   "quat": [
+    0.5,
+    0.5,
+    0.50000002,
+    -0.49999998
+   ]
+  },
+  {
+   "name": "wristRot",
+   "parent": "forearm",
+   "offset": [
+    0.11355525,
+    0.87549424,
+    0.09818761
+   ]
+  },
+  {
+   "name": "linkage4",
+   "node": "Six-Axis_Linkage_04",
+   "parent": "wristRot",
+   "offset": [
+    0,
+    0,
+    0
+   ],
+   "quat": [
+    0.5,
+    0.5,
+    0.50000002,
+    -0.49999998
+   ]
+  },
+  {
+   "name": "wristPitch",
+   "parent": "wristRot",
+   "offset": [
+    0,
+    0.33123374,
+    0
+   ]
+  },
+  {
+   "name": "linkage5",
+   "node": "Six-Axis_Linkage_05",
+   "parent": "wristPitch",
+   "offset": [
+    0,
+    0,
+    0
+   ],
+   "quat": [
+    0.50000001,
+    -0.50000001,
+    0.50000002,
+    0.49999996
+   ]
+  },
+  {
+   "name": "tool",
+   "parent": "wristPitch",
+   "offset": [
+    0,
+    0.21365428,
+    0
+   ]
+  },
+  {
+   "name": "toolSuction",
+   "node": "Six-Axis_Tool_Suction",
+   "parent": "tool",
+   "offset": [
+    0,
+    0.02553463,
+    0
+   ],
+   "quat": [
+    0.7071068,
+    -2e-08,
+    -1e-08,
+    0.70710677
+   ]
+  }
+ ],
+ "joints": [
+  {
+   "name": "j1",
+   "link": "basePivot",
+   "axis": [
+    0,
+    1,
+    0
+   ],
+   "min": -3.14159265,
+   "max": 3.14159265
+  },
+  {
+   "name": "j2",
+   "link": "upperArm",
+   "axis": [
+    0,
+    0,
+    1
+   ],
+   "min": -2.35619449,
+   "max": 2.35619449
+  },
+  {
+   "name": "j3",
+   "link": "forearm",
+   "axis": [
+    0,
+    0,
+    1
+   ],
+   "min": -2.7925268,
+   "max": 2.7925268
+  },
+  {
+   "name": "j4",
+   "link": "wristRot",
+   "axis": [
+    0,
+    1,
+    0
+   ],
+   "min": -3.14159265,
+   "max": 3.14159265
+  },
+  {
+   "name": "j5",
+   "link": "wristPitch",
+   "axis": [
+    0,
+    0,
+    1
+   ],
+   "min": -2.0943951,
+   "max": 2.0943951
+  },
+  {
+   "name": "j6",
+   "link": "tool",
+   "axis": [
+    0,
+    1,
+    0
+   ],
+   "min": -6.28318531,
+   "max": 6.28318531
+  }
+ ]
+}

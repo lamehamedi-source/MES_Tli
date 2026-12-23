@@ -1,0 +1,40 @@
+{
+  "name": "mes_tli",
+  "version": "0.10.0",
+  "description": "",
+  "scripts": {
+    "dev": "vite",
+    "build": "vite build",
+    "preview": "vite preview",
+    "build:artifact": "VITE_MODEL_EXT=.json vite build --base=./ && node scripts/glb-to-json.cjs dist/models/building/*.glb dist/models/robot/*.glb",
+    "serve": "node server/serve.mjs",
+    "export:factory": "node scripts/export-factory.mjs",
+    "release": "node scripts/release.mjs"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/lamehamedi-source/MES_Tli.git"
+  },
+  "keywords": [],
+  "author": "",
+  "license": "ISC",
+  "bugs": {
+    "url": "https://github.com/lamehamedi-source/MES_Tli/issues"
+  },
+  "homepage": "https://github.com/lamehamedi-source/MES_Tli#readme",
+  "dependencies": {
+    "@react-three/drei": "^10.7.9",
+    "@react-three/fiber": "^9.8.2",
+    "mqtt": "^5.17.0",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1",
+    "three": "^0.187.0",
+    "zustand": "^5.1.0"
+  },
+  "devDependencies": {
+    "@vitejs/plugin-react": "^6.3.1",
+    "vite": "^8.4.0"
+  },
+  "private": true,
+  "type": "module"
+}

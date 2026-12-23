@@ -1,0 +1,146 @@
+{
+  "format": 1,
+  "id": "ebike.trekking",
+  "kind": "product",
+  "name": "Voltaro Trekking e-bike",
+  "category": "E-bikes",
+  "description": "Diamond-frame trekking e-bike: mid-drive motor, 36 V 540 Wh battery on the down tube, 28\" wheels, suspension fork, 9-speed, hydraulic disc brakes, lights, fenders and rack. Sample product.",
+  "partNumber": "DEMO-VT-TREK-28",
+  "bom": [
+    {
+      "item": "ebike.frame-trekking",
+      "qty": 1,
+      "note": "painted frame received at 0010"
+    },
+    {
+      "item": "ebike.drive-unit",
+      "qty": 1,
+      "note": "mid-drive motor, 85 Nm (sample value)"
+    },
+    {
+      "item": "ebike.wheelset-28",
+      "qty": 1
+    },
+    {
+      "item": "ebike.drivetrain-9s",
+      "qty": 1
+    },
+    {
+      "item": "ebike.brake-set",
+      "qty": 1,
+      "note": "hydraulic disc brakes"
+    },
+    {
+      "item": "ebike.cockpit-kit",
+      "qty": 1
+    },
+    {
+      "item": "ebike.battery-pack",
+      "qty": 1,
+      "note": "built on the battery line, consumed at 0060"
+    }
+  ],
+  "routing": [
+    {
+      "op": "0010",
+      "title": "Frame & fork",
+      "installs": [
+        "frame",
+        "fork",
+        "kickstand"
+      ],
+      "done": "Frame and fork mounted"
+    },
+    {
+      "op": "0020",
+      "title": "Drive unit & harness",
+      "installs": [
+        "motor",
+        "harness"
+      ],
+      "done": "Motor and harness fitted"
+    },
+    {
+      "op": "0030",
+      "title": "Wheels & tyres",
+      "installs": [
+        "wheel-front",
+        "wheel-rear",
+        "cassette"
+      ],
+      "done": "Wheels fitted"
+    },
+    {
+      "op": "0040",
+      "title": "Drivetrain",
+      "installs": [
+        "crankset",
+        "chain",
+        "rear-derailleur"
+      ],
+      "done": "Drivetrain fitted and adjusted"
+    },
+    {
+      "op": "0050",
+      "title": "Brakes, cockpit & lights",
+      "installs": [
+        "brakes",
+        "cockpit",
+        "display",
+        "lights",
+        "saddle"
+      ],
+      "done": "Brakes bled, cockpit and lights fitted"
+    },
+    {
+      "op": "0060",
+      "title": "Battery fitting & fenders",
+      "installs": [
+        "battery",
+        "fenders",
+        "rack"
+      ],
+      "consumes": "ebike.battery-pack",
+      "done": "Battery fitted and paired"
+    },
+    {
+      "op": "0070",
+      "title": "End-of-line test & packing",
+      "installs": [],
+      "done": "Tested, ready for packing"
+    }
+  ],
+  "params": {
+    "mode": {
+      "type": "enum",
+      "options": [
+        "display",
+        "build"
+      ],
+      "default": "build"
+    },
+    "shadows": {
+      "type": "boolean",
+      "default": false
+    },
+    "scale": {
+      "type": "number",
+      "default": 1,
+      "min": 0.5,
+      "max": 3,
+      "label": "Bike scale"
+    }
+  },
+  "tags": {
+    "opDone": {
+      "dir": "out",
+      "stType": "INT",
+      "desc": "Operations completed (0..7)"
+    }
+  },
+  "geometry": {
+    "kind": "builder",
+    "builder": "ebike.trekking"
+  },
+  "source": "built-in"
+}

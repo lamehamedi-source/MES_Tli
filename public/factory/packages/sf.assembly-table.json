@@ -1,0 +1,26 @@
+{
+  "format": 1,
+  "id": "sf.assembly-table",
+  "kind": "asset",
+  "name": "Assembly table (ESD)",
+  "category": "Equipment",
+  "description": "Steel table with an ESD mat and a fixture plate, at working height; the part in work sits on its top.",
+  "params": {
+    "length": {
+      "type": "number",
+      "default": 1.4
+    },
+    "depth": {
+      "type": "number",
+      "default": 0.8
+    }
+  },
+  "mounts": {
+    "top": "On the fixture plate, at working height"
+  },
+  "geometry": {
+    "kind": "builder",
+    "builder": "sf.assembly-table"
+  },
+  "source": "built-in"
+}

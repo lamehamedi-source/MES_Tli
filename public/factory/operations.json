@@ -1,0 +1,105 @@
+{
+  "format": 1,
+  "_comment": "Sample data for the shift screens: targets, planned stops, stop reasons, buffers, quality checks, stock, demand, energy and incidents. Day offsets count from Monday of the plan week. The database is the source of truth; npm run export:factory writes this file.",
+  "planSettings": [
+    {"key":"clock","value":{"start":"mon 06:10","secondsPerLineSecond":20,"note":"Plan time starts on Monday 06:10 of the current week, just after the early shift briefing; 1 s of line time is 20 s of plan time, so the assembly takt (18 s) is 6 min, about 80 bikes in an 8-hour shift."}},
+    {"key":"history","value":{"days":28,"seed":"smart-factory-sample-1","note":"The daily history is generated from this seed for the days before the plan week."}}
+  ],
+  "lineTargets": [
+    {"id":1,"lineId":"ebike-assembly","shiftId":"A","units":72,"validFrom":"2026-01-01","validTo":null},
+    {"id":2,"lineId":"ebike-assembly","shiftId":"B","units":72,"validFrom":"2026-01-01","validTo":null},
+    {"id":3,"lineId":"ebike-assembly","shiftId":"C","units":64,"validFrom":"2026-01-01","validTo":null},
+    {"id":4,"lineId":"ebike-battery","shiftId":"A","units":72,"validFrom":"2026-01-01","validTo":null},
+    {"id":5,"lineId":"ebike-battery","shiftId":"B","units":72,"validFrom":"2026-01-01","validTo":null},
+    {"id":6,"lineId":"ebike-battery","shiftId":"C","units":64,"validFrom":"2026-01-01","validTo":null}
+  ],
+  "stopReasons": [
+    {"id":"briefing","name":"Shift briefing","kind":"planned","perWeek":null,"meanMinutes":null,"description":"Start-of-shift team briefing."},
+    {"id":"preventive-maintenance","name":"Preventive maintenance","kind":"planned","perWeek":null,"meanMinutes":null,"description":"Scheduled maintenance of the line equipment."},
+    {"id":"changeover","name":"Model changeover","kind":"planned","perWeek":null,"meanMinutes":null,"description":"Fixture and parts change between the City and Trekking models."},
+    {"id":"calibration","name":"Torque tool calibration","kind":"planned","perWeek":null,"meanMinutes":null,"description":"Periodic calibration of the torque tools."},
+    {"id":"electrode-dressing","name":"Electrode dressing","kind":"planned","perWeek":null,"meanMinutes":null,"description":"Weld electrodes dressed and checked with a test weld at the weld cell."},
+    {"id":"breakdown","name":"Equipment breakdown","kind":"unplanned","perWeek":0.6,"meanMinutes":25,"description":"A fixture, test bench, robot or AGV fails."},
+    {"id":"missing-part","name":"Missing part","kind":"unplanned","perWeek":1.2,"meanMinutes":15,"description":"A part or the battery kit is not at the work centre on time."},
+    {"id":"quality-hold","name":"Quality hold","kind":"unplanned","perWeek":0.4,"meanMinutes":30,"description":"Work stops until an inspector or quality engineer decides."},
+    {"id":"tool-failure","name":"Tool failure","kind":"unplanned","perWeek":0.6,"meanMinutes":10,"description":"A hand tool or torque tool fails and is replaced."},
+    {"id":"no-operator","name":"No qualified operator","kind":"unplanned","perWeek":0.3,"meanMinutes":20,"description":"No operator with the required qualification is free."}
+  ],
+  "plannedStops": [
+    {"id":1,"lineId":"ebike-assembly","workCenterId":null,"reasonId":"briefing","days":["mon","tue","wed","thu","fri","sat","sun"],"startTime":"06:00","minutes":10,"note":"Early shift"},
+    {"id":2,"lineId":"ebike-assembly","workCenterId":null,"reasonId":"briefing","days":["mon","tue","wed","thu","fri","sat","sun"],"startTime":"14:00","minutes":10,"note":"Late shift"},
+    {"id":3,"lineId":"ebike-assembly","workCenterId":null,"reasonId":"briefing","days":["mon","tue","wed","thu","fri","sat","sun"],"startTime":"22:00","minutes":10,"note":"Night shift"},
+    {"id":4,"lineId":"ebike-battery","workCenterId":null,"reasonId":"briefing","days":["mon","tue","wed","thu","fri","sat","sun"],"startTime":"06:00","minutes":10,"note":"Early shift"},
+    {"id":5,"lineId":"ebike-battery","workCenterId":null,"reasonId":"briefing","days":["mon","tue","wed","thu","fri","sat","sun"],"startTime":"14:00","minutes":10,"note":"Late shift"},
+    {"id":6,"lineId":"ebike-battery","workCenterId":null,"reasonId":"briefing","days":["mon","tue","wed","thu","fri","sat","sun"],"startTime":"22:00","minutes":10,"note":"Night shift"},
+    {"id":7,"lineId":"ebike-assembly","workCenterId":null,"reasonId":"preventive-maintenance","days":["thu"],"startTime":"22:00","minutes":90,"note":"Weekly maintenance window"},
+    {"id":8,"lineId":"ebike-assembly","workCenterId":"asm-4","reasonId":"calibration","days":["tue"],"startTime":"09:00","minutes":20,"note":null},
+    {"id":9,"lineId":"ebike-assembly","workCenterId":"asm-1","reasonId":"changeover","days":["mon","tue","wed","thu","fri"],"startTime":"10:00","minutes":10,"note":"City / Trekking fixture check"},
+    {"id":10,"lineId":"ebike-battery","workCenterId":"bat-2","reasonId":"electrode-dressing","days":["mon","tue","wed","thu","fri","sat","sun"],"startTime":"10:00","minutes":15,"note":null},
+    {"id":11,"lineId":"ebike-battery","workCenterId":"bat-2","reasonId":"electrode-dressing","days":["mon","tue","wed","thu","fri","sat","sun"],"startTime":"18:00","minutes":15,"note":null},
+    {"id":12,"lineId":"ebike-battery","workCenterId":"bat-2","reasonId":"electrode-dressing","days":["mon","tue","wed","thu","fri","sat","sun"],"startTime":"02:00","minutes":15,"note":null},
+    {"id":13,"lineId":"ebike-battery","workCenterId":null,"reasonId":"preventive-maintenance","days":["thu"],"startTime":"22:00","minutes":90,"note":"With the assembly line"}
+  ],
+  "buffers": [
+    {"id":"asm-incoming","lineId":"ebike-assembly","name":"Incoming frames","afterWorkCenterId":null,"beforeWorkCenterId":"asm-1","capacity":48,"unit":"frames","targetLevel":36},
+    {"id":"asm-packing","lineId":"ebike-assembly","name":"Packing and shipping","afterWorkCenterId":"asm-7","beforeWorkCenterId":null,"capacity":40,"unit":"bikes","targetLevel":20},
+    {"id":"bat-modules","lineId":"ebike-battery","name":"Welded modules","afterWorkCenterId":"bat-2","beforeWorkCenterId":"bat-3","capacity":6,"unit":"modules","targetLevel":3},
+    {"id":"bat-kits","lineId":"ebike-battery","name":"Battery kits to the assembly line","afterWorkCenterId":"bat-5","beforeWorkCenterId":"asm-6","capacity":4,"unit":"battery kits","targetLevel":2}
+  ],
+  "qualityChecks": [
+    {"id":1,"workCenterId":"asm-2","name":"Drive unit torque record","rejectRate":0,"reworkRate":0.02,"reworkMinutes":8},
+    {"id":2,"workCenterId":"asm-5","name":"Brake function check","rejectRate":0,"reworkRate":0.03,"reworkMinutes":10},
+    {"id":3,"workCenterId":"asm-7","name":"End-of-line test (rollers, lights, display)","rejectRate":0.005,"reworkRate":0.04,"reworkMinutes":20},
+    {"id":4,"workCenterId":"bat-0","name":"Cell capacity and resistance grading","rejectRate":0.01,"reworkRate":0,"reworkMinutes":0},
+    {"id":5,"workCenterId":"bat-2","name":"Weld pull test and resistance check","rejectRate":0.003,"reworkRate":0.02,"reworkMinutes":15},
+    {"id":6,"workCenterId":"bat-4","name":"Pack leak test","rejectRate":0.002,"reworkRate":0.03,"reworkMinutes":20},
+    {"id":7,"workCenterId":"bat-5","name":"Pack insulation and charge test","rejectRate":0.004,"reworkRate":0.02,"reworkMinutes":25}
+  ],
+  "inventoryItems": [
+    {"id":"asm-frames","name":"Frames and forks (painted)","lineId":"ebike-assembly","kind":"raw","unit":"sets","perUnit":1,"onHand":520,"minDays":2,"maxDays":5},
+    {"id":"asm-drive-units","name":"Mid-drive motors","lineId":"ebike-assembly","kind":"raw","unit":"units","perUnit":1,"onHand":640,"minDays":2,"maxDays":6},
+    {"id":"asm-wheelsets","name":"Wheel sets","lineId":"ebike-assembly","kind":"raw","unit":"sets","perUnit":1,"onHand":380,"minDays":1,"maxDays":4},
+    {"id":"asm-wip","name":"Bikes in assembly","lineId":"ebike-assembly","kind":"wip","unit":"bikes","perUnit":null,"onHand":null,"minDays":0.02,"maxDays":0.08},
+    {"id":"asm-finished","name":"Bikes packed for shipping","lineId":"ebike-assembly","kind":"finished","unit":"bikes","perUnit":null,"onHand":260,"minDays":0.5,"maxDays":2},
+    {"id":"bat-cells","name":"Li-ion cells (21700)","lineId":"ebike-battery","kind":"raw","unit":"cells","perUnit":30,"onHand":24000,"minDays":3,"maxDays":7},
+    {"id":"bat-nickel-strip","name":"Nickel connector strip","lineId":"ebike-battery","kind":"raw","unit":"m","perUnit":1.2,"onHand":900,"minDays":2,"maxDays":6},
+    {"id":"bat-bms","name":"BMS boards","lineId":"ebike-battery","kind":"raw","unit":"boards","perUnit":1,"onHand":700,"minDays":2,"maxDays":6},
+    {"id":"bat-kits","name":"Battery packs ready","lineId":"ebike-battery","kind":"finished","unit":"packs","perUnit":null,"onHand":3,"minDays":0.01,"maxDays":0.03}
+  ],
+  "demand": [
+    {"id":1,"lineId":"ebike-assembly","dayOffset":0,"quantity":212},
+    {"id":2,"lineId":"ebike-assembly","dayOffset":1,"quantity":205},
+    {"id":3,"lineId":"ebike-assembly","dayOffset":2,"quantity":210},
+    {"id":4,"lineId":"ebike-assembly","dayOffset":3,"quantity":214},
+    {"id":5,"lineId":"ebike-assembly","dayOffset":4,"quantity":198},
+    {"id":6,"lineId":"ebike-assembly","dayOffset":5,"quantity":176},
+    {"id":7,"lineId":"ebike-assembly","dayOffset":6,"quantity":160},
+    {"id":8,"lineId":"ebike-assembly","dayOffset":7,"quantity":208},
+    {"id":9,"lineId":"ebike-assembly","dayOffset":8,"quantity":215},
+    {"id":10,"lineId":"ebike-assembly","dayOffset":9,"quantity":206},
+    {"id":11,"lineId":"ebike-assembly","dayOffset":10,"quantity":212},
+    {"id":12,"lineId":"ebike-assembly","dayOffset":11,"quantity":196},
+    {"id":13,"lineId":"ebike-assembly","dayOffset":12,"quantity":182},
+    {"id":14,"lineId":"ebike-assembly","dayOffset":13,"quantity":158}
+  ],
+  "energyProfiles": [
+    {"id":1,"workCenterId":"asm-1","runningKw":4,"waitingKw":1.5,"stoppedKw":0.4},
+    {"id":2,"workCenterId":"asm-2","runningKw":6,"waitingKw":2,"stoppedKw":0.5},
+    {"id":3,"workCenterId":"asm-3","runningKw":5,"waitingKw":1.8,"stoppedKw":0.5},
+    {"id":4,"workCenterId":"asm-4","runningKw":4,"waitingKw":1.5,"stoppedKw":0.4},
+    {"id":5,"workCenterId":"asm-5","runningKw":5,"waitingKw":1.8,"stoppedKw":0.5},
+    {"id":6,"workCenterId":"asm-6","runningKw":4,"waitingKw":1.5,"stoppedKw":0.4},
+    {"id":7,"workCenterId":"asm-7","runningKw":12,"waitingKw":4,"stoppedKw":1},
+    {"id":8,"workCenterId":"bat-0","runningKw":8,"waitingKw":3,"stoppedKw":0.8},
+    {"id":9,"workCenterId":"bat-1","runningKw":5,"waitingKw":2,"stoppedKw":0.5},
+    {"id":10,"workCenterId":"bat-2","runningKw":28,"waitingKw":9,"stoppedKw":2.5},
+    {"id":11,"workCenterId":"bat-3","runningKw":5,"waitingKw":2,"stoppedKw":0.5},
+    {"id":12,"workCenterId":"bat-4","runningKw":9,"waitingKw":3,"stoppedKw":0.8},
+    {"id":13,"workCenterId":"bat-5","runningKw":15,"waitingKw":5,"stoppedKw":1.2}
+  ],
+  "incidents": [
+    {"id":1,"lineId":"ebike-battery","dayOffset":-41,"kind":"first-aid","description":"Minor cut on a nickel strip edge at B1 (cut-resistant gloves since required)."},
+    {"id":2,"lineId":"ebike-assembly","dayOffset":-18,"kind":"near-miss","description":"AGV stopped by its lidar for a parts cart left in the lane."},
+    {"id":3,"lineId":"ebike-battery","dayOffset":-6,"kind":"near-miss","description":"A dented cell found at B0 intake and moved to the quarantine bin as required."}
+  ]
+}

@@ -1,0 +1,29 @@
+{
+  "format": 1,
+  "id": "sf.bay-floor",
+  "kind": "asset",
+  "name": "Work bay floor marking",
+  "category": "Structure",
+  "params": {
+    "width": {
+      "type": "number",
+      "default": 6,
+      "unit": "units"
+    },
+    "depth": {
+      "type": "number",
+      "default": 7,
+      "unit": "units"
+    },
+    "label": {
+      "type": "string",
+      "default": "1",
+      "label": "Painted bay number"
+    }
+  },
+  "geometry": {
+    "kind": "builder",
+    "builder": "sf.bay-floor"
+  },
+  "source": "built-in"
+}

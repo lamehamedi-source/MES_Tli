@@ -1,0 +1,45 @@
+{
+  "format": 1,
+  "id": "sf.weld-cell",
+  "kind": "asset",
+  "name": "Robot welding cell (battery cell connectors)",
+  "category": "Robots",
+  "description": "Six-axis robot with a resistance spot-welding head, fixture table, vision camera and weld controller, in a safety fence with a light curtain at the loading side.",
+  "params": {
+    "speed": {
+      "type": "number",
+      "default": 3,
+      "min": 0.5,
+      "max": 20,
+      "label": "Program speed ×"
+    }
+  },
+  "tags": {
+    "weldCurrent": {
+      "dir": "out",
+      "stType": "REAL",
+      "desc": "Weld current, kA"
+    },
+    "spot": {
+      "dir": "out",
+      "stType": "INT",
+      "desc": "Spots welded on the module in the cell"
+    },
+    "strip": {
+      "dir": "out",
+      "stType": "STRING"
+    },
+    "cycleStart": {
+      "dir": "in",
+      "stType": "BOOL"
+    }
+  },
+  "mounts": {
+    "fixture": "The fixture table (the workpiece is welded here)"
+  },
+  "geometry": {
+    "kind": "builder",
+    "builder": "sf.weld-cell"
+  },
+  "source": "built-in"
+}

@@ -1,0 +1,315 @@
+{
+  "_comment": "Which tags exist, how they are shown, where in the 3D scene each board is anchored,. Add a tag here and a board that lists it to show new data, without code changes. Boards of work centres that are not shown (another line is monitored) are left out; each pulse line shown also gets a line board (its file's \"board\": tags <tagPrefix>.pulse and .wip, shown like line.pulse and line.wip here) and a station board for each work centre that has none here. Anchors: 'world' is a scene position; 'station' is a station centre plus 'offset'. Station boards ('station': true) list stationTags, feeder boards ('feeder': true) list feederTags plus their extraTags. MQTT server, topics and refresh settings are in public/config/rtfdt.xml (Factory configuration).",
+  "tags": {
+    "bike.state": {
+      "label": "State"
+    },
+    "bike.assist": {
+      "label": "Assist level"
+    },
+    "bike.speed": {
+      "label": "Speed",
+      "unit": "km/h",
+      "decimals": 1
+    },
+    "bike.cadence": {
+      "label": "Cadence",
+      "unit": "rpm",
+      "decimals": 0
+    },
+    "bike.motor": {
+      "label": "Motor power",
+      "unit": "W",
+      "decimals": 0
+    },
+    "bike.soc": {
+      "label": "Battery",
+      "unit": "%",
+      "decimals": 0
+    },
+    "bike.range": {
+      "label": "Range",
+      "unit": "km",
+      "decimals": 0
+    },
+    "line.pulse": {
+      "label": "Next AGV move",
+      "unit": "s",
+      "decimals": 0
+    },
+    "line.wip": {
+      "label": "Bikes in work",
+      "decimals": 0
+    },
+    "weld.phase": {
+      "label": "Phase"
+    },
+    "weld.strip": {
+      "label": "Strip"
+    },
+    "weld.spot": {
+      "label": "Spots welded"
+    },
+    "weld.current": {
+      "label": "Weld current",
+      "unit": "kA",
+      "decimals": 2
+    },
+    "weld.force": {
+      "label": "Electrode force",
+      "unit": "N",
+      "decimals": 0
+    },
+    "weld.time": {
+      "label": "Program time"
+    },
+    "bat-0.graded": {
+      "label": "Cells graded",
+      "unit": "/ 30",
+      "decimals": 0
+    },
+    "bat-1.inserted": {
+      "label": "Cells inserted",
+      "unit": "/ 30",
+      "decimals": 0
+    },
+    "bat-3.senseLeads": {
+      "label": "Sense leads",
+      "unit": "/ 10",
+      "decimals": 0
+    },
+    "bat-4.leakTest": {
+      "label": "Leak test"
+    }
+  },
+  "stationTags": [
+    {
+      "suffix": "state",
+      "label": "State"
+    },
+    {
+      "suffix": "order",
+      "label": "Order"
+    },
+    {
+      "suffix": "esn",
+      "label": "Bike"
+    },
+    {
+      "suffix": "progress",
+      "label": "Work",
+      "unit": "%",
+      "decimals": 0
+    }
+  ],
+  "boards": [
+    {
+      "id": "bike",
+      "title": "Showcase bike",
+      "anchor": {
+        "world": [
+          0.9,
+          1.0,
+          -1.2
+        ]
+      },
+      "tags": [
+        "bike.state",
+        "bike.assist",
+        "bike.speed",
+        "bike.cadence",
+        "bike.motor",
+        "bike.soc",
+        "bike.range"
+      ]
+    },
+    {
+      "id": "asm-1",
+      "station": true,
+      "anchor": {
+        "station": "asm-1",
+        "offset": [
+          -1.7,
+          2.9,
+          0
+        ]
+      }
+    },
+    {
+      "id": "asm-2",
+      "station": true,
+      "anchor": {
+        "station": "asm-2",
+        "offset": [
+          -1.7,
+          2.9,
+          0
+        ]
+      }
+    },
+    {
+      "id": "asm-3",
+      "station": true,
+      "anchor": {
+        "station": "asm-3",
+        "offset": [
+          -1.7,
+          2.9,
+          0
+        ]
+      }
+    },
+    {
+      "id": "asm-4",
+      "station": true,
+      "anchor": {
+        "station": "asm-4",
+        "offset": [
+          -1.7,
+          2.9,
+          0
+        ]
+      }
+    },
+    {
+      "id": "asm-5",
+      "station": true,
+      "anchor": {
+        "station": "asm-5",
+        "offset": [
+          -1.7,
+          2.9,
+          0
+        ]
+      }
+    },
+    {
+      "id": "asm-6",
+      "station": true,
+      "anchor": {
+        "station": "asm-6",
+        "offset": [
+          -1.7,
+          2.9,
+          0
+        ]
+      }
+    },
+    {
+      "id": "asm-7",
+      "station": true,
+      "anchor": {
+        "station": "asm-7",
+        "offset": [
+          -1.7,
+          2.9,
+          0
+        ]
+      }
+    },
+    {
+      "id": "bat-2",
+      "title": "B2 · Weld cell",
+      "anchor": {
+        "station": "bat-2",
+        "offset": [
+          1.6,
+          2.9,
+          -0.8
+        ]
+      },
+      "tags": [
+        "weld.phase",
+        "weld.strip",
+        "weld.spot",
+        "weld.current",
+        "weld.force",
+        "weld.time"
+      ]
+    },
+    {
+      "id": "bat-0",
+      "feeder": true,
+      "extraTags": [
+        "bat-0.graded"
+      ],
+      "anchor": {
+        "station": "bat-0",
+        "offset": [
+          -1.7,
+          2.9,
+          0
+        ]
+      }
+    },
+    {
+      "id": "bat-1",
+      "feeder": true,
+      "extraTags": [
+        "bat-1.inserted"
+      ],
+      "anchor": {
+        "station": "bat-1",
+        "offset": [
+          -1.7,
+          2.9,
+          0
+        ]
+      }
+    },
+    {
+      "id": "bat-3",
+      "feeder": true,
+      "extraTags": [
+        "bat-3.senseLeads"
+      ],
+      "anchor": {
+        "station": "bat-3",
+        "offset": [
+          -1.7,
+          2.9,
+          0
+        ]
+      }
+    },
+    {
+      "id": "bat-4",
+      "feeder": true,
+      "extraTags": [
+        "bat-4.leakTest"
+      ],
+      "anchor": {
+        "station": "bat-4",
+        "offset": [
+          -1.7,
+          2.9,
+          0
+        ]
+      }
+    }
+  ],
+  "feederTags": [
+    {
+      "suffix": "state",
+      "label": "State"
+    },
+    {
+      "suffix": "parts",
+      "label": "Parts"
+    },
+    {
+      "suffix": "order",
+      "label": "Order"
+    },
+    {
+      "suffix": "esn",
+      "label": "For bike"
+    },
+    {
+      "suffix": "progress",
+      "label": "Work",
+      "unit": "%",
+      "decimals": 0
+    }
+  ]
+}

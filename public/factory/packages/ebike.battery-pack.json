@@ -1,0 +1,25 @@
+{
+  "format": 1,
+  "id": "ebike.battery-pack",
+  "kind": "product",
+  "name": "Battery pack 36 V 540 Wh",
+  "category": "Battery parts",
+  "description": "Down-tube battery pack: the 10S3P module with its battery management system (BMS), wiring and sealed casing. \"Wired\": module, BMS and wiring; \"sealed\": in its casing.",
+  "partNumber": "DEMO-BP-36V-540",
+  "serialPrefix": "BP",
+  "params": {
+    "stage": {
+      "type": "enum",
+      "options": [
+        "wired",
+        "sealed"
+      ],
+      "default": "sealed"
+    }
+  },
+  "geometry": {
+    "kind": "builder",
+    "builder": "ebike.battery-pack"
+  },
+  "source": "built-in"
+}

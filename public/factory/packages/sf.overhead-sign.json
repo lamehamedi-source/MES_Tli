@@ -1,0 +1,32 @@
+{
+  "format": 1,
+  "id": "sf.overhead-sign",
+  "kind": "asset",
+  "name": "Overhead station sign",
+  "category": "Structure",
+  "params": {
+    "heading": {
+      "type": "string",
+      "default": "STATION"
+    },
+    "title": {
+      "type": "string",
+      "default": ""
+    },
+    "height": {
+      "type": "number",
+      "default": 4.7,
+      "unit": "units above floor"
+    },
+    "hangFrom": {
+      "type": "number",
+      "default": 6.05,
+      "unit": "units above floor"
+    }
+  },
+  "geometry": {
+    "kind": "builder",
+    "builder": "sf.overhead-sign"
+  },
+  "source": "built-in"
+}

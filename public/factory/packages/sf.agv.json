@@ -1,0 +1,57 @@
+{
+  "format": 1,
+  "id": "sf.agv",
+  "kind": "asset",
+  "name": "Automated guided vehicle",
+  "category": "Transport",
+  "description": "Low cart with lidar and status beacon. Variant \"bike\": an assembly stand that holds a bike by its bottom bracket at working height; \"tote\": a flat deck with a rail for totes and kits.",
+  "params": {
+    "variant": {
+      "type": "enum",
+      "options": [
+        "bike",
+        "tote"
+      ],
+      "default": "bike"
+    },
+    "length": {
+      "type": "number",
+      "default": 2.4
+    },
+    "width": {
+      "type": "number",
+      "default": 1.1
+    },
+    "carryHeight": {
+      "type": "number",
+      "default": 0.82,
+      "min": 0.1,
+      "max": 2,
+      "label": "Carried part height (bike: bottom bracket)"
+    }
+  },
+  "tags": {
+    "moving": {
+      "dir": "out",
+      "stType": "BOOL"
+    },
+    "position": {
+      "dir": "out",
+      "stType": "REAL",
+      "desc": "Position along its route"
+    },
+    "go": {
+      "dir": "in",
+      "stType": "BOOL",
+      "desc": "Release to the next station"
+    }
+  },
+  "mounts": {
+    "carry": "Carried part frame: a bike's bottom bracket (bike), or the deck top (tote)"
+  },
+  "geometry": {
+    "kind": "builder",
+    "builder": "sf.agv"
+  },
+  "source": "built-in"
+}

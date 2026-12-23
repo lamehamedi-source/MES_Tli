@@ -1,0 +1,30 @@
+{
+  "format": 1,
+  "id": "ebike.battery-kit",
+  "kind": "product",
+  "name": "Battery kit",
+  "category": "Battery parts",
+  "description": "One tested and charged battery pack with its charger and keys, for one bike: delivered to the battery fitting station.",
+  "partNumber": "DEMO-BAT-KIT-001",
+  "bom": [
+    {
+      "item": "ebike.battery-pack",
+      "qty": 1,
+      "note": "tested and charged to 30 % for shipping"
+    },
+    {
+      "item": "ebike.charger-4a",
+      "qty": 1
+    },
+    {
+      "item": "ebike.key-set",
+      "qty": 1
+    }
+  ],
+  "params": {},
+  "geometry": {
+    "kind": "builder",
+    "builder": "ebike.battery-kit"
+  },
+  "source": "built-in"
+}

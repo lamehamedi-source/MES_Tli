@@ -1,0 +1,13 @@
+{
+  "format": 1,
+  "id": "sf.tool-cart",
+  "kind": "asset",
+  "name": "Tool cart",
+  "category": "Tools",
+  "params": {},
+  "geometry": {
+    "kind": "builder",
+    "builder": "sf.tool-cart"
+  },
+  "source": "built-in"
+}
