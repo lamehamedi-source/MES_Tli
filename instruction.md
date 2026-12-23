@@ -8,11 +8,12 @@ Read this before any action, plan or answer about the project. It is the owner's
   - Don't mention "your company", "your organisation", company IT, business stakeholders, a company Keycloak,
     corporate gateways or similar.
   - The owner decides everything. There is no one else to "check with".
-- **What it is:** a three.js "Smart Factory" for LEAP engine assembly with MES/OT integration. Built with React
-  Three Fiber, Vite and a small Node server.
-  - Production lines: LEAP-1A engine, LEAP-1A nacelle (feeder line), LEAP-1B engine.
+- **What it is:** a three.js "Smart Factory" for e-bike assembly with MES/OT integration. Built with React Three
+  Fiber, Vite and a small Node server. The brand is fictional: **Voltaro E-Bikes (sample)**.
+  - Production lines: e-bike assembly (pulse line, City and Trekking models mixed), battery line (feeder line, with a
+    robot cell that welds the battery cell connectors).
   - Mock MES orders, live tags (simulated or MQTT), 3D XML import.
-- **All data is sample data.** The lines, routings and part numbers are illustrative, not CFM's or anyone's real
+- **All data is sample data.** The lines, routings and part numbers are illustrative, not any manufacturer's real
   process.
 
 ## How to work
@@ -84,7 +85,7 @@ Read this before any action, plan or answer about the project. It is the owner's
 | Quality inspector | Inspects, records results, signs off | Own line(s) |
 | Production line supervisor | Runs the shift: flow, people, problems | Own line(s) |
 | Production line manager | Line performance, planning, priorities | Lines managed |
-| Manufacturing engineer | Process, routing, layout, equipment, AFP programs | Lines supported |
+| Manufacturing engineer | Process, routing, layout, equipment, weld programs | Lines supported |
 | Quality engineer | Inspection plans, nonconformance decisions, quality analysis | Lines supported |
 | Administrator (technical) | Factory configuration, Keycloak | Everything |
 
@@ -93,14 +94,14 @@ Read this before any action, plan or answer about the project. It is the owner's
 **Viewing:**
 - **3D factory, live tags and work-centre data:** all roles.
 - **Orders, product data, inspection data:** all roles. Operators see only their own station or operations.
-- **AFP program listing:** manufacturing and quality engineers, and AFP operators.
+- **Weld program listing:** manufacturing and quality engineers, and weld cell operators.
 - **Line performance figures:** supervisor, manager, both engineers.
 - **Audit log:** manager, both engineers.
 
 **Doing:**
 - **Run or hold the line:** supervisor, manager.
 - **Edit layout** (import 3D models, place or remove equipment) and **delete packages:** manufacturing engineer.
-- **Edit catalog** (packages, routing, ply book): the manufacturing engineer proposes; the quality engineer
+- **Edit catalog** (packages, routing, weld programs): the manufacturing engineer proposes; the quality engineer
   approves (if the approval flow is kept, see open decisions).
 - **Edit inspection plans:** quality engineer.
 - **Factory configuration (MQTT):** administrator only.
@@ -117,7 +118,7 @@ Read this before any action, plan or answer about the project. It is the owner's
 **Aerospace-style rules to keep in mind:**
 - An inspector doesn't inspect their own work.
 - Whoever raises a nonconformance doesn't decide on it.
-- Routing and ply book changes are approved before use.
+- Routing and weld program changes are approved before use.
 - Qualifications and inspection stamps have expiry dates.
 
 ### Where user data lives
@@ -149,8 +150,8 @@ Read this before any action, plan or answer about the project. It is the owner's
 
 1. ~~Several roles per person, per line?~~ Settled: yes (people model decision B).
 2. Do operators see the whole line, or only their own work centre?
-3. Is the AFP program listing restricted to engineers and AFP operators?
-4. Do routing and ply book changes need quality engineer approval (draft, then approved)?
+3. Is the weld program listing restricted to engineers and weld cell operators?
+4. Do routing and weld program changes need quality engineer approval (draft, then approved)?
 5. Is shift a security limit or only a filter?
 6. MQTT broker:
    - **Recommended:** EMQX, which checks Keycloak tokens itself.

@@ -1,156 +1,196 @@
 {
-  "_comment": "Sample data. Replace the values with real records and the inspectionBooklet links with real URLs. Keys must match the component ids in src/engine.js.",
+  "_comment": "Sample data for the showcase bike's components. Replace the values with real records and the links with real URLs. Keys must match the component ids in src/ebike.js.",
   "components": {
-    "inlet-cowl": {
-      "name": "Inlet cowl",
-      "section": "Nacelle",
-      "partNumber": "DEMO-NAC-IN-001",
-      "serialNumber": "DEMO-SN-01000",
+    "frame": {
+      "name": "Frame (aluminium 6061)",
+      "section": "Frame & fork",
+      "partNumber": "DEMO-VT-FRM-001",
+      "serialNumber": "DEMO-SN-02000",
       "status": "Serviceable",
-      "lastInspection": "2026-09-15",
-      "nextInspectionDue": "2027-03-15",
-      "inspectionBooklet": "https://example.com/inspection/inlet-cowl"
+      "lastInspection": "2026-11-20",
+      "nextInspectionDue": "2027-11-20",
+      "inspectionBooklet": "https://example.com/service/frame"
     },
-    "fan-cowl-lh": {
-      "name": "Fan cowl, left-hand",
-      "section": "Nacelle",
-      "partNumber": "DEMO-NAC-FC-L-001",
-      "serialNumber": "DEMO-SN-01037",
+    "fork": {
+      "name": "Fork and headset",
+      "section": "Frame & fork",
+      "partNumber": "DEMO-VT-FRK-001",
+      "serialNumber": "DEMO-SN-02037",
       "status": "Serviceable",
-      "lastInspection": "2026-09-15",
-      "nextInspectionDue": "2027-03-15",
-      "inspectionBooklet": "https://example.com/inspection/fan-cowl-lh"
+      "lastInspection": "2026-11-20",
+      "nextInspectionDue": "2027-11-20",
+      "inspectionBooklet": "https://example.com/service/fork"
     },
-    "fan-cowl-rh": {
-      "name": "Fan cowl, right-hand",
-      "section": "Nacelle",
-      "partNumber": "DEMO-NAC-FC-R-001",
-      "serialNumber": "DEMO-SN-01074",
+    "motor": {
+      "name": "Mid-drive motor, 250 W, 85 Nm",
+      "section": "Drive system",
+      "partNumber": "DEMO-VT-DU85-001",
+      "serialNumber": "DEMO-SN-02074",
       "status": "Serviceable",
-      "lastInspection": "2026-09-15",
-      "nextInspectionDue": "2027-03-15",
-      "inspectionBooklet": "https://example.com/inspection/fan-cowl-rh"
+      "lastInspection": "2026-11-20",
+      "nextInspectionDue": "2027-11-20",
+      "inspectionBooklet": "https://example.com/service/motor"
     },
-    "thrust-reverser-lh": {
-      "name": "Thrust reverser, left-hand half",
-      "section": "Nacelle",
-      "partNumber": "DEMO-NAC-TR-L-001",
-      "serialNumber": "DEMO-SN-01111",
+    "harness": {
+      "name": "Wiring harness and speed sensor",
+      "section": "Drive system",
+      "partNumber": "DEMO-VT-HRN-001",
+      "serialNumber": "DEMO-SN-02111",
       "status": "Serviceable",
-      "lastInspection": "2026-09-15",
-      "nextInspectionDue": "2027-03-15",
-      "inspectionBooklet": "https://example.com/inspection/thrust-reverser-lh"
+      "lastInspection": "2026-11-20",
+      "nextInspectionDue": "2027-11-20",
+      "inspectionBooklet": "https://example.com/service/harness"
     },
-    "thrust-reverser-rh": {
-      "name": "Thrust reverser, right-hand half",
-      "section": "Nacelle",
-      "partNumber": "DEMO-NAC-TR-R-001",
-      "serialNumber": "DEMO-SN-01148",
+    "battery": {
+      "name": "Battery pack 36 V 540 Wh",
+      "section": "Drive system",
+      "partNumber": "DEMO-BP-36V-540-001",
+      "serialNumber": "DEMO-SN-02148",
       "status": "Serviceable",
-      "lastInspection": "2026-09-15",
-      "nextInspectionDue": "2027-03-15",
-      "inspectionBooklet": "https://example.com/inspection/thrust-reverser-rh"
+      "lastInspection": "2026-11-20",
+      "nextInspectionDue": "2027-11-20",
+      "inspectionBooklet": "https://example.com/service/battery",
+      "notes": "Sample note: 0 charge cycles, state of health 100 %."
     },
-    "core-cowl": {
-      "name": "Core cowl",
-      "section": "Nacelle",
-      "partNumber": "DEMO-NAC-CC-001",
-      "serialNumber": "DEMO-SN-01185",
+    "display": {
+      "name": "Display and handlebar remote",
+      "section": "Drive system",
+      "partNumber": "DEMO-VT-HMI-001",
+      "serialNumber": "DEMO-SN-02185",
       "status": "Serviceable",
-      "lastInspection": "2026-09-15",
-      "nextInspectionDue": "2027-03-15",
-      "inspectionBooklet": "https://example.com/inspection/core-cowl"
+      "lastInspection": "2026-11-20",
+      "nextInspectionDue": "2027-11-20",
+      "inspectionBooklet": "https://example.com/service/display"
     },
-    "exhaust-plug": {
-      "name": "Exhaust plug",
-      "section": "Nacelle",
-      "partNumber": "DEMO-NAC-PLG-001",
-      "serialNumber": "DEMO-SN-01222",
+    "wheel-front": {
+      "name": "Front wheel 28\"",
+      "section": "Wheels",
+      "partNumber": "DEMO-VT-WHF-001",
+      "serialNumber": "DEMO-SN-02222",
       "status": "Serviceable",
-      "lastInspection": "2026-09-15",
-      "nextInspectionDue": "2027-03-15",
-      "inspectionBooklet": "https://example.com/inspection/exhaust-plug"
+      "lastInspection": "2026-11-20",
+      "nextInspectionDue": "2027-11-20",
+      "inspectionBooklet": "https://example.com/service/wheel-front"
     },
-    "spinner": {
-      "name": "Spinner",
-      "section": "Fan module",
-      "partNumber": "DEMO-FAN-SPN-001",
-      "serialNumber": "DEMO-SN-01259",
+    "wheel-rear": {
+      "name": "Rear wheel 28\"",
+      "section": "Wheels",
+      "partNumber": "DEMO-VT-WHR-001",
+      "serialNumber": "DEMO-SN-02259",
       "status": "Serviceable",
-      "lastInspection": "2026-09-15",
-      "nextInspectionDue": "2027-03-15",
-      "inspectionBooklet": "https://example.com/inspection/spinner"
+      "lastInspection": "2026-11-20",
+      "nextInspectionDue": "2027-11-20",
+      "inspectionBooklet": "https://example.com/service/wheel-rear"
     },
-    "fan": {
-      "name": "Fan blade set (18)",
-      "section": "Fan module",
-      "partNumber": "DEMO-FAN-BLD-001",
-      "serialNumber": "DEMO-SN-01296",
-      "status": "Inspect at next shop visit",
-      "lastInspection": "2026-09-15",
-      "nextInspectionDue": "2027-03-15",
-      "inspectionBooklet": "https://example.com/inspection/fan",
-      "notes": "Sample note: leading-edge erosion within limits."
-    },
-    "ogv": {
-      "name": "Outlet guide vanes",
-      "section": "Fan module",
-      "partNumber": "DEMO-FAN-OGV-001",
-      "serialNumber": "DEMO-SN-01333",
+    "crankset": {
+      "name": "Crankset and pedals",
+      "section": "Drivetrain",
+      "partNumber": "DEMO-VT-CRK-001",
+      "serialNumber": "DEMO-SN-02296",
       "status": "Serviceable",
-      "lastInspection": "2026-09-15",
-      "nextInspectionDue": "2027-03-15",
-      "inspectionBooklet": "https://example.com/inspection/ogv"
+      "lastInspection": "2026-11-20",
+      "nextInspectionDue": "2027-11-20",
+      "inspectionBooklet": "https://example.com/service/crankset"
     },
-    "booster": {
-      "name": "Booster (LP compressor)",
-      "section": "Core",
-      "partNumber": "DEMO-CORE-LPC-001",
-      "serialNumber": "DEMO-SN-01370",
+    "chain": {
+      "name": "Chain, 9-speed",
+      "section": "Drivetrain",
+      "partNumber": "DEMO-VT-CHN-001",
+      "serialNumber": "DEMO-SN-02333",
       "status": "Serviceable",
-      "lastInspection": "2026-09-15",
-      "nextInspectionDue": "2027-03-15",
-      "inspectionBooklet": "https://example.com/inspection/booster"
+      "lastInspection": "2026-11-20",
+      "nextInspectionDue": "2027-11-20",
+      "inspectionBooklet": "https://example.com/service/chain"
     },
-    "hpc": {
-      "name": "HP compressor",
-      "section": "Core",
-      "partNumber": "DEMO-CORE-HPC-001",
-      "serialNumber": "DEMO-SN-01407",
+    "cassette": {
+      "name": "Cassette 11-36, 9-speed",
+      "section": "Drivetrain",
+      "partNumber": "DEMO-VT-CAS-001",
+      "serialNumber": "DEMO-SN-02370",
       "status": "Serviceable",
-      "lastInspection": "2026-09-15",
-      "nextInspectionDue": "2027-03-15",
-      "inspectionBooklet": "https://example.com/inspection/hpc"
+      "lastInspection": "2026-11-20",
+      "nextInspectionDue": "2027-11-20",
+      "inspectionBooklet": "https://example.com/service/cassette"
     },
-    "combustor": {
-      "name": "Combustor",
-      "section": "Core",
-      "partNumber": "DEMO-CORE-CMB-001",
-      "serialNumber": "DEMO-SN-01444",
+    "rear-derailleur": {
+      "name": "Rear derailleur",
+      "section": "Drivetrain",
+      "partNumber": "DEMO-VT-RD9-001",
+      "serialNumber": "DEMO-SN-02407",
       "status": "Serviceable",
-      "lastInspection": "2026-09-15",
-      "nextInspectionDue": "2027-03-15",
-      "inspectionBooklet": "https://example.com/inspection/combustor"
+      "lastInspection": "2026-11-20",
+      "nextInspectionDue": "2027-11-20",
+      "inspectionBooklet": "https://example.com/service/rear-derailleur"
     },
-    "hpt": {
-      "name": "HP turbine",
-      "section": "Core",
-      "partNumber": "DEMO-CORE-HPT-001",
-      "serialNumber": "DEMO-SN-01481",
-      "status": "Serviceable",
-      "lastInspection": "2026-09-15",
-      "nextInspectionDue": "2027-03-15",
-      "inspectionBooklet": "https://example.com/inspection/hpt"
+    "brakes": {
+      "name": "Hydraulic disc brakes (pair)",
+      "section": "Brakes & cockpit",
+      "partNumber": "DEMO-VT-BRK-001",
+      "serialNumber": "DEMO-SN-02444",
+      "status": "Check pads at first service",
+      "lastInspection": "2026-11-20",
+      "nextInspectionDue": "2027-11-20",
+      "inspectionBooklet": "https://example.com/service/brakes"
     },
-    "lpt": {
-      "name": "LP turbine",
-      "section": "LP turbine module",
-      "partNumber": "DEMO-LPT-001",
-      "serialNumber": "DEMO-SN-01518",
+    "cockpit": {
+      "name": "Stem, handlebar and grips",
+      "section": "Brakes & cockpit",
+      "partNumber": "DEMO-VT-CKP-001",
+      "serialNumber": "DEMO-SN-02481",
       "status": "Serviceable",
-      "lastInspection": "2026-09-15",
-      "nextInspectionDue": "2027-03-15",
-      "inspectionBooklet": "https://example.com/inspection/lpt"
+      "lastInspection": "2026-11-20",
+      "nextInspectionDue": "2027-11-20",
+      "inspectionBooklet": "https://example.com/service/cockpit"
+    },
+    "saddle": {
+      "name": "Seatpost and saddle",
+      "section": "Brakes & cockpit",
+      "partNumber": "DEMO-VT-SDL-001",
+      "serialNumber": "DEMO-SN-02518",
+      "status": "Serviceable",
+      "lastInspection": "2026-11-20",
+      "nextInspectionDue": "2027-11-20",
+      "inspectionBooklet": "https://example.com/service/saddle"
+    },
+    "lights": {
+      "name": "Lights (front 70 lux, rear)",
+      "section": "Accessories",
+      "partNumber": "DEMO-VT-LGT-001",
+      "serialNumber": "DEMO-SN-02555",
+      "status": "Serviceable",
+      "lastInspection": "2026-11-20",
+      "nextInspectionDue": "2027-11-20",
+      "inspectionBooklet": "https://example.com/service/lights"
+    },
+    "fenders": {
+      "name": "Fenders",
+      "section": "Accessories",
+      "partNumber": "DEMO-VT-FND-001",
+      "serialNumber": "DEMO-SN-02592",
+      "status": "Serviceable",
+      "lastInspection": "2026-11-20",
+      "nextInspectionDue": "2027-11-20",
+      "inspectionBooklet": "https://example.com/service/fenders"
+    },
+    "rack": {
+      "name": "Rear rack (25 kg)",
+      "section": "Accessories",
+      "partNumber": "DEMO-VT-RCK-001",
+      "serialNumber": "DEMO-SN-02629",
+      "status": "Serviceable",
+      "lastInspection": "2026-11-20",
+      "nextInspectionDue": "2027-11-20",
+      "inspectionBooklet": "https://example.com/service/rack"
+    },
+    "kickstand": {
+      "name": "Kickstand",
+      "section": "Accessories",
+      "partNumber": "DEMO-VT-KST-001",
+      "serialNumber": "DEMO-SN-02666",
+      "status": "Serviceable",
+      "lastInspection": "2026-11-20",
+      "nextInspectionDue": "2027-11-20",
+      "inspectionBooklet": "https://example.com/service/kickstand"
     }
   }
 }

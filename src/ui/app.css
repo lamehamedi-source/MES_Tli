@@ -100,7 +100,7 @@ button:hover { background: #2f3b4e; }
 .status-line { position: fixed; left: 12px; bottom: 12px; z-index: 30; padding: 4px 8px; border-radius: 4px; background: rgba(15, 18, 23, 0.85); font-size: 12px; pointer-events: none; }
 .status-line.error { background: rgba(120, 20, 20, 0.9); }
 
-/* labels on the products (engines) */
+/* labels on the products (bikes) */
 .plabel { all: unset; cursor: pointer; display: flex; flex-direction: column; gap: 2px; min-width: 190px; padding: 7px 10px;
   border-radius: 6px; background: rgba(15, 18, 23, 0.9); border: 1px solid var(--line); border-left: 4px solid var(--work);
   font: 12px/1.35 system-ui, sans-serif; color: var(--ink); white-space: nowrap; user-select: none; }

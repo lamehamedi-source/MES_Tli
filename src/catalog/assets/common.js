@@ -3,9 +3,11 @@
 import * as THREE from 'three';
 
 export const deg = THREE.MathUtils.degToRad;
-export const UNITS_PER_METER = 1.8 / 1.98;
-/** Height of the engine axis above the floor on the line (AGV saddles, fixtures and kit carriers hold it there). */
-export const AXIS_HEIGHT = 1.3;
+export const UNITS_PER_METER = 1 / 1.1;
+/** Height of a bike's bottom bracket above the floor on the assembly line (the AGV's stand holds it there). */
+export const BIKE_BB_HEIGHT = 0.82;
+/** Working height of benches and assembly tables (0.9 m). */
+export const WORK_HEIGHT = 0.9 * UNITS_PER_METER;
 
 export const mat = {
   bay: new THREE.MeshStandardMaterial({ color: 0x323843, roughness: 0.85 }),
@@ -57,13 +59,4 @@ export function textTexture(lines, { width = 1024, height = 256, bg = '#14181e',
   tex.colorSpace = THREE.SRGBColorSpace;
   tex.anisotropy = 4;
   return tex;
-}
-
-/** Arc saddle that holds a round part (engine fan case, nacelle half) whose axis runs along X at y = 0. */
-export function saddle(x = 0, radius = 1.12) {
-  const arc = new THREE.Mesh(new THREE.TorusGeometry(radius, 0.06, 8, 24, deg(110)), mat.cradle);
-  // Torus arcs start at angle 0 in the XY plane: spin to centre the arc on the bottom, then face along the axis.
-  arc.rotation.set(0, Math.PI / 2, -deg(145));
-  arc.position.set(x, 0, 0);
-  return arc;
 }

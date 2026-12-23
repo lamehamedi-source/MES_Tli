@@ -1,0 +1,19 @@
+{
+  "format": 1,
+  "id": "sf.parts-rack",
+  "kind": "asset",
+  "name": "Parts flow rack",
+  "category": "Equipment",
+  "description": "Gravity flow rack with coloured bins on three tilted shelves, loaded from the back, picked from the front.",
+  "params": {
+    "length": {
+      "type": "number",
+      "default": 1.6
+    }
+  },
+  "geometry": {
+    "kind": "builder",
+    "builder": "sf.parts-rack"
+  },
+  "source": "built-in"
+}

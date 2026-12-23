@@ -203,7 +203,7 @@ const RULES = {
   },
 };
 
-const { insert, rowOf, validate, docOf, resources } = specTables({ tables: TABLES, enums: ENUMS, dates: DATES, ints: INTS, rules: RULES });
+const { insert, rowOf, validate, docOf, resources, syncFromDoc } = specTables({ tables: TABLES, enums: ENUMS, dates: DATES, ints: INTS, rules: RULES });
 
 // ---------------------------------------------------------------------------------------------------------------
 // First start: fill from people.json (after the factory, whose lines and work centres it refers to)
@@ -393,6 +393,19 @@ addMigration('2026-12-12-shifts-24-7', (d) => {
     if (d.prepare('SELECT active FROM shifts WHERE id = ?').get(id)?.active) { deactivate('shifts', id); notes.push(`shift ${id} off`); }
   }
   return notes.length ? notes.join('; ') : 'already in the data';
+});
+
+// Migration: the e-bike factory (server/factoryDb.mjs, 2026-12-23-ebike-factory) replaced the LEAP lines. The same
+// fictional employees now work on the e-bike assembly and battery lines: departments, crews, qualification types, role
+// assignments, qualifications, inspection stamps and work-centre requirements follow people.json.
+const summary = (counts) => Object.entries(counts).map(([k, c]) => `${k} +${c.added} ~${c.updated} -${c.removed}`).join(', ');
+addMigration('2026-12-23-ebike-people', (d) => {
+  if (rowOf(d, 'departments', 'bike-assembly')) return 'already in the data';
+  if (!rowOf(d, 'production_lines', 'ebike-assembly')?.active) return 'skipped: no e-bike assembly line';
+  const file = path.join(FACTORY_DIR, PEOPLE_FILE);
+  if (!fs.existsSync(file)) return `skipped: no ${PEOPLE_FILE}`;
+  const doc = JSON.parse(fs.readFileSync(file, 'utf8'));
+  return summary(syncFromDoc(d, ORDER, doc, { deferred: { crews: ['leaderId'] } }));
 });
 
 // ---------------------------------------------------------------------------------------------------------------

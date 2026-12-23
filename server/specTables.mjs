@@ -8,7 +8,7 @@
 //   reference is called]), filters (query name → column), order, readOnly }.
 // Checks: enums (key → allowed values), dates (YYYY-MM-DD keys), ints (whole-number keys), numbers (number keys),
 //   rules (name → function (d, entry, selfKey) that calls bad() on a problem; it may complete the entry).
-import { now, toJson, fromJson, snake, bad, addReference } from './db.mjs';
+import { now, toJson, fromJson, snake, bad, addReference, audit } from './db.mjs';
 import { isDate } from '../src/people/peopleModel.js';
 const kebab = (s) => s.replace(/[A-Z]/g, (c) => `-${c.toLowerCase()}`);
 
@@ -110,8 +110,75 @@ export function specTables({ tables, enums = {}, dates = [], ints = [], numbers 
     return r;
   }
 
+  /**
+   * Bring the tables in line with a document (a data migration that replaces sample data): rows with a text key are
+   * updated or added (and active again), those missing from the document deactivated; rows numbered by the database
+   * (int) are all deactivated and the document's rows added anew. Every change is audited. deferred: keys set only
+   * once every table is filled (rows that refer to each other, e.g. a crew's leader). → counts per table
+   */
+  function syncFromDoc(d, order, doc, { actor = 'migration', deferred = {} } = {}) {
+    const at = now();
+    const counts = {};
+    const later = [];
+    const count = (name, what) => { counts[name] ??= { added: 0, updated: 0, removed: 0 }; counts[name][what]++; };
+    const off = (t, row, name) => {
+      const col = snake(keyOf(t));
+      d.prepare(`UPDATE ${t.table} SET active = 0, removed_at = ?, updated_at = ? WHERE ${col} = ?`).run(at, at, row[col]);
+      audit(d, { actor, table: t.table, rowId: row[col], action: 'remove', before: entryOf(t, row), after: null });
+      count(name, 'removed');
+    };
+    for (const name of order) {
+      const t = tables[name];
+      const key = keyOf(t);
+      const col = snake(key);
+      const defer = deferred[name] ?? [];
+      if (t.int) for (const row of d.prepare(`SELECT * FROM ${t.table} WHERE active = 1`).all()) off(t, row, name);
+      for (const e of doc[name] ?? []) {
+        const entry = Object.fromEntries(t.cols.map((k) => [k, e[k] ?? null]));
+        for (const k of defer) if (entry[k] != null) { later.push([name, entry[key], k, entry[k]]); entry[k] = null; }
+        if (t.int) {
+          entry.id = null;
+          validate(d, name, entry);
+          insert(d, t, entry, at);
+          audit(d, { actor, table: t.table, rowId: d.prepare('SELECT last_insert_rowid() AS id').get().id, action: 'create', after: entry });
+          count(name, 'added');
+          continue;
+        }
+        const row = rowOf(d, t.table, entry[key], col);
+        if (!row) {
+          validate(d, name, entry);
+          insert(d, t, entry, at);
+          audit(d, { actor, table: t.table, rowId: entry[key], action: 'create', after: entry });
+          count(name, 'added');
+          continue;
+        }
+        const before = entryOf(t, row);
+        validate(d, name, entry, row[col]);
+        const same = row.active && t.cols.every((k) => JSON.stringify(before[k]) === JSON.stringify(entry[k]));
+        if (same) continue;
+        const cols = t.cols.filter((k) => k !== key);
+        d.prepare(`UPDATE ${t.table} SET ${cols.map((k) => `${snake(k)} = ?`).join(', ')}, active = 1, removed_at = NULL, updated_at = ? WHERE ${col} = ?`)
+          .run(...cols.map((k) => (t.json?.includes(k) ? toJson(entry[k]) : entry[k] ?? null)), at, row[col]);
+        audit(d, { actor, table: t.table, rowId: row[col], action: 'update', before, after: entry });
+        count(name, 'updated');
+      }
+    }
+    for (const [name, id, k, v] of later) {
+      const t = tables[name];
+      d.prepare(`UPDATE ${t.table} SET ${snake(k)} = ? WHERE ${snake(keyOf(t))} = ?`).run(v, id);
+    }
+    // rows with a text key that the document no longer has (in reverse order: what refers to them goes first)
+    for (const name of [...order].reverse()) {
+      const t = tables[name];
+      if (t.int || t.readOnly) continue;
+      const keep = new Set((doc[name] ?? []).map((e) => e[keyOf(t)]));
+      for (const row of d.prepare(`SELECT * FROM ${t.table} WHERE active = 1`).all()) if (!keep.has(row[snake(keyOf(t))])) off(t, row, name);
+    }
+    return counts;
+  }
+
   /** The API resources of the tables in order: /api/<kebab-name>. */
   const resources = (order) => Object.fromEntries(order.map((name) => [kebab(name), resource(name)]));
 
-  return { keyOf, entryOf, outOf, insert, rowOf, validate, docOf, resource, resources };
+  return { keyOf, entryOf, outOf, insert, rowOf, validate, docOf, resource, resources, syncFromDoc };
 }

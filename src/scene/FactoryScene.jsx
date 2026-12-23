@@ -15,7 +15,7 @@ import { ProductLabels } from './ProductLabels.jsx';
 import { TagBoards } from './TagBoards.jsx';
 import { loadPeople } from '../state/people.js';
 import { loadOperations, useOperations } from '../state/operations.js';
-import { NacellePartLabels } from './NacellePartLabels.jsx';
+import { FeederPartLabels } from './FeederPartLabels.jsx';
 
 // the repository is read once per page (a reload reads it again); imported models once per session
 let repoPromise = null;
@@ -38,7 +38,7 @@ export function chooseLine(id) {
   const url = new URL(location.href);
   url.searchParams.set('line', id);
   history.replaceState(null, '', url);
-  useUi.setState({ lineSelection: id, selectedId: null, selectedOrder: null, view: 'engine' });
+  useUi.setState({ lineSelection: id, selectedId: null, selectedOrder: null, view: 'showcase' });
 }
 
 export function FactoryScene() {
@@ -83,8 +83,8 @@ export function FactoryScene() {
     useUi.setState({ factory: f, importProblems: f.problems, imports: useUi.getState().imports + 1 });
     // the settings chosen in the panel carry over to the new factory
     for (const [k, v] of Object.entries(useUi.getState().settings)) f.actions.set(k, v);
-    f.actions.setAfpSpeed(useUi.getState().afpSpeed);
-    // the first build starts at the showcase engine; after choosing a line, the camera flies to it
+    f.actions.setCellSpeed(useUi.getState().cellSpeed);
+    // the first build starts at the showcase bike; after choosing a line, the camera flies to it
     if (built++ > 0) {
       const view = f.lineIds.length === 1 ? `line:${f.lineIds[0]}` : 'overview';
       useUi.setState({ view });
@@ -147,7 +147,7 @@ export function FactoryScene() {
   return factory ? (
     <>
       <ProductLabels factory={factory} />
-      <NacellePartLabels factory={factory} />
+      <FeederPartLabels factory={factory} />
       <TagBoards factory={factory} />
     </>
   ) : null;

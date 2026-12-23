@@ -24,7 +24,7 @@ export function CameraToolbar() {
         </button>
       </div>
       <button type="button" disabled={!selectedId} onClick={() => factory.actions.flyToSelected()}
-        title={selectedId ? 'Fly to the selection (F, or double-click it)' : 'Fly to the selection: click a machine, AGV or engine first (F, or double-click it)'}>
+        title={selectedId ? 'Fly to the selection (F, or double-click it)' : 'Fly to the selection: click a machine, AGV or bike first (F, or double-click it)'}>
         <span aria-hidden="true">⌖</span><span className="cam-label">Fly to</span>
       </button>
       <button type="button" onClick={() => factory.actions.home()} title="The line monitored">

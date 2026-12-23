@@ -1,0 +1,25 @@
+{
+  "format": 1,
+  "id": "ebike.cell-module",
+  "kind": "product",
+  "name": "Cell module 10S3P",
+  "category": "Battery parts",
+  "description": "30 cells in a cell holder: 10 groups in series, 3 cells in parallel (36 V, 15 Ah). \"Stacked\": cells in the holder; \"welded\": nickel connector strips welded on.",
+  "partNumber": "DEMO-MOD-10S3P",
+  "serialPrefix": "CM",
+  "params": {
+    "stage": {
+      "type": "enum",
+      "options": [
+        "stacked",
+        "welded"
+      ],
+      "default": "stacked"
+    }
+  },
+  "geometry": {
+    "kind": "builder",
+    "builder": "ebike.cell-module"
+  },
+  "source": "built-in"
+}

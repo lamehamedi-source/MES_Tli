@@ -6,19 +6,21 @@ import { partSerial } from './mockMes.js';
 
 const clock = (sec) => `${Math.floor(sec / 60)}:${String(Math.floor(sec % 60)).padStart(2, '0')}`;
 
-// The AFP heater warms toward its setpoint while laying and cools otherwise (simulated).
-let heater = 60;
+const ASSIST = ['Off', 'Eco', 'Tour', 'Sport', 'Turbo'];
 
 /** Simulated tags from a live snapshot. */
-export function ingestSimulated(snap, dt) {
+export function ingestSimulated(snap) {
   const now = Date.now();
   const v = {};
   const put = (id, value) => { v[id] = { value, quality: 'good', ts: now, source: 'simulated' }; };
-  const e = snap.engine;
-  put('engine.state', { off: 'Off', starting: 'Starting', running: 'Running', stopping: 'Shutting down' }[e.state]);
-  put('engine.n1', e.n1 * 100);
-  put('engine.n2', e.n2 * 100);
-  put('engine.egt', 20 + e.heat * (420 + 480 * e.n2));
+  const b = snap.bike;
+  put('bike.state', { off: 'Parked', starting: 'Starting off', riding: 'Riding', stopping: 'Braking' }[b.state]);
+  put('bike.assist', ASSIST[b.assist] ?? '—');
+  put('bike.speed', b.speed);
+  put('bike.cadence', b.cadence);
+  put('bike.motor', b.motorW);
+  put('bike.soc', b.soc * 100);
+  put('bike.range', b.rangeKm ?? '—');
   // each pulse line shown: its pulse and work in progress (tags <tagPrefix>.*), and each of its work centres
   const mesLines = useOrders.getState().lines;
   for (const l of snap.lines.filter((x) => x.type === 'pulse')) {
@@ -34,34 +36,31 @@ export function ingestSimulated(snap, dt) {
       put(`${id}.progress`, working ? Math.min(100, (a.progress / 0.5) * 100) : a?.moving ? 100 : 0);
     }
   }
-  // feeder work centres: the parts in work and the engine and order they are for
-  for (const w of snap.nacelle ?? []) {
+  // feeder work centres: the parts in work and the bike and order they are for
+  for (const w of snap.feeder ?? []) {
     const id = w.stationId;
-    const n = mesLines[w.feeds]?.nacelleOps.find((x) => x.station === id);
+    const n = mesLines[w.feeds]?.feederOps.find((x) => x.station === id);
     if (!n) continue;
     const progress = w.serial == null ? 0 : w.moving ? 100 : Math.min(100, (w.progress / 0.5) * 100);
     put(`${id}.state`, w.serial == null ? 'Waiting for order' : w.moving ? 'Changeover' : progress < 100 ? 'Working' : 'Work done');
-    put(`${id}.parts`, w.serial == null ? '—' : n.parts.map((pt) => partSerial(pt.prefix, w.serial).replace('DEMO-', '')).join(', '));
+    put(`${id}.parts`, w.serial == null || !n.parts.length ? '—' : n.parts.map((pt) => partSerial(pt.prefix, w.serial).replace('DEMO-', '')).join(', '));
     put(`${id}.order`, w.serial == null ? '—' : w.orderNo);
     put(`${id}.esn`, w.serial == null ? '—' : w.esn);
     put(`${id}.progress`, progress);
     // one station-specific process value each (simulated)
-    if (id === 'nacelle-1') put(`${id}.turntable`, w.serial != null && !w.moving && progress < 100 ? 1.4 : 0);
-    if (id === 'nacelle-2') put(`${id}.latches`, Math.round((progress / 100) * 8));
-    if (id === 'nacelle-3') put(`${id}.actuators`, progress < 60 ? 'Not tested' : progress < 100 ? 'Stroke test' : 'Passed');
+    if (id === 'bat-0') put(`${id}.graded`, Math.round((progress / 100) * 30));
+    if (id === 'bat-1') put(`${id}.inserted`, Math.round((progress / 100) * 30));
+    if (id === 'bat-3') put(`${id}.senseLeads`, Math.round((progress / 100) * 10));
+    if (id === 'bat-4') put(`${id}.leakTest`, progress < 70 ? 'Not tested' : progress < 100 ? 'Testing' : 'Passed');
   }
-  const f = snap.afp;
-  if (f) {
-    const laying = f.phase === 'laying';
-    heater += ((laying ? 230 : 60) - heater) * (1 - Math.exp(-dt / (laying ? 1.5 : 6)));
-    put('afp.phase', f.mode === 'pp' ? `Pick & place: ${f.phase}` : f.phase);
-    put('afp.ply', f.mode === 'pp' || f.phase === 'panel complete' ? '8 / 8' : `${f.ply} / 8 (${f.angle > 0 ? '+' : ''}${f.angle}°)`);
-    put('afp.course', f.mode === 'pp' || !f.courses ? '—' : `${f.course} / ${f.courses}`);
-    put('afp.towsOn', laying ? f.towsOn : 0);
-    put('afp.speed', laying ? 0.6 : 0);
-    put('afp.heater', heater);
-    put('afp.compaction', laying ? 450 : 0);
-    put('afp.time', `${clock(f.programTime)} / ${clock(f.totalTime)}`);
+  const c = snap.cell;
+  if (c) {
+    put('weld.phase', c.phase);
+    put('weld.strip', c.strip ?? '—');
+    put('weld.spot', `${c.spot} / ${c.spots}`);
+    put('weld.current', c.welding ? 1.9 + (Math.random() - 0.5) * 0.06 : 0);
+    put('weld.force', c.phase === 'welding' || c.phase === 'electrodes down' ? 30 : 0);
+    put('weld.time', `${clock(c.programTime)} / ${clock(c.totalTime)}`);
   }
   // tags fed by MQTT topics show no simulated value when the configuration says so
   const cfg = useConfig.getState().config;

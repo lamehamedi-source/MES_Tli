@@ -10,35 +10,38 @@ npm run build   # production build into dist/
 
 The app is React with [React Three Fiber](https://r3f.docs.pmnd.rs/) (`src/App.jsx`): the 3D factory renders in an
 R3F canvas, and production-order data and live tags are shown on the products and equipment in the scene and in
-panels. The demo scene is a simplified LEAP-style high-bypass turbofan built procedurally from three.js primitives
-(`src/engine.js`), in a factory with two assembly lines (below).
+panels. The sample factory is **Voltaro E-Bikes (sample)**, a fictional brand: an e-bike assembly line fed by a
+battery line, and a showcase e-bike in front of them. The bikes, battery parts and equipment are built procedurally
+from three.js primitives (`src/ebike.js`, `src/batteryGeometry.js`, `src/catalog/assets/`). All designs, part
+numbers and figures are sample data, not any manufacturer's.
 
 ### Production orders and live tags
 
 - **Structure.** `src/factory/createFactory.js` builds the scene (the original three.js modules, unchanged in
   behaviour) into the R3F scene; `src/scene/FactoryScene.jsx` runs it every frame and samples it into zustand stores
   (`src/state/store.js`) five times a second. React components read the stores.
-- **Production orders (mock MES, `src/state/mockMes.js`).** Each engine on the pulse line is one unit (serial number)
-  of a production order of 4 engines; its operations 0010–0070 are the 7 stations. Order status, progress and
-  operation events (arrived, completed, left for the test cell) follow the simulated line. Sample data.
-- **On the products.** Each engine carries its own label wherever it is carried: serial number, order, current
+- **Production orders (mock MES, `src/state/mockMes.js`).** Each bike on the pulse line is one unit (frame serial
+  number) of a production order of 20 bikes of one model; its operations 0010–0070 are the 7 stations. The City and
+  Trekking models are built mixed on the line (consecutive serials alternate), so their orders alternate too. Order
+  status, progress and operation events (arrived, completed, left for packing) follow the simulated line. Sample data.
+- **On the products.** Each bike carries its own label wherever it is carried: frame number, order, current
   operation, progress and build state (the AGV is shown only as its current carrier). Far away the label shrinks to a
   chip (serial and operation). Click a label to select its order.
-- **Nacelle parts (N1–N3).** Each nacelle station builds the parts for one engine per takt (N1 for the engine at
-  station 2, N2 at station 3, N3 at station 4), as operations N010 inlet cowl, N020 fan cowls and N030 thrust
-  reversers of that engine's order. Each part carries its own label (part serial, order, engine it is for, operation,
-  progress), and the N1–N3 tag boards show state, parts, order, engine, work and one process value each (turntable,
-  latches rigged, actuator test). The order panel shows each engine's nacelle parts.
-- **Orders panel (left).** Orders with status and progress, filter and search by order or serial; the selected
-  order's engines, an operations grid (done / in work per engine) and its events. Selecting an order rings its engines,
+- **Battery parts (B0–B4).** Each battery work centre builds the parts for one bike per takt, a few takts ahead of it
+  (B0 for the bike at station 1, B1 at station 2, and so on): B005 cell set, B010 cell module, B020 welding, B030 BMS
+  board, B040 battery pack. Each part carries its own label (part serial, order, bike it is for, operation,
+  progress), and the battery tag boards show state, parts, order, bike, work and one process value each (cells graded,
+  cells inserted, sense leads, leak test). The order panel shows each bike's battery parts.
+- **Orders panel (left).** Orders with model, status and progress, filter and search by order or serial; the selected
+  order's bikes, an operations grid (done / in work per bike) and its events. Selecting an order rings its bikes,
   highlights the stations holding them and flies the camera there.
 - **Tag boards in the scene.** Defined in [`src/data/bindings.json`](src/data/bindings.json): which tags exist (label,
   unit, decimals), which board lists them and where each board is anchored (a station or a world position). Each row
   shows value, unit and quality (green good, amber stale, red no value) and the board shows its source (SIM or LIVE).
   Add a tag and a board there to show new data without code changes.
-- **Tags.** Simulated from the scene (`src/state/tags.js`): engine N1/N2/EGT, pulse countdown and engines in work,
-  each station's state, order, engine and work progress, and the AFP cell's phase, ply, course, tows feeding, lay
-  speed, heater temperature, compaction and program time.
+- **Tags.** Simulated from the scene (`src/state/tags.js`): the showcase bike (state, assist level, speed, cadence,
+  motor power, battery charge, range), the pulse countdown and bikes in work, each station's state, order, bike and
+  work progress, and the weld cell's phase, strip, spots welded, weld current, electrode force and program time.
 - **Factory configuration (`rtfdt.xml`).** The MQTT server, topics and data settings live in
   [`public/config/rtfdt.xml`](public/config/rtfdt.xml), loaded at start and edited in the **Factory configuration**
   dialog (Controls panel → Data in the scene):
@@ -55,17 +58,20 @@ panels. The demo scene is a simplified LEAP-style high-bypass turbofan built pro
   and says so. It can also import an XML file, show and copy the XML, and reload the file. `?mqtt=ws://…` in the URL
   still overrides the server URL. The published page cannot open connections to other servers, so it shows simulated
   data.
-- **Panels (right).** Engine, views, data display, lines (pulse, AFP speed, program listing), building and component
-  selection. Clicking a component in the scene opens its details at the bottom right.
+- **Panels (right).** Showcase bike, views, data display, lines (pulse, weld program speed and listing), operations,
+  people, building and component selection. Clicking a component in the scene opens its details at the bottom right.
 
-It starts itself when the page loads. The control panel has:
+It starts itself when the page loads. The **Showcase bike** section has:
 
-- **Start engine / Shut down**: the starter spins the core, the combustor lights at about 18 % N2, and the fan spools up behind the core; on shutdown the flame goes out and the rotors wind down.
-- **Throttle**: sets spool speeds, combustor glow and turbine heat.
-- **Cutaway**: slices the nacelle and core cowl open.
-- **Airflow**: particles for bypass air (blue) and core air (violet), heated after the combustor into orange exhaust (`src/flow.js`).
-- **Mannequin (1.75 m)**: a wooden artist's mannequin standing beside the engine for scale (`src/mannequin.js`). The model uses the LEAP-1A's ~1.98 m fan diameter, so the two are to scale.
-- **Orbit camera**: slowly circles the engine.
+- **Ride / Stop**: the bike rides on rollers on its podium: the wheels and crank turn, the display and lights come on,
+  and it slows down again on Stop.
+- **Assist level**: Off, Eco, Tour, Sport or Turbo. Each level sets the motor support, the speed reached and the
+  energy used per km; the panel shows speed, cadence, motor power, battery charge and the range left (540 Wh pack).
+  The charge runs down 20 times faster than real riding, so it shows, and refills below 5 %.
+- **Battery cutaway**: opens the side of the battery casing to show the cells, BMS and wiring inside.
+- **Mannequin (1.75 m)** (Building section): a wooden artist's mannequin beside the bike for scale
+  (`src/mannequin.js`).
+- **Orbit camera** (View section): slowly circles the bike.
 
 ## Versions and changes
 
@@ -81,34 +87,33 @@ it makes kept apart. Everything that describes the factory is stored on the serv
 
 | File | What |
 |---|---|
-| [`site.json`](public/factory/site.json) | The site: building, showcase engine, camera views, the **list of production lines** and the default line (`defaultLine`). |
-| [`lines/<id>.json`](public/factory/lines) | One **production line** each: its type (`pulse` or `feeder`), product, work centres in routing order, carriers, takt, MES numbering (`mes`: serial, ESN and order prefixes, engines per order), the data of its work centres (`workCenterData`) and its **asset instances**, one per line `{ id, packageId, params, position, rotationY, parent }`. |
-| [`packages/<id>.json`](public/factory/packages) | The **package catalog**: one manifest per package (assets and products: name, category, param schema, tags, mounts, and for products part number, BOM, routing or ply book). [`index.json`](public/factory/packages/index.json) lists them; the server keeps it up to date. |
+| [`site.json`](public/factory/site.json) | The site: building, showcase bike and its podium, camera views, the **list of production lines** and the default line (`defaultLine`). |
+| [`lines/<id>.json`](public/factory/lines) | One **production line** each: its type (`pulse` or `feeder`), product, work centres in routing order, carriers, takt, MES numbering (`mes`: serial and order prefixes, units per order, number of models built mixed), the data of its work centres (`workCenterData`) and its **asset instances**, one per line `{ id, packageId, params, position, rotationY, parent }`. |
+| [`packages/<id>.json`](public/factory/packages) | The **package catalog**: one manifest per package (assets and products: name, category, param schema, tags, mounts, and for products part number, BOM and routing). [`index.json`](public/factory/packages/index.json) lists them; the server keeps it up to date. |
 | [`models/`](public/factory/models) | The 3D files (3D XML) of imported packages. |
 
-The sample site has three lines: **LEAP-1A engine assembly** (7-station pulse line), the **LEAP-1A nacelle line**
-(a feeder line building the nacelle parts for that line's engines) and **LEAP-1B engine assembly** (a second
-7-station pulse line behind them; the LEAP-1B package is the LEAP-1A geometry scaled to its smaller fan, with its own
-routing, BOM and supplier nacelle).
+The sample site has two lines: the **e-bike assembly line** (a 7-station pulse line building the City and Trekking
+models mixed; `products` in its file lists the models) and the **battery line** (a feeder line building the battery
+pack for each bike of the assembly line, with a robot welding cell).
 
 **Choosing the line to monitor.** The **Monitoring** picker at the top lists the site's lines and **All lines**. The
 app builds only the chosen line's assets and simulation (plus the building and the showcase), and the production
 orders, labels and tag boards are those of that line. The choice is kept for the browser session and in the URL
-(`?line=leap1b-engine`, `?line=all`). A feeder line shown on its own still works for the engines of the line it feeds:
+(`?line=ebike-battery`, `?line=all`). A feeder line shown on its own still works for the bikes of the line it feeds:
 both follow the same pulse schedule ([`src/sim/schedule.js`](src/sim/schedule.js)), computed from the fed line's file.
 
 The code holds the geometry **builders** (the catalog in [`src/catalog/`](src/catalog) for assets, `sf.*`, and
-[`src/products/`](src/products) for products, `leap.*`), registered with `definePackage` in
+[`src/products/`](src/products) for products, `ebike.*`), registered with `definePackage` in
 [`src/catalog/catalog.js`](src/catalog/catalog.js). A server manifest names its builder (`"geometry": { "kind":
-"builder", "builder": "leap.leap-1a" }`): its data replaces the built-in data and its param specs are merged over the
-builder's, so routing, ply book, part numbers or defaults are changed in the files, without code. A manifest can also
-define a new package on an existing builder (that is how `leap.leap-1b` is made). Imported packages name their 3D file
+"builder", "builder": "ebike.trekking" }`): its data replaces the built-in data and its param specs are merged over the
+builder's, so routing, part numbers or defaults are changed in the files, without code. A manifest can also
+define a new package on an existing builder (a new bike model on the e-bike builder, for example). Imported packages name their 3D file
 instead (`"kind": "3dxml"`). As in OIP, a package has a typed **param schema** (unknown params are dropped and numbers
 clamped), the **tags** it exposes (`dir` in/out, `stType` BOOL/INT/DINT/REAL/STRING) and its **mount points**.
 Equipment never builds product geometry and products never build equipment: the line simulations
 ([`src/sim/pulseLine.js`](src/sim/pulseLine.js), [`src/sim/feederLine.js`](src/sim/feederLine.js)) create product
-instances and put them on the assets' mount points (AGV `carry`, turntable `top`, fixture `cradle`, AFP cell `tool`);
-the AFP cell generates its program from the panel product's ply book.
+instances and put them on the assets' mount points (AGV `carry`, assembly table and battery tester `top`, weld cell
+`fixture`); the weld cell generates its weld program from the cell module product's weld spots.
 
 The **Catalog (server)** section lists every package with where it comes from (built-in, server, imported) and how
 many instances use it across all lines. **Place** adds an instance of an asset (or an imported model) at a work centre
@@ -142,7 +147,7 @@ the files `site.json` and `lines/*.json` are for the first start and for export.
 
 | Table | One row per | Main columns |
 |---|---|---|
-| `production_lines` | line | `id`, `name`, `type` (`pulse` / `feeder`), `product_package_id`, `feeds_line_id`, `takt_dwell_s`, `takt_move_s`, `tag_prefix`, `sort_order`; as JSON: `mes` (numbering), `flow` (line-specific setup: nacelle fit operation, AFP cell, fixtures, kit, operations), `view`, `board` |
+| `production_lines` | line | `id`, `name`, `type` (`pulse` / `feeder`), `product_package_id`, `feeds_line_id`, `takt_dwell_s`, `takt_move_s`, `tag_prefix`, `sort_order`; as JSON: `mes` (numbering), `flow` (line-specific setup: models built mixed, robot cell, fixtures, kit, milk run, operations), `view`, `board` |
 | `work_centers` | station, buffer or exit | `id`, `line_id`, `kind` (`station` / `buffer` / `exit`), `seq` (routing order), `name`, `description`, `operators`, `takt_time`, `tooling`, `tasks` (JSON), where its bay stands (`pos_x/y/z`, `rotation_y`, `bay_package_id`, `bay_params`) |
 | `equipment` | placed item: machines, AGVs, robots, fixtures, tools, floor markings, signs, figures, the building | `id`, `package_id`, `line_id` (none for site items), `work_center_id`, `parent_id`, `params` (JSON), `pos_x/y/z` (local to its work centre), `rotation_y`, `category` (`equipment` / `transport` / `structure` / `figure`, from the package), `carrier_seq` (AGVs), `asset_number` |
 | `site_settings` | setting | `key`, `value` (JSON): site name, default line, displays, camera views |
@@ -182,9 +187,11 @@ fictional people, filled on first start from [`public/factory/people.json`](publ
 back by `npm run export:factory`. The published page reads that file.
 
 **Shifts:** the lines run **24/7** on three shifts every day: early (A, 06:00–14:00), late (B, 14:00–22:00) and
-night (C, 22:00–06:00). Each line has a crew per shift; the night crews (a supervisor and deputy, two inspectors with
-stamps, and six operators who each cover a few work centres, qualified for what they require) were added by the
-migrations `2026-12-12-weekend-shifts` and `2026-12-12-shifts-24-7`, which bring existing databases up to date.
+night (C, 22:00–06:00). Each line has a crew per shift (assembly crews A–C, battery crews A–C) with supervisors (and
+team leaders on the assembly line), inspectors with stamps, and operators assigned to work centres and qualified for
+what those work centres require: bike assembly, torque tightening, harness routing, wheel building, brake setup,
+electrical safety, battery handling, cell grading, weld cell operation, BMS wiring, leak testing, end-of-line testing,
+kit handling and final inspection.
 
 | Table | One row per | Main columns |
 |---|---|---|
@@ -224,9 +231,9 @@ demand, energy, safety) are tables in the same database, seeded from
 
 | Table | What |
 |---|---|
-| `plan_settings` | The **plan clock** (`clock`: the simulation starts at Monday 06:00 of the current week, 1 s of line time = 400 s of plan time, so one LEAP-1A takt of 18 s = 2 h) and the history (`history`: 28 days, random seed). |
+| `plan_settings` | The **plan clock** (`clock`: the simulation starts at Monday 06:10 of the current week, just after the early shift's briefing; 1 s of line time = 20 s of plan time, so one assembly takt of 18 s = 6 min, about 80 bikes in an 8-hour shift) and the history (`history`: 28 days, random seed). |
 | `line_targets` | Units per shift and line, with dates (`validFrom`, `validTo`, no overlaps). |
-| `stop_reasons` | Planned (briefing, preventive maintenance, changeover, calibration, AFP head change) and unplanned reasons, with how often (`perWeek`) and how long (`meanMinutes`) unplanned stops happen. |
+| `stop_reasons` | Planned (briefing, preventive maintenance, model changeover, torque tool calibration, weld electrode dressing) and unplanned reasons, with how often (`perWeek`) and how long (`meanMinutes`) unplanned stops happen. |
 | `planned_stops` | Recurring planned stops per line or work centre: days, start time, minutes. |
 | `buffers` | Buffers between work centres: capacity, unit, target level. |
 | `quality_checks` | Reject and rework rates and rework time per work centre. |
@@ -244,8 +251,8 @@ minutes, availability, performance, quality, OEE, energy per unit). The app read
 ([`src/state/operations.js`](src/state/operations.js)).
 
 **The lines run on the plan clock** ([`src/operations/planRun.js`](src/operations/planRun.js)): a line works only
-during its shifts, and a stop anywhere holds it (a pulse line moves all its AGVs together; the nacelle line works in
-step with the LEAP-1A line, so a stop on either holds both). The AGVs really wait, so stops cost output. The lines
+during its shifts, and a stop anywhere holds it (a pulse line moves all its AGVs together; the battery line works in
+step with the assembly line, so a stop on either holds both). The AGVs really wait, so stops cost output. The lines
 work around the clock; any time without a shift would be skipped (the clock jumps to the next shift start). Everything is a pure function of the
 line time, so every load shows the same week (`?t=<seconds>` in the URL starts at a given line time).
 
@@ -288,7 +295,7 @@ line time, so every load shows the same week (`?t=<seconds>` in the URL starts a
   screen, large type, no scrolling (a 1920 × 1080 page scaled to the screen), and the screen is kept awake.
   - The pages turn by themselves: the site overview (line cards, OEE of the lines compared), then each line (shift
     tiles, work-centre states and buffers; output by hour; the shift's stops; stop time by reason; this week's
-    demand, or OEE by day for the nacelle line, which has no demand of its own).
+    demand, or OEE by day for the battery line, which has no demand of its own).
   - `?rotate=<seconds>`: time per page (default 20). `?tvline=<line id>`: stay on one line.
   - Keys: Space pauses, ← → change page, Esc goes back to the dashboard. The pointer hides after 3 seconds.
 
@@ -313,7 +320,11 @@ after); and the seed and export files share one format. The people and operation
 **Migrations** bring an existing database up to date with new data the app needs: each runs once, in a transaction,
 when the server starts, and is recorded in the `migrations` table (id, when, what it did); its changes are audited
 as `migration`. They skip what is already there, so a database first filled from the current files is not changed.
-For example, `2026-12-07-nacelle-milk-run` adds the milk-run AGV and its stops to the nacelle line.
+For example, `2026-12-23-ebike-factory`, `2026-12-23-ebike-people` and `2026-12-23-ebike-operations` replace the
+earlier sample lines (an aircraft-engine factory) with the e-bike lines in an existing database: the old lines, work
+centres and equipment are deactivated (kept, not deleted), the new lines are added from their files, and the people
+and operations data follow `people.json` and `operations.json` (same employees, new crews, roles, qualifications,
+targets, stops, buffers, stock and demand).
 
 ## User preferences (database table `personalization`)
 
@@ -333,9 +344,9 @@ The primary key is (`user_id`, `pref_key`): one row per user and preference. Sav
 | Key | What |
 |---|---|
 | `line` | The line monitored. |
-| `settings` | The display toggles and the throttle. |
+| `settings` | The display toggles and the showcase bike's assist level. |
 | `labels` | The data shown in the scene. |
-| `afpSpeed` | The AFP program speed. |
+| `cellSpeed` | The weld program speed. |
 | `panels` | Which panels are collapsed. |
 | `ordersFilter` | The production orders filter. |
 
@@ -386,11 +397,11 @@ catalog (place it again, or delete it there once no instance uses it).
 
 ## Component data
 
-Hover over a part to see its name and serial number; click it (or pick it in the **Component** dropdown) to open a panel with its details and a link to its inspection booklet. Press Esc or click empty space to close it.
+Hover over a part to see its name and serial number; click it (or pick it in the **Component** dropdown) to open a panel with its details and a link to its service manual. Press Esc or click empty space to close it.
 
-The nacelle is split into its main panels: inlet cowl, left- and right-hand fan cowls, left- and right-hand thrust reverser halves, core cowl and exhaust plug. The spinner, fan blades, outlet guide vanes, booster, HP compressor, combustor and HP and LP turbines can be selected too.
+The showcase bike is split into its components: frame, fork, motor, harness, front and rear wheels, crankset, chain, cassette, rear derailleur, brakes, cockpit, display, saddle, battery, lights, fenders, rack and kickstand.
 
-The data lives in [`src/products/productData.json`](src/products/productData.json), keyed by component id. Each entry can have `name`, `section`, `partNumber`, `serialNumber`, `status`, `lastInspection`, `nextInspectionDue`, `notes` and `inspectionBooklet` (a URL). **The current values are sample data** (marked `DEMO-`, and links pointing to `example.com`). Replace them with your real records and booklet URLs.
+The data lives in [`src/products/productData.json`](src/products/productData.json), keyed by component id. Each entry can have `name`, `section`, `partNumber`, `serialNumber`, `status`, `lastInspection`, `nextInspectionDue`, `notes` and `inspectionBooklet` (the service manual URL). **The current values are sample data** (marked `DEMO-`, and links pointing to `example.com`). Replace them with your real records and manual URLs.
 
 ## Factory building
 
@@ -408,53 +419,57 @@ up on a station to the whole site), and zooming out stops at about three times t
 
 ## Assembly lines
 
-Behind the showcase engine are three lines (files in `public/factory/lines/`, logic in `src/sim/`): the LEAP-1A 7-station engine pulse line, a 5-station nacelle line behind it that feeds engine station 6, and the LEAP-1B pulse line at the back. Each bay has operators, a workbench, a tool cart, a station monitor and an overhead sign. An overhead crane runs along the engine line.
+In front of the showcase bike are two lines (files in `public/factory/lines/`, logic in `src/sim/`): the 7-station
+e-bike assembly pulse line, and the 6-station battery line behind it that feeds station 6. Each bay has operators, an
+assembly table or workbench, a parts rack, a tool cart, a station monitor and an overhead sign.
 
-### Engine line and AGVs
+### E-bike assembly line and AGVs
 
-Each engine rides on its own AGV (automated guided vehicle). The line works in a **pulse**: during the work time at each station the next parts appear on the engine, then **all AGVs move one station forward together**. A new HP core module waits in the incoming buffer before station 1, and the finished engine leaves after station 7 toward the test cell. The AGV beacon is green while the AGV is stopped and flashes amber while it moves. For the demo, one takt is 18 s: 14 s of work and 4 s of transfer; on the plan clock that is 2 h (see Operations data).
+Each bike rides on its own AGV with an assembly stand that holds the frame by its bottom bracket at working height.
+The line works in a **pulse**: during the work time at each station the next components appear on the bike, then
+**all AGVs move one station forward together**. A painted frame waits in the incoming buffer before station 1, and
+the finished bike leaves after station 7 for packing and shipping. The City (step-through, green) and Trekking
+(diamond frame, blue) models alternate on the line. The AGV beacon is green while the AGV is stopped and flashes amber
+while it moves. For the demo, one takt is 18 s: 14 s of work and 4 s of transfer; on the plan clock that is 6 min.
 
 | # | Station | Installed here |
 |---|---------|----------------|
-| 1 | Core receiving & kitting | HP core: HP compressor, combustor, HP turbine |
-| 2 | LP turbine module | LP turbine, exhaust plug |
-| 3 | Fan & booster module | Booster, outlet guide vanes |
-| 4 | Fan blades & spinner | Fan blades, spinner |
-| 5 | Externals dressing | Accessory gearbox, harnesses, tubes, core cowl |
-| 6 | Nacelle fit check | Inlet cowl, fan cowls (opened for access), thrust reversers |
-| 7 | Final inspection & dispatch | Complete engine |
+| 1 | Frame & fork | Frame, fork and headset, kickstand |
+| 2 | Drive unit & harness | Mid-drive motor, wiring harness |
+| 3 | Wheels & tyres | Front and rear wheels, tyres, cassette |
+| 4 | Drivetrain | Crankset, chain, rear derailleur |
+| 5 | Brakes, cockpit & lights | Hydraulic disc brakes, stem and handlebar, display, lights, saddle |
+| 6 | Battery fitting & fenders | Battery pack from the battery line (locked in and paired), fenders, rack |
+| 7 | End-of-line test & packing | Roller test of motor support, brakes, lights and gears; final inspection |
 
-**Detail and rendering cost.** The showcase engine has every compressor and turbine blade, for the cutaway. The
-engines on the lines use a lighter build ([`src/engine.js`](src/engine.js), `detail: 'line'`): their compressor and
-turbine stages are low-poly blades merged into one mesh per module, which still read as blade rows at the open early
-stations. Compressor and turbine blades never cast shadows (they are inside the casing), and blades have 4 × 8
-segments. On the LEAP-1A engine line this brings a frame from about 2.8 million triangles and 790 draw calls to
-about 0.7 million and 600 (all lines: 4.3 million to 1.0 million).
+**Detail and rendering cost.** The showcase bike has full detail (spokes, chain links, cockpit). The bikes on the line
+use a lighter build ([`src/ebike.js`](src/ebike.js), `detail: 'line'`), and the spokes are drawn as lines that the
+mouse passes through.
 
-### Nacelle line, milk-run AGV and kit AGV
+### Battery line, milk-run AGV and kit AGV
 
-| # | Station | Shows |
-|---|---------|-------|
-| N0 | AFP layup: inlet fixed-structure panel | Robot fibre placement cell playing a generated AFP program (see below) |
-| N1 | Inlet cowl assembly | Inlet cowl, lip down, on a turning table |
-| N2 | Fan cowl assembly | Left- and right-hand fan cowl halves on fixtures |
-| N3 | Thrust reverser assembly | Reverser halves with actuators on fixtures |
-| N4 | Nacelle kit check & dispatch | The kit AGV loaded with a complete nacelle |
+| # | Work centre | Shows |
+|---|-------------|-------|
+| B0 | Cell grading | A tray of 30 graded 21700 cells |
+| B1 | Module stacking | The cells in their holder: 10 groups in series of 3 in parallel (10S3P, 36 V) |
+| B2 | Cell connector welding (robot) | The robot welding cell playing a generated weld program (see below) |
+| B3 | BMS & wiring | The module with its battery management board, sense leads and main leads |
+| B4 | Casing & sealing | The sealed battery pack |
+| B5 | End-of-line test & charge | The pack on the battery tester, then the kit AGV with the battery kit |
 
-Once per takt, the **milk-run AGV** drives along the aisle in front of the work centres (the floor arrows): it
-collects the AFP panel at N0 and drops it at N1, collects the inlet cowl at N1, the fan cowls at N2 and the thrust
-reversers at N3, hands them over at N4, and returns to N0. Its parts show on it as they are collected. The work
-centres build for different engines (N1 for the engine at station 2, N2 for station 3, N3 for station 4), so one loop
-carries parts for up to three engines; N4 holds them until each kit is complete. Its details show its location, next
-stop, what it carries, and the engine each part is built for. The stops, dwell times and lane are in the line's
-`milkRun` setup; the timing is compressed to fit the demo takt.
+Once per takt, the **milk-run AGV** drives along the aisle in front of the work centres (the floor arrows) with an ESD
+tote: it collects the stacked module at B1 and drops it at the weld cell, collects the welded module at B2, the wired
+pack at B3 and the sealed pack at B4, hands it over at B5, and returns to B1. Its parts show in the tote as they are
+collected. The work centres build for different bikes, so one loop carries parts for several bikes. Its details show
+its location, next stop, what it carries, and the bike each part is built for. The stops, dwell times and lane are in
+the line's `milkRun` setup; the timing is compressed to fit the demo takt.
 
-Once per takt, the **kit AGV** drives the nacelle kit from N4 along the marked route to engine station 6, hands it
-over, and returns empty to N4, where it is loaded once the milk-run AGV has handed over its parts.
+Once per takt, the **kit AGV** drives the battery kit (pack, charger and keys) from B5 along the marked route to
+station 6, hands it over, and returns empty to B5.
 
 ### Controls and data
 
-- **Monitoring** (top) chooses the line shown. **View** flies the camera to the line, the overview (all lines), the showcase engine, or any station. Clicking a station also flies there.
+- **Monitoring** (top) chooses the line shown. **View** flies the camera to the line, the overview (all lines), the showcase bike, or any station. Clicking a station also flies there.
 - **Camera:** left drag turns, the wheel zooms, the middle button or Shift + left drag pans.
 - **Camera toolbar** (next to **Monitoring**; icons only on a phone): **Orbit / Fly** mode, **Fly to** what is
   selected (also **F**, or double-click a machine; it follows a moving AGV), **Home** (the line monitored), **Top**
@@ -467,44 +482,31 @@ over, and returns empty to N4, where it is loaded once the milk-run AGV has hand
   camera stays inside it (1 m from the walls, floor and roof); it flies through machines. When flying stops, the
   camera orbits around a point just ahead.
 - **Run assembly lines** pauses or resumes the AGVs; each pulse line shown counts down to its next move.
-- Click a station, an AGV, the milk-run AGV or the kit AGV, or pick it in **Component**, for details. AGV panels update live with the engine serial number, location and build state. Work-centre data is in each line's file (`workCenterData`). Engines, nacelle parts and the AFP panel are picked on their own (product data); the AGV under an engine is picked separately (asset data).
+- Click a station, an AGV, the milk-run AGV or the kit AGV, or pick it in **Component**, for details. AGV panels update live with the bike's frame number, location and build state. Work-centre data is in each line's file (`workCenterData`). Bikes, battery parts and the module in the weld cell are picked on their own (product data); the AGV under a bike is picked separately (asset data).
 - The tag boards over the scene let the mouse, wheel and touches through to the 3D view; the serial-number labels stay clickable (they select their production order) and pass the scroll wheel on, so zooming works with the pointer over them.
 - Add `?t=<seconds>` to the URL to start the lines at a given time.
 
-**The station sequences and data are illustrative**, loosely based on public descriptions of the LEAP final assembly lines (pulse lines; the HP core comes from GE Aerospace and the fan and LP modules from Safran). They are not CFM's actual process. Replace them with your own routing.
+**The station sequences and data are illustrative**, loosely based on public descriptions of e-bike and battery pack
+assembly. They are not any manufacturer's process. Replace them with your own routing.
 
-## AFP cell (nacelle station N0)
+## Robot welding cell (battery work centre B2)
 
-A robot-based automated fibre placement cell lays up the inlet fixed-structure panel by playing a generated
-program (`src/afpProgram.js`, `src/afpCell.js`):
+A robot spot-welds the nickel connector strips onto each cell module by playing a generated weld program
+([`src/weldCell.js`](src/weldCell.js), spots from [`src/batteryGeometry.js`](src/batteryGeometry.js)):
 
 - **Robot:** the Open Industry Project's six-axis industrial robot (`public/models/robot`, MIT; a generic robot, not a
-  specific manufacturer's model), rigged from its link and joint data (`src/data/sixAxisRobotRig.json`) and driven by
-  inverse kinematics (`src/robot.js`). It stands on a riser on a linear rail beside a positioner that turns the curved
-  layup tool.
-- **Cell layout, Coriolis-style:** a long linear track running the width of the bay with a cable-chain trough; a rail
-  car carrying the robot on its riser and a creel cabinet (spools behind a window, reachable from the floor) that
-  travel together; a flexible tow feed bundle from the creel along the arm into a compact head on a quick-change
-  plate; a head docking station with a spare head; and the robot repainted white (its orange paint recoloured in
-  the material, the texture's black motors and markings kept). It follows published descriptions of Coriolis robot cells,
-  without any branding.
-- **Program:** an 8-ply quasi-isotropic stack (+45/−45/0/90)s on the tool, 0° along its axis. Each ply is filled with
-  fixed-angle courses of 8 tows × 6.35 mm (helices on the tool), each tow added and cut where it crosses the ply's
-  boundary, inner plies dropping off toward the edges, courses alternating direction and plies staggered. The moves
-  are timed: laying at 0.6 m/s, cut and retract, rapid move, approach, and an inspection after each ply. About
-  330 courses, 2,560 tows and 4 km of tow in a 23-minute cycle.
-- **Complete-ply pick and place:** after the 8 AFP plies the robot changes heads at the two-slot docking station,
-  parking the AFP head and taking a ply gripper whose curved vacuum face matches the tool. It picks a complete pre-cut
-  woven prepreg ply (doubler D01, about 700 × 600 mm) from the kit table, places it on the panel (the positioner turns
-  its spot to the top, the gripper conforms it to the curvature and releases the vacuum), then changes back to the
-  AFP head. These steps are in the program listing.
-- **Coordinated motion:** the positioner turns the contact point to the top of the tool, the rail follows it along the
-  tool, and the robot holds the head normal to the surface and along the fibre direction (hoop plies wind as the tool
-  turns). In a run of the whole program the head stays within 0.1 mm of the path while laying.
-- **In the panel:** **AFP program speed ×** sets the playback speed (×25 by default; ×1 is real time) and
-  **Show AFP program** lists the program, course by course with its tow add and cut positions. The N0 station panel
-  shows the live ply, course, tows feeding and program time.
+  specific manufacturer's model), rigged from its link and joint data (`src/data/sixAxisRobotRig.json`), repainted
+  white and driven by inverse kinematics (`src/robot.js`). It stands on a pedestal behind the fixture table and carries
+  a resistance spot-welding head with two copper electrodes.
+- **Cell:** a safety fence with a light curtain at the loading side, the fixture table with clamps, a vision camera
+  over the table and the weld controller cabinet.
+- **Program:** the module's 6 top strips (S01 B− terminal, four series links, S06 B+ terminal) join its 10 cell
+  groups; each cell gets two spots, 60 spots in all, strip by strip. The moves are timed: load the module, move to
+  the strip, then for each spot move, electrodes down, weld (1.9 kA, 4 ms, 30 N), electrodes up; a vision check of the
+  welds and unloading end the cycle (about 64 s). The welds appear on the module as they are made. In a run of the
+  whole program the electrodes stay within 0.1 mm of each spot.
+- **In the panel:** **Weld program speed ×** sets the playback speed (×3 by default; ×1 is real time) and
+  **Show weld program** lists the program, spot by spot. The B2 tag board and work-centre panel show the live phase,
+  strip, spots welded, current and program time.
 
-The program is a simulation sample: the format is illustrative, not a specific machine's NC code, and ply thickness
-is exaggerated so the plies show.
-
+The program is a simulation sample: the format is illustrative, not a specific controller's code.

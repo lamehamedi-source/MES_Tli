@@ -1,0 +1,27 @@
+{
+  "format": 1,
+  "id": "sf.battery-tester",
+  "kind": "asset",
+  "name": "Battery end-of-line tester",
+  "category": "Equipment",
+  "description": "Test table and cabinet: insulation, capacity and BMS communication tests, then charging to shipping level.",
+  "params": {},
+  "tags": {
+    "testRunning": {
+      "dir": "out",
+      "stType": "BOOL"
+    },
+    "packVoltage": {
+      "dir": "out",
+      "stType": "REAL"
+    }
+  },
+  "mounts": {
+    "top": "On the test table, at working height"
+  },
+  "geometry": {
+    "kind": "builder",
+    "builder": "sf.battery-tester"
+  },
+  "source": "built-in"
+}

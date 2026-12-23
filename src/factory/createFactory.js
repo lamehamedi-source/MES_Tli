@@ -1,15 +1,14 @@
 // The smart-factory scene, built OIP-style from the factory repository on the server (public/factory): the site
 // (building, showcase), the production lines chosen to monitor (each line file holds its asset instances, its flow
-// and its MES numbering) and the package catalog. Assets are placed from the line files; products (engines, nacelle
-// parts, the AFP panel) are created by the line simulations and put on the assets' mount points.
+// and its MES numbering) and the package catalog. Assets are placed from the line files; products (e-bikes, battery
+// parts, the module in the weld cell) are created by the line simulations and put on the assets' mount points.
 // React Three Fiber owns the scene. React renders and drives the frame loop; this module keeps
-// the scene's own logic (engine simulation, line time, camera flights, picking) and exposes actions and state.
+// the scene's own logic (showcase ride simulation, line time, camera flights, picking) and exposes actions and state.
 import * as THREE from 'three';
 import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
-import { createAirflow } from '../flow.js';
 import { createInspector } from '../inspector.js';
 import { createFlyControls } from './flyControls.js';
-import { collectComponents } from '../engine.js';
+import { collectComponents } from '../components.js';
 import { instantiate, getPackage, hasPackage, removePackage, listPackages } from '../catalog/index.js';
 import { saveJson, saveModel, savePackage, remove, addEquipment, removeEquipment } from './repoStore.js';
 import { loadImported } from './loadCatalog.js';
@@ -21,8 +20,20 @@ import { createFeederLine } from '../sim/feederLine.js';
 import { createPlanRun } from '../operations/planRun.js';
 import { STATUS, statusText } from '../operations/status.js';
 
-// Scale reference: the fan is ~1.98 m across on a LEAP-1A and 1.8 units here.
-export const UNITS_PER_METER = 1.8 / 1.98;
+// Scale: 1 scene unit is 1.1 m.
+export const UNITS_PER_METER = 1 / 1.1;
+
+/** The showcase bike's assist levels: name, motor support (× rider power), top speed, consumption (Wh/km). */
+export const ASSIST = [
+  { name: 'Off', support: 0, speed: 17, whPerKm: 0 },
+  { name: 'Eco', support: 0.6, speed: 21, whPerKm: 5 },
+  { name: 'Tour', support: 1.4, speed: 23.5, whPerKm: 8 },
+  { name: 'Sport', support: 2.4, speed: 25, whPerKm: 11 },
+  { name: 'Turbo', support: 3.4, speed: 25, whPerKm: 15 },
+];
+const BATTERY_WH = 540;
+const RIDER_W = 120;
+const WHEEL_R = 0.351; // m
 
 /** Instances added in the app: imported models and packages placed from the catalog. */
 export const isAdded = (id) => /^(imported|placed)-\d+$/.test(id);
@@ -78,21 +89,19 @@ export function createFactory({ scene, gl, camera, getControls, repo, selection,
   };
   const live = { setData, nameOf, get: (id) => data[id] };
 
-  // Showcase engine: a product instance on display (axis along world X, intake toward -X).
+  // Showcase bike: a product instance on display (riding toward world +X, on rollers).
   const display = site.displays[0];
   const showcase = instantiate(display.product, { id: display.id, params: display.params, tagMeshes: false });
   showcase.object.position.fromArray(display.position);
   add(showcase.object);
-  const engine = showcase.api.engine;
-  const airflow = createAirflow();
-  engine.group.add(airflow.points);
+  const bike = showcase.api.bike;
 
   // The factory: the site's asset instances and those of the lines shown. Instances of packages that could not be
   // loaded (an imported model whose file is missing) are left out and reported.
   const lineIds = linesOf(repo, selection);
   const docs = lineIds.map((id) => repo.lines[id]);
-  const feederDoc = docs.find((d) => d.type === 'feeder' && d.afp);
-  const workpiece = feederDoc ? instantiate(feederDoc.afp.product, { id: `${feederDoc.id}/afp-panel` }) : null;
+  const feederDoc = docs.find((d) => d.type === 'feeder' && d.cell);
+  const workpiece = feederDoc ? instantiate(feederDoc.cell.product, { id: `${feederDoc.id}/cell-workpiece`, params: feederDoc.cell.params }) : null;
   const owners = new Map(); // instance id → the document it is saved in ('site.json' or 'lines/<id>.json')
   const entries = [];
   const problems = [...(repo.problems ?? [])];
@@ -107,21 +116,21 @@ export function createFactory({ scene, gl, camera, getControls, repo, selection,
   if (missing.size) problems.push(`${missing.size} instance(s) left out: their package is not in the catalog`);
   const carrierIds = new Set(docs.flatMap((d) => [...(d.carriers ?? []), ...(d.kit ? [d.kit.carrier] : []), ...(d.milkRun ? [d.milkRun.carrier] : [])]));
   const assets = loadLayout({ assets: entries }, {
-    ctx: (a) => (feederDoc && a.id === feederDoc.afp.cell ? { workpiece } : {}),
+    ctx: (a) => (feederDoc && a.id === feederDoc.cell.cell ? { workpiece } : {}),
     selectable: (id) => id in data || carrierIds.has(id) || isAdded(id),
   });
   add(assets.root);
   const building = assets.get('building').api;
   const mannequin = assets.get('showcase-mannequin');
 
-  // the line simulations: a feeder line works for the engines of the line it feeds, shown or not
+  // the line simulations: a feeder line works for the units of the line it feeds, shown or not
   const sims = docs.map((doc) => (doc.type === 'pulse'
     ? createPulseLine({ line: doc, assets, live })
-    : createFeederLine({ line: doc, fed: repo.lines[doc.feeds], assets, afpWorkpiece: workpiece, live })));
+    : createFeederLine({ line: doc, fed: repo.lines[doc.feeds], assets, cellWorkpiece: workpiece, live })));
   const pulseSims = sims.filter((s) => s.type === 'pulse');
   const feederSims = sims.filter((s) => s.type === 'feeder');
   const stations = sims.flatMap((s) => s.stations);
-  const afp = feederSims.find((s) => s.afp)?.afp ?? null;
+  const cell = feederSims.find((s) => s.cell)?.cell ?? null;
   // The plan run (operations data): the lines work during their shifts and a stop holds them, so each simulation
   // runs on its line's work time; nights and weekends are skipped. Without operations data, plain line time.
   const plan = operations ? createPlanRun(operations, { lines: repo.lines }) : null;
@@ -150,13 +159,13 @@ export function createFactory({ scene, gl, camera, getControls, repo, selection,
     }
   }
 
-  // Cutaway removes the half of the engine shells facing the default camera (z > 0).
-  const cutPlane = new THREE.Plane(new THREE.Vector3(0, 0, -1), 0);
-  const settings = { cutaway: true, airflow: true, walls: true, roof: true, mannequin: true, orbit: false, fly: false, lineRunning: true, throttle: 0.5 };
+  // Cutaway removes the half of the battery casing facing the default camera (z > 0), showing the cells inside.
+  const cutPlane = new THREE.Plane(new THREE.Vector3(0, 0, -1), display.position[2] ?? 0);
+  const settings = { cutaway: true, walls: true, roof: true, mannequin: true, orbit: false, fly: false, lineRunning: true, assist: 2 };
 
-  // pickable things: the showcase engine's components, and every asset and product instance on the lines
-  const components = new Map([...engine.components, ...collectComponents(assets.root)]);
-  const inspector = createInspector({ camera, renderer: gl, roots: [engine.group, assets.root], components, data, panel: false });
+  // pickable things: the showcase bike's components, and every asset and product instance on the lines
+  const components = new Map([...bike.components, ...collectComponents(assets.root)]);
+  const inspector = createInspector({ camera, renderer: gl, roots: [bike.group, assets.root], components, data, panel: false });
 
   // Camera views: the site's (showcase, overview), each line shown, each work centre.
   const v3 = (xs) => new THREE.Vector3().fromArray(xs);
@@ -198,7 +207,7 @@ export function createFactory({ scene, gl, camera, getControls, repo, selection,
     flyToPose(target.clone().add(new THREE.Vector3(0, height, 0.01)), target);
   }
   /**
-   * Frame what is selected (a machine, AGV, engine or component), keeping the direction the camera looks from, like
+   * Frame what is selected (a machine, AGV, bike or component), keeping the direction the camera looks from, like
    * "focus selection" (F) in the Godot editor. Returns false when nothing is selected.
    */
   function flyToSelected() {
@@ -236,26 +245,30 @@ export function createFactory({ scene, gl, camera, getControls, repo, selection,
     flight = { t: 0, fromPos: camera.position.clone(), fromTarget: controls.target.clone(), pos: new THREE.Vector3(p.x - 3.2, 2.4, p.z + 7), target: p.clone() };
   }
 
-  // Engine simulation: n1/n2 are spool speeds (0..1), heat is combustor output; each eases toward a target with its
-  // own time constant, so the core spools up before the fan and the flame dies faster than the rotors slow.
-  const sim = { state: 'starting', n1: 0, n2: 0, heat: 0 };
-  const IGNITION_N2 = 0.18;
+  // Showcase ride (the bike on rollers): the rider pedals, the motor adds its support for the assist level; speed,
+  // cadence and motor power ease toward their targets. The battery drains 20 times faster than on the road (and refills
+  // when nearly empty), so the charge and range move while you watch.
+  const sim = { state: 'starting', speed: 0, cadence: 0, motorW: 0, soc: 0.86 };
   const approach = (x, target, tau, dt) => x + (target - x) * (1 - Math.exp(-dt / tau));
   function stepSim(dt) {
-    let n2Target = 0, n2Tau = 3, heatTarget = 0, heatTau = 0.4, n1Ratio = 1;
-    if (sim.state === 'starting') {
-      n2Target = 0.24; n2Tau = 1.5; n1Ratio = 0.4;
-      if (sim.n2 > IGNITION_N2) sim.state = 'running';
-    } else if (sim.state === 'running') {
-      n2Target = 0.25 + 0.75 * settings.throttle; n2Tau = 1.2;
-      heatTarget = 0.4 + 0.6 * settings.throttle; heatTau = 0.8;
-    } else if (sim.state === 'stopping' && sim.n2 < 0.005) {
+    const lvl = ASSIST[settings.assist] ?? ASSIST[0];
+    let speedT = 0, cadenceT = 0, motorT = 0;
+    if (sim.state === 'starting' || sim.state === 'riding') {
+      speedT = lvl.speed; cadenceT = 62 + 4 * settings.assist; motorT = Math.min(600, RIDER_W * lvl.support * (sim.speed < 24.5 ? 1 : 0.4));
+      if (sim.state === 'starting' && sim.speed > 5) sim.state = 'riding';
+    } else if (sim.state === 'stopping' && sim.speed < 0.2) {
       sim.state = 'off';
     }
-    sim.n2 = approach(sim.n2, n2Target, n2Tau, dt);
-    sim.n1 = approach(sim.n1, sim.n2 * n1Ratio, 2.0, dt);
-    sim.heat = approach(sim.heat, heatTarget, heatTau, dt);
+    sim.speed = approach(sim.speed, speedT, sim.state === 'stopping' ? 1.6 : 2.5, dt);
+    sim.cadence = approach(sim.cadence, cadenceT, 0.8, dt);
+    sim.motorW = approach(sim.motorW, motorT, 0.6, dt);
+    sim.soc -= (sim.motorW * dt * 20) / 3600 / BATTERY_WH;
+    if (sim.soc < 0.05) sim.soc = 1;
   }
+  const rangeKm = () => {
+    const lvl = ASSIST[settings.assist];
+    return lvl?.whPerKm ? (sim.soc * BATTERY_WH) / lvl.whPerKm : null;
+  };
 
   // ---- instances added in the app (imported 3D XML models, packages placed from the catalog) ----
   // Every instance id in the repository, shown or not (ids must stay unique across the site and all lines).
@@ -348,15 +361,14 @@ export function createFactory({ scene, gl, camera, getControls, repo, selection,
     stop() { if (sim.state !== 'off') sim.state = 'stopping'; },
     set(key, value) {
       settings[key] = value;
-      if (key === 'cutaway') for (const m of engine.shellMaterials) m.clippingPlanes = value ? [cutPlane] : [];
-      if (key === 'airflow') airflow.points.visible = value;
+      if (key === 'cutaway') for (const m of bike.shellMaterials) m.clippingPlanes = value ? [cutPlane] : [];
       if (key === 'walls') building.options.walls = value;
       if (key === 'roof') building.options.roof = value;
       if (key === 'mannequin') mannequin.object.visible = value;
       if (key === 'fly') fly.setSwitch(value);
       if (key === 'orbit') { const c = getControls(); if (c) { c.autoRotate = value; c.autoRotateSpeed = 0.8; } }
     },
-    setAfpSpeed(v) { afp?.setSpeed(v); },
+    setCellSpeed(v) { cell?.setSpeed(v); },
     flyTo,
     flyToPoint,
     flyToSelected,
@@ -428,8 +440,8 @@ export function createFactory({ scene, gl, camera, getControls, repo, selection,
       return [...list.values()].map((p) => ({
         id: p.id, kind: p.kind, name: p.name, category: p.category, description: p.description, partNumber: p.partNumber,
         source: p.source, uses: usesOf(p.id), onServer: p.id in repo.manifests,
-        // assets and imported models can be placed in a bay (engines and nacelle parts are made by the lines)
-        placeable: p.kind === 'asset' ? !['sf.building', 'sf.afp-cell'].includes(p.id) : p.source === 'imported',
+        // assets and imported models can be placed in a bay (bikes and battery parts are made by the lines)
+        placeable: p.kind === 'asset' ? !['sf.building', 'sf.weld-cell'].includes(p.id) : p.source === 'imported',
       }));
     },
   };
@@ -439,11 +451,13 @@ export function createFactory({ scene, gl, camera, getControls, repo, selection,
   function update(dt) {
     elapsed += dt;
     stepSim(dt);
-    engine.lp.rotation.y += dt * sim.n1 * 10;
-    engine.hp.rotation.y += dt * sim.n2 * 24;
-    const flicker = 1 + (Math.random() - 0.5) * 0.15 * sim.heat;
-    for (const m of engine.combustorMaterials) m.emissiveIntensity = sim.heat * (0.8 + 1.6 * sim.n2) * flicker;
-    for (const m of engine.turbineMaterials) m.emissiveIntensity = sim.heat * sim.n2 * 0.35;
+    const wheelTurn = ((sim.speed / 3.6) / WHEEL_R) * dt;
+    for (const w of bike.wheels) w.rotation.z -= wheelTurn;
+    bike.crank.rotation.z -= ((sim.cadence * Math.PI * 2) / 60) * dt;
+    const on = sim.state !== 'off' ? 1 : 0;
+    for (const m of bike.screens) m.emissiveIntensity = 0.12 * on;
+    for (const m of bike.lamps) m.emissiveIntensity = 1.6 * on;
+    for (const m of bike.tailLamps) m.emissiveIntensity = 1.4 * on;
     mannequin.api.update(elapsed);
     if (settings.lineRunning) {
       lineTime += dt;
@@ -466,7 +480,6 @@ export function createFactory({ scene, gl, camera, getControls, repo, selection,
       if (flight.t === 1) flight = null;
     }
     inspector.update();
-    if (settings.airflow) airflow.update(dt, sim.n1, sim.n2, sim.heat);
     building.update(camera);
     fitClipPlanes();
   }
@@ -499,27 +512,27 @@ export function createFactory({ scene, gl, camera, getControls, repo, selection,
     const lines = sims.map((l) => l.snapshot());
     const pulse = lines.filter((l) => l.type === 'pulse');
     return {
-      engine: { state: sim.state, n1: sim.n1, n2: sim.n2, heat: sim.heat, throttle: settings.throttle },
+      bike: { state: sim.state, speed: sim.speed, cadence: sim.cadence, motorW: sim.motorW, soc: sim.soc, rangeKm: rangeKm(), assist: settings.assist },
       lineTime,
       plan: planView,
       lines,
-      // the first pulse line's takt (the panel shows it), every engine on the lines shown, and the feeder work
+      // the first pulse line's takt (the panel shows it), every bike on the lines shown, and the feeder work
       takt: pulse[0]?.takt ?? null,
-      afp: afp ? { ...afp.status } : null,
+      cell: cell ? { ...cell.status } : null,
       products: pulse.flatMap((l) => l.products),
-      nacelle: lines.filter((l) => l.type === 'feeder').flatMap((l) => l.nacelle),
+      feeder: lines.filter((l) => l.type === 'feeder').flatMap((l) => l.work),
     };
   }
 
   return {
-    update, snapshot, actions, settings, views, data, components, inspector, fly, engine, assets, repo, selection, plan,
+    update, snapshot, actions, settings, views, data, components, inspector, fly, bike, assets, repo, selection, plan,
     lineIds, problems, changed,
     lines: docs,
-    afp,
+    cell,
     stations,
-    // the engines on the pulse lines shown, and the bays of the feeder lines (for labels)
+    // the bikes on the pulse lines shown, and the bays of the feeder lines (for labels)
     products: pulseSims.flatMap((l) => l.products),
-    nacelleBays: Object.assign({}, ...feederSims.map((l) => l.bays)),
+    feederBays: Object.assign({}, ...feederSims.map((l) => l.bays)),
     buildingReady: building.ready.then((r) => ({ ...r, textureFailures: building.textureFailures })),
     dispose() {
       for (const o of added) scene.remove(o);

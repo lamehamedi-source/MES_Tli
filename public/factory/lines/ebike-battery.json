@@ -1,0 +1,362 @@
+{
+  "format": 1,
+  "id": "ebike-battery",
+  "name": "Battery line",
+  "type": "feeder",
+  "description": "Feeder line: builds the battery pack for each bike of the assembly line a few takts ahead (cell grading, module stacking, robot welding, BMS and wiring, casing, end-of-line test) and kits it to the battery fitting station.",
+  "feeds": "ebike-assembly",
+  "workCenters": [
+    "bat-0",
+    "bat-1",
+    "bat-2",
+    "bat-3",
+    "bat-4",
+    "bat-5"
+  ],
+  "cell": {
+    "cell": "bat-2/weld-cell",
+    "workCenter": "bat-2",
+    "product": "ebike.cell-module",
+    "params": {
+      "stage": "stacked"
+    }
+  },
+  "fixtures": [
+    {
+      "workCenter": "bat-0",
+      "mount": "bat-0/table",
+      "point": "top",
+      "product": "ebike.cell-tray"
+    },
+    {
+      "workCenter": "bat-1",
+      "mount": "bat-1/table",
+      "point": "top",
+      "product": "ebike.cell-module",
+      "params": {
+        "stage": "stacked"
+      }
+    },
+    {
+      "workCenter": "bat-3",
+      "mount": "bat-3/table",
+      "point": "top",
+      "product": "ebike.battery-pack",
+      "params": {
+        "stage": "wired"
+      }
+    },
+    {
+      "workCenter": "bat-4",
+      "mount": "bat-4/table",
+      "point": "top",
+      "product": "ebike.battery-pack",
+      "params": {
+        "stage": "sealed"
+      }
+    },
+    {
+      "workCenter": "bat-5",
+      "mount": "bat-5/tester",
+      "point": "top",
+      "product": "ebike.battery-pack",
+      "params": {
+        "stage": "sealed"
+      }
+    }
+  ],
+  "kit": {
+    "carrier": "bat-kit-agv",
+    "product": "ebike.battery-kit",
+    "offset": [
+      0,
+      0,
+      0
+    ],
+    "from": "bat-5",
+    "to": "asm-6",
+    "parkZ": -15.6,
+    "assetNumber": "DEMO-AGV-0201"
+  },
+  "operations": [
+    {
+      "op": "B005",
+      "workCenter": "bat-0",
+      "title": "Cell grading",
+      "forUnitAt": "asm-1",
+      "parts": [
+        {
+          "name": "Cell set (30 cells)",
+          "prefix": "CT"
+        }
+      ]
+    },
+    {
+      "op": "B010",
+      "workCenter": "bat-1",
+      "title": "Module stacking",
+      "forUnitAt": "asm-2",
+      "parts": [
+        {
+          "name": "Cell module",
+          "prefix": "CM"
+        }
+      ]
+    },
+    {
+      "op": "B020",
+      "workCenter": "bat-2",
+      "title": "Cell connector welding",
+      "forUnitAt": "asm-3",
+      "parts": []
+    },
+    {
+      "op": "B030",
+      "workCenter": "bat-3",
+      "title": "BMS & wiring",
+      "forUnitAt": "asm-4",
+      "parts": [
+        {
+          "name": "BMS board",
+          "prefix": "BMS"
+        }
+      ]
+    },
+    {
+      "op": "B040",
+      "workCenter": "bat-4",
+      "title": "Casing & sealing",
+      "forUnitAt": "asm-5",
+      "parts": [
+        {
+          "name": "Battery pack",
+          "prefix": "BP"
+        }
+      ]
+    }
+  ],
+  "milkRun": {
+    "carrier": "bat-milkrun-agv",
+    "load": "ebike.battery-tote",
+    "laneZ": -17.4,
+    "offset": [
+      0,
+      0,
+      0
+    ],
+    "assetNumber": "DEMO-AGV-0202",
+    "parts": {
+      "module-stacked": "Cell module (stacked)",
+      "module-welded": "Cell module (welded)",
+      "pack-wired": "Battery pack (wired)",
+      "pack-sealed": "Battery pack (sealed)"
+    },
+    "stops": [
+      {
+        "workCenter": "bat-1",
+        "x": -12,
+        "dwell": 1,
+        "loads": [
+          "module-stacked"
+        ]
+      },
+      {
+        "workCenter": "bat-2",
+        "x": -6,
+        "dwell": 1.4,
+        "unloads": [
+          "module-stacked"
+        ],
+        "loads": [
+          "module-welded"
+        ]
+      },
+      {
+        "workCenter": "bat-3",
+        "x": 0,
+        "dwell": 1.4,
+        "unloads": [
+          "module-welded"
+        ],
+        "loads": [
+          "pack-wired"
+        ]
+      },
+      {
+        "workCenter": "bat-4",
+        "x": 6,
+        "dwell": 1.4,
+        "unloads": [
+          "pack-wired"
+        ],
+        "loads": [
+          "pack-sealed"
+        ]
+      },
+      {
+        "workCenter": "bat-5",
+        "x": 8.6,
+        "dwell": 1.6,
+        "unloads": [
+          "pack-sealed"
+        ],
+        "kitHandover": true
+      }
+    ]
+  },
+  "view": {
+    "pos": [
+      -3,
+      17,
+      -4
+    ],
+    "target": [
+      -3,
+      -1,
+      -23
+    ]
+  },
+  "_comment": "A feeder line: works for the bikes of the line it feeds (by their place on that line), so it runs on its own too. workCenterData: what the details panel shows for each work centre (illustrative sample data based on how e-bike battery packs are generally built; not any manufacturer's process). Set \"sample\" to false once an entry holds real data.",
+  "workCenterData": {
+    "bat-0": {
+      "name": "Battery B0 · Cell grading",
+      "sample": true,
+      "description": "Incoming 21700 cells are tested for open-circuit voltage and internal resistance and sorted into matched sets of 30 for one module.",
+      "operators": 2,
+      "taktTime": "6 min, the takt of the assembly line (sample value, plan clock)",
+      "tooling": "Cell tester (OCV/IR), sorting trays, ESD mat",
+      "tasks": [
+        "Scan the cell lot and check the storage record (charge level, date)",
+        "Measure each cell's voltage and internal resistance",
+        "Sort the cells into a matched set (voltage within 10 mV)",
+        "Reject out-of-range cells into the quarantine bin"
+      ]
+    },
+    "bat-1": {
+      "name": "Battery B1 · Module stacking",
+      "sample": true,
+      "description": "The matched cells are pressed into the cell holder in the series-parallel pattern: 10 groups of 3, alternating polarity.",
+      "operators": 2,
+      "taktTime": "6 min, the takt of the assembly line (sample value, plan clock)",
+      "tooling": "Holder press, polarity check camera, ESD mat",
+      "tasks": [
+        "Load the lower holder into the fixture",
+        "Insert the cells with alternating polarity per group",
+        "Press the upper holder on",
+        "Check the polarity pattern with the camera"
+      ]
+    },
+    "bat-2": {
+      "name": "Battery B2 · Cell connector welding (robot)",
+      "sample": true,
+      "description": "A robot spot-welds the nickel connector strips onto the module (two spots per cell), then a camera checks every spot.",
+      "operators": 1,
+      "taktTime": "6 min, the takt of the assembly line (sample value, plan clock)",
+      "tooling": "Six-axis robot, resistance spot-welding head, vision camera, safety fence and light curtain",
+      "tasks": [
+        "Load the module and clamp it (light curtain clear)",
+        "Start the weld program for the module type",
+        "Check the weld monitor (current, force) for each spot",
+        "Unload; set aside modules with a rejected spot"
+      ]
+    },
+    "bat-3": {
+      "name": "Battery B3 · BMS & wiring",
+      "sample": true,
+      "description": "The battery management system (BMS) board is mounted, the sense leads are soldered to the strips, and the main leads and connector are fitted.",
+      "operators": 2,
+      "taktTime": "6 min, the takt of the assembly line (sample value, plan clock)",
+      "tooling": "Soldering station, crimp tool, insulation tester",
+      "tasks": [
+        "Mount the BMS board on the module end",
+        "Solder the 10 sense leads to the strips",
+        "Fit the main leads and the discharge connector",
+        "Measure the group voltages through the BMS"
+      ]
+    },
+    "bat-4": {
+      "name": "Battery B4 · Casing & sealing",
+      "sample": true,
+      "description": "The module goes into its casing with foam pads; the casing is closed and sealed and the lock and label are fitted.",
+      "operators": 2,
+      "taktTime": "6 min, the takt of the assembly line (sample value, plan clock)",
+      "tooling": "Casing fixture, sealing dispenser, screwdriver with torque control",
+      "tasks": [
+        "Wrap the module and place it in the lower casing",
+        "Dispense the seal and close the casing (12 screws, 1.2 Nm)",
+        "Fit the lock, the charge port and the rating label",
+        "Leak test the sealed casing (IP67, sample value)"
+      ]
+    },
+    "bat-5": {
+      "name": "Battery B5 · End-of-line test & charge",
+      "sample": true,
+      "description": "Each pack is tested (insulation, capacity check, BMS communication), charged to shipping level and kitted with its charger and keys for the assembly line.",
+      "operators": 2,
+      "taktTime": "6 min, the takt of the assembly line (sample value, plan clock)",
+      "tooling": "Battery end-of-line tester, charging rack, kit AGV dock",
+      "tasks": [
+        "Run the insulation and BMS communication tests",
+        "Run the short capacity check and record the results",
+        "Charge to 30 % for storage and shipping",
+        "Kit the pack with charger and keys; send it with the kit AGV to station 6"
+      ]
+    }
+  },
+  "assets": [
+    {"id":"bat-0","packageId":"sf.bay-floor","params":{"label":"B0"},"position":[-18,-1.3,-23]},
+    {"id":"bat-0/bench","packageId":"sf.workbench","position":[-0.8,0,-2.7],"parent":"bat-0"},
+    {"id":"bat-0/tool-cart","packageId":"sf.tool-cart","position":[2.2,0,-2.1],"parent":"bat-0"},
+    {"id":"bat-0/monitor","packageId":"sf.station-monitor","params":{"heading":"BATTERY B0","title":"Cell grading"},"position":[2.4,0,2.7],"rotationY":-0.5,"parent":"bat-0"},
+    {"id":"bat-0/sign","packageId":"sf.overhead-sign","params":{"heading":"BATTERY B0","title":"Cell grading"},"position":[0,0,0],"parent":"bat-0"},
+    {"id":"bat-0/operator-1","packageId":"sf.operator","params":{"phase":40},"position":[-0.2,0,0.75],"rotationY":3.1416,"parent":"bat-0"},
+    {"id":"bat-0/operator-2","packageId":"sf.operator","params":{"phase":41.7},"position":[0.9,0,-0.2],"rotationY":-1.5708,"parent":"bat-0"},
+    {"id":"bat-0/table","packageId":"sf.assembly-table","position":[-0.3,0,-0.2],"parent":"bat-0"},
+    {"id":"bat-0/flow-arrow","packageId":"sf.floor-arrow","position":[3,0,4],"parent":"bat-0"},
+    {"id":"bat-1","packageId":"sf.bay-floor","params":{"label":"B1"},"position":[-12,-1.3,-23]},
+    {"id":"bat-1/bench","packageId":"sf.workbench","position":[-0.8,0,-2.7],"parent":"bat-1"},
+    {"id":"bat-1/tool-cart","packageId":"sf.tool-cart","position":[2.2,0,-2.1],"parent":"bat-1"},
+    {"id":"bat-1/monitor","packageId":"sf.station-monitor","params":{"heading":"BATTERY B1","title":"Module stacking"},"position":[2.4,0,2.7],"rotationY":-0.5,"parent":"bat-1"},
+    {"id":"bat-1/sign","packageId":"sf.overhead-sign","params":{"heading":"BATTERY B1","title":"Module stacking"},"position":[0,0,0],"parent":"bat-1"},
+    {"id":"bat-1/operator-1","packageId":"sf.operator","params":{"phase":43.4},"position":[-0.2,0,0.75],"rotationY":3.1416,"parent":"bat-1"},
+    {"id":"bat-1/operator-2","packageId":"sf.operator","params":{"phase":45.1},"position":[0.9,0,-0.2],"rotationY":-1.5708,"parent":"bat-1"},
+    {"id":"bat-1/table","packageId":"sf.assembly-table","position":[-0.3,0,-0.2],"parent":"bat-1"},
+    {"id":"bat-1/flow-arrow","packageId":"sf.floor-arrow","position":[3,0,4],"parent":"bat-1"},
+    {"id":"bat-2","packageId":"sf.bay-floor","params":{"label":"B2"},"position":[-6,-1.3,-23]},
+    {"id":"bat-2/monitor","packageId":"sf.station-monitor","params":{"heading":"BATTERY B2","title":"Cell connector welding (robot)"},"position":[2.4,0,2.7],"rotationY":-0.5,"parent":"bat-2"},
+    {"id":"bat-2/sign","packageId":"sf.overhead-sign","params":{"heading":"BATTERY B2","title":"Cell connector welding (robot)"},"position":[0,0,0],"parent":"bat-2"},
+    {"id":"bat-2/operator-1","packageId":"sf.operator","params":{"phase":46.8},"position":[-1.3,0,1.6],"rotationY":3.1416,"parent":"bat-2"},
+    {"id":"bat-2/weld-cell","packageId":"sf.weld-cell","params":{"speed":3},"position":[0,0,0],"parent":"bat-2"},
+    {"id":"bat-2/flow-arrow","packageId":"sf.floor-arrow","position":[3,0,4],"parent":"bat-2"},
+    {"id":"bat-3","packageId":"sf.bay-floor","params":{"label":"B3"},"position":[0,-1.3,-23]},
+    {"id":"bat-3/bench","packageId":"sf.workbench","position":[-0.8,0,-2.7],"parent":"bat-3"},
+    {"id":"bat-3/tool-cart","packageId":"sf.tool-cart","position":[2.2,0,-2.1],"parent":"bat-3"},
+    {"id":"bat-3/monitor","packageId":"sf.station-monitor","params":{"heading":"BATTERY B3","title":"BMS & wiring"},"position":[2.4,0,2.7],"rotationY":-0.5,"parent":"bat-3"},
+    {"id":"bat-3/sign","packageId":"sf.overhead-sign","params":{"heading":"BATTERY B3","title":"BMS & wiring"},"position":[0,0,0],"parent":"bat-3"},
+    {"id":"bat-3/operator-1","packageId":"sf.operator","params":{"phase":48.5},"position":[-0.2,0,0.75],"rotationY":3.1416,"parent":"bat-3"},
+    {"id":"bat-3/operator-2","packageId":"sf.operator","params":{"phase":50.2},"position":[0.9,0,-0.2],"rotationY":-1.5708,"parent":"bat-3"},
+    {"id":"bat-3/table","packageId":"sf.assembly-table","position":[-0.3,0,-0.2],"parent":"bat-3"},
+    {"id":"bat-3/flow-arrow","packageId":"sf.floor-arrow","position":[3,0,4],"parent":"bat-3"},
+    {"id":"bat-4","packageId":"sf.bay-floor","params":{"label":"B4"},"position":[6,-1.3,-23]},
+    {"id":"bat-4/bench","packageId":"sf.workbench","position":[-0.8,0,-2.7],"parent":"bat-4"},
+    {"id":"bat-4/tool-cart","packageId":"sf.tool-cart","position":[2.2,0,-2.1],"parent":"bat-4"},
+    {"id":"bat-4/monitor","packageId":"sf.station-monitor","params":{"heading":"BATTERY B4","title":"Casing & sealing"},"position":[2.4,0,2.7],"rotationY":-0.5,"parent":"bat-4"},
+    {"id":"bat-4/sign","packageId":"sf.overhead-sign","params":{"heading":"BATTERY B4","title":"Casing & sealing"},"position":[0,0,0],"parent":"bat-4"},
+    {"id":"bat-4/operator-1","packageId":"sf.operator","params":{"phase":51.9},"position":[-0.2,0,0.75],"rotationY":3.1416,"parent":"bat-4"},
+    {"id":"bat-4/operator-2","packageId":"sf.operator","params":{"phase":53.6},"position":[0.9,0,-0.2],"rotationY":-1.5708,"parent":"bat-4"},
+    {"id":"bat-4/table","packageId":"sf.assembly-table","position":[-0.3,0,-0.2],"parent":"bat-4"},
+    {"id":"bat-4/flow-arrow","packageId":"sf.floor-arrow","position":[3,0,4],"parent":"bat-4"},
+    {"id":"bat-5","packageId":"sf.bay-floor","params":{"label":"B5"},"position":[12,-1.3,-23]},
+    {"id":"bat-5/bench","packageId":"sf.workbench","position":[-0.8,0,-2.7],"parent":"bat-5"},
+    {"id":"bat-5/tool-cart","packageId":"sf.tool-cart","position":[2.2,0,-2.1],"parent":"bat-5"},
+    {"id":"bat-5/monitor","packageId":"sf.station-monitor","params":{"heading":"BATTERY B5","title":"End-of-line test & charge"},"position":[2.4,0,2.7],"rotationY":-0.5,"parent":"bat-5"},
+    {"id":"bat-5/sign","packageId":"sf.overhead-sign","params":{"heading":"BATTERY B5","title":"End-of-line test & charge"},"position":[0,0,0],"parent":"bat-5"},
+    {"id":"bat-5/operator-1","packageId":"sf.operator","params":{"phase":55.3},"position":[-0.2,0,0.75],"rotationY":3.1416,"parent":"bat-5"},
+    {"id":"bat-5/operator-2","packageId":"sf.operator","params":{"phase":57},"position":[0.9,0,-0.2],"rotationY":-1.5708,"parent":"bat-5"},
+    {"id":"bat-5/tester","packageId":"sf.battery-tester","position":[-0.3,0,-0.2],"parent":"bat-5"},
+    {"id":"bat-5/flow-arrow","packageId":"sf.floor-arrow","position":[3,0,4],"parent":"bat-5"},
+    {"id":"bat-kit-agv","packageId":"sf.agv","params":{"variant":"tote","length":1.6,"width":0.9},"position":[12,-1.3,-23]},
+    {"id":"bat-kit-route","packageId":"sf.floor-arrow","params":{"count":3,"spacing":1.45,"scale":0.6},"position":[13.9,-1.3,-19.5],"rotationY":-1.5708},
+    {"id":"bat-milkrun-agv","packageId":"sf.agv","params":{"variant":"tote","length":1.6,"width":0.9},"position":[-12,-1.3,-17.4]}
+  ]
+}

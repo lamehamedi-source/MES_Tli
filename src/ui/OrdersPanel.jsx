@@ -1,9 +1,9 @@
-// Production orders: list with status and progress, and the selected order's details: its engines, operations and
-// events. Selecting an order highlights its engines in the scene and flies the camera to one of them.
+// Production orders: list with status and progress, and the selected order's details: its bikes, operations, battery
+// parts and events. Selecting an order flies the camera to one of its bikes.
 import { useMemo, useState } from 'react';
 import * as THREE from 'three';
 import { useLive, useOrders, useUi } from '../state/store.js';
-import { nacellePartsFor } from '../state/mockMes.js';
+import { feederPartsFor } from '../state/mockMes.js';
 
 const clock = (sec) => `${Math.floor(sec / 60)}:${String(Math.floor(sec % 60)).padStart(2, '0')}`;
 
@@ -13,7 +13,7 @@ function flyToOrder(factory, order, units) {
   if (!inWork) return;
   const p = factory.products.find((x) => x.state()?.esn === inWork.esn);
   if (!p) return;
-  const v = p.engine.getWorldPosition(new THREE.Vector3()).add(new THREE.Vector3(2, 0, 0));
+  const v = p.object.getWorldPosition(new THREE.Vector3()).add(new THREE.Vector3(2, 0, 0));
   factory.actions.flyToPoint(v);
 }
 
@@ -31,17 +31,17 @@ function OrderDetail({ order }) {
         <span>Line</span><b>{order.lineName}</b>
         <span>Product</span><b>{order.product}</b>
         <span>Material</span><b>{order.material}</b>
-        <span>Quantity</span><b>{order.quantity} engines</b>
+        <span>Quantity</span><b>{order.quantity} {line?.unitName ?? 'unit'}s</b>
         <span>Due</span><b>{order.due}</b>
       </div>
-      <h4>Engines</h4>
+      <h4>{line?.unitName === 'bike' ? 'Bikes' : 'Units'}</h4>
       <table className="units">
-        <thead><tr><th>Serial (ESN)</th><th>Now</th><th>Status</th></tr></thead>
+        <thead><tr><th>Frame number</th><th>Now</th><th>Status</th></tr></thead>
         <tbody>
           {mine.map((u) => (
             <tr key={u.serial}>
               <td>{u.esn}</td>
-              <td>{u.status === 'complete' ? 'Test cell' : u.status === 'planned' ? '—' : u.slot >= 0 ? `${OPERATIONS[u.slot].op} ${OPERATIONS[u.slot].title}` : 'Incoming buffer'}</td>
+              <td>{u.status === 'complete' ? (line?.exitName ?? 'Outgoing') : u.status === 'planned' ? '—' : u.slot >= 0 ? `${OPERATIONS[u.slot].op} ${OPERATIONS[u.slot].title}` : 'Incoming buffer'}</td>
               <td><span className={`chip ${u.status.replace(' ', '-')}`}>{u.status}</span></td>
             </tr>
           ))}
@@ -63,15 +63,15 @@ function OrderDetail({ order }) {
           );
         })}
       </div>
-      {line?.nacelleOps.length > 0 && <h4>Nacelle parts</h4>}
+      {line?.feederOps.length > 0 && <h4>Battery parts</h4>}
       <div className="ops">
-        {nacellePartsFor(line, mine[0]).map((row, r) => (
+        {feederPartsFor(line, mine[0]).map((row, r) => (
           <div key={row.name} className="op" title={`${row.op} ${row.title}`}>
             <span className="op-no">{row.op}</span>
             <span className="op-title">{row.name}</span>
             <span className="op-cells">
               {mine.map((u, k) => {
-                const p = nacellePartsFor(line, u.status === 'planned' ? null : u)[r];
+                const p = feederPartsFor(line, u.status === 'planned' ? null : u)[r];
                 return <i key={k} title={`${p.serial ?? '—'}: ${p.status}`} className={p.status === 'done' ? 'done' : p.status === 'in work' ? 'work' : ''} />;
               })}
             </span>
@@ -130,13 +130,13 @@ export function OrdersPanel() {
                   <span className="o-no">{o.orderNo}</span>
                   <span className={`chip ${o.status.replace(' ', '-')}`}>{o.status}</span>
                   <span className="o-bar"><i style={{ width: `${Math.round(o.progress * 100)}%` }} /></span>
-                  <span className="o-meta">{o.lineName} · {o.unitsDone}/{o.quantity} engines done · {Math.round(o.progress * 100)} %</span>
+                  <span className="o-meta">{o.product} · {o.unitsDone}/{o.quantity} done · {Math.round(o.progress * 100)} %</span>
                 </button>
               </li>
             ))}
           </ul>
           {current && <OrderDetail order={current} />}
-          <p className="muted small">Sample orders (mock MES) of the lines shown: each line file sets its numbering and engines per order; the operations are the product's routing, one per work centre.</p>
+          <p className="muted small">Sample orders (mock MES) of the lines shown: each line file sets its numbering and bikes per order (one model per order); the operations are the product's routing, one per work centre.</p>
         </div>
       )}
     </aside>

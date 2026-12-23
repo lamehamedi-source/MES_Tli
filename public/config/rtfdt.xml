@@ -33,10 +33,10 @@
   <!-- topic → tag mappings. path is relative to the prefix; tag is a tag id from src/data/bindings.json;
        type is number, text or boolean; a number is multiplied by scale and then offset is added. -->
   <topics>
-    <topic path="tags/Main/N1" tag="engine.n1" type="number" scale="1" offset="0" />
-    <topic path="tags/Main/N2" tag="engine.n2" type="number" scale="1" offset="0" />
-    <topic path="tags/Main/EGT" tag="engine.egt" type="number" scale="1" offset="0" />
-    <topic path="tags/AFP/HeaterTemp" tag="afp.heater" type="number" scale="1" offset="0" />
-    <topic path="tags/AFP/Compaction" tag="afp.compaction" type="number" scale="1" offset="0" />
+    <topic path="tags/Showcase/Speed" tag="bike.speed" type="number" scale="1" offset="0" />
+    <topic path="tags/Showcase/Cadence" tag="bike.cadence" type="number" scale="1" offset="0" />
+    <topic path="tags/Showcase/SoC" tag="bike.soc" type="number" scale="1" offset="0" />
+    <topic path="tags/WeldCell/Current" tag="weld.current" type="number" scale="1" offset="0" />
+    <topic path="tags/WeldCell/Force" tag="weld.force" type="number" scale="1" offset="0" />
   </topics>
 </factoryConfiguration>

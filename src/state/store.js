@@ -4,9 +4,9 @@ import { create } from 'zustand';
 
 /** UI: display settings, selections, panels. */
 export const useUi = create((set) => ({
-  settings: { cutaway: true, airflow: true, walls: true, roof: true, mannequin: true, orbit: false, fly: false, lineRunning: true, throttle: 0.5 },
-  afpSpeed: 25,
-  view: 'engine',
+  settings: { cutaway: true, walls: true, roof: true, mannequin: true, orbit: false, fly: false, lineRunning: true, assist: 2 },
+  cellSpeed: 3,
+  view: 'showcase',
   labels: { orders: true, tags: true },
   selectedId: null,     // a component / station / AGV picked in the scene
   selectedOrder: null,  // a production order number
@@ -42,15 +42,15 @@ export const useLive = create(() => ({
   tick: 0,
   lineTime: 0,
   plan: null,           // the plan run's view (plan time, shift, per line: target, output, work-centre states)
-  engine: { state: 'off', n1: 0, n2: 0, heat: 0, throttle: 0.5 },
+  bike: { state: 'off', speed: 0, cadence: 0, motorW: 0, soc: 1, rangeKm: null, assist: 2 },
   takt: null,
   lines: [],
-  afp: null,
+  cell: null,
   products: [],
 }));
 
-/** Production orders, their units (engines, by serial) and their operation events. */
-// parts: nacelle parts in work, by nacelle station → [{ id, name, op, engineSerial, orderNo, status, progress }]
+/** Production orders, their units (bikes, by serial) and their operation events. */
+// parts: battery parts in work, by battery station → [{ id, name, op, unitSerial, orderNo, status, progress }]
 // lines: the MES view of each pulse line (operations, feeder operations, numbering), set by configureMes
 export const useOrders = create(() => ({ orders: {}, units: {}, parts: {}, events: [], lines: {} }));
 

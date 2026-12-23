@@ -1,24 +1,26 @@
-// A pulse line (lines/<id>.json, type "pulse"): AGVs carry engines through the work centres; every takt they all move
-// one station forward. It works on instances only: the carriers come from the line's assets, and the engines are
-// product instances it creates from the line's product package and puts on the carriers' mount points. The build state
-// of each engine follows from the operations of the product's routing done on it (operation i at work centre i).
+// A pulse line (lines/<id>.json, type "pulse"): AGVs carry bikes through the work centres; every takt they all move
+// one station forward. It works on instances only: the carriers come from the line's assets, and the bikes are
+// product instances it creates from the line's product packages and puts on the carriers' mount points. A line can
+// build several models mixed ("products"; its mes block says how many: "models"): consecutive serials take the models
+// in turn (the number of carriers is a multiple of their number, so each carrier keeps its model). The build state of each bike follows from the operations of the product's
+// routing done on it (operation i at work centre i); the models share one routing.
 import * as THREE from 'three';
 import { instantiate, getPackage } from '../catalog/index.js';
-import { pulseAt, esnOf, orderOf } from './schedule.js';
-
-const deg = THREE.MathUtils.degToRad;
+import { pulseAt, esnOf, orderOf, modelIndexOf } from './schedule.js';
 
 /**
  * line: the line document. assets: the loaded instances (loadLayout). live: { setData, nameOf } from the factory.
  */
 export function createPulseLine({ line, assets, live }) {
   const { setData, nameOf } = live;
-  const pkg = getPackage(line.product);
-  const routing = pkg.routing ?? [];
-  if (routing.length !== line.workCenters.length) {
-    throw new Error(`${line.id}: ${line.workCenters.length} work centres for ${routing.length} operations of ${pkg.id}`);
+  const models = (line.products?.length ? line.products : [line.product]).map((id) => getPackage(id));
+  const routing = models[0].routing ?? [];
+  for (const pkg of models) {
+    if ((pkg.routing ?? []).length !== line.workCenters.length) {
+      throw new Error(`${line.id}: ${line.workCenters.length} work centres for ${(pkg.routing ?? []).length} operations of ${pkg.id}`);
+    }
   }
-  const fitOpIndex = routing.findIndex((op) => op.op === line.nacelleFitOp);
+  if (line.carriers.length % models.length) throw new Error(`${line.id}: ${line.carriers.length} carriers for ${models.length} models (need a multiple)`);
   const worldOf = (id) => assets.get(id).object.getWorldPosition(new THREE.Vector3());
   const stations = line.workCenters.map((id) => {
     const c = worldOf(id);
@@ -29,11 +31,15 @@ export function createPulseLine({ line, assets, live }) {
   const lastSlot = line.workCenters.length - 1;
   const { mes } = line;
 
+  if ((line.mes.models ?? 1) !== models.length) throw new Error(`${line.id}: mes.models must be ${models.length}`);
+  const modelOf = (serial) => models[modelIndexOf(line.mes, serial)];
+  const first = pulseAt(line, 0).units;
   const products = line.carriers.map((agvId, k) => {
     const carrier = assets.get(agvId);
-    const product = instantiate(line.product, { id: `${line.id}/unit-${k + 1}`, params: { mode: 'build' } });
+    const pkg = modelOf(first[k].serial);
+    const product = instantiate(pkg.id, { id: `${line.id}/unit-${k + 1}`, params: { mode: 'build' } });
     carrier.api.mounts.carry.add(product.object);
-    return { k, agvId, carrier, product, state: null };
+    return { k, agvId, carrier, product, pkg, state: null };
   });
 
   let last = pulseAt(line, 0);
@@ -48,25 +54,24 @@ export function createPulseLine({ line, assets, live }) {
       // operations done: the one at this station counts from halfway through the work
       const opsDone = slot < 0 ? 0 : Math.max(0, p.moving || p.progress >= 0.5 ? slot : slot - 1);
       x.product.api.setOpsDone(opsDone);
-      const cowlsOpen = slot === fitOpIndex && !p.moving && p.progress >= 0.5 && p.progress < 0.85;
-      x.product.api.easeCowls(cowlsOpen ? deg(40) : 0, dt);
+      x.product.api.update?.(slot, p, dt);
 
       const wc = slot >= 0 ? line.workCenters[slot] : null;
       const esn = esnOf(mes, serial);
       x.state = {
-        lineId: line.id, agvId: x.agvId, productId: x.product.id, serial, esn, orderNo: orderOf(mes, serial),
+        lineId: line.id, agvId: x.agvId, productId: x.product.id, model: x.pkg.name, packageId: x.pkg.id, serial, esn, orderNo: orderOf(mes, serial),
         slot, moving: p.moving, travel: p.travel, progress: p.progress, stage: opsDone,
         stationId: wc, stationTitle: wc ? routing[slot].title : 'Incoming buffer',
         nextStationId: slot < lastSlot ? line.workCenters[slot + 1] : null,
         done: routing[opsDone].done,
       };
       const here = wc ? nameOf(wc) : 'Incoming buffer';
-      const next = slot < lastSlot ? nameOf(line.workCenters[slot + 1]) : 'Test cell';
+      const next = slot < lastSlot ? nameOf(line.workCenters[slot + 1]) : (line.exitName ?? 'Outgoing');
       const location = p.moving ? `Moving to ${next}` : here;
       setData(x.product.id, {
-        name: `${pkg.name} · ${esn}`, kind: 'product', package: pkg.id, sample: true,
-        esn, partNumber: pkg.partNumber, location, carrier: nameOf(x.agvId), buildStage: routing[opsDone].done,
-        description: `Engine in build on the ${line.name}. Operation ${wc ? routing[slot].op : '—'} ${wc ? routing[slot].title : 'waiting to enter the line'}.`,
+        name: `${x.pkg.name} · ${esn}`, kind: 'product', package: x.pkg.id, sample: true,
+        esn, partNumber: x.pkg.partNumber, location, carrier: nameOf(x.agvId), buildStage: routing[opsDone].done,
+        description: `${line.unitName ?? 'Unit'} in build on the ${line.name}. Operation ${wc ? routing[slot].op : '—'} ${wc ? routing[slot].title : 'waiting to enter the line'}.`,
       });
       setData(x.agvId, {
         name: `${line.name} · AGV ${x.k + 1}`, kind: 'asset', package: x.carrier.packageId, sample: true,
@@ -80,8 +85,8 @@ export function createPulseLine({ line, assets, live }) {
   return {
     id: line.id, type: 'pulse', line, stations, update,
     carriers: new Set(line.carriers),
-    // the engines on the line: each product (the order data belongs to it), the AGV carrying it, and live state
-    products: products.map((x) => ({ lineId: line.id, agvId: x.agvId, productId: x.product.id, engine: x.product.object, state: () => x.state })),
+    // the bikes on the line: each product (the order data belongs to it), the AGV carrying it, and live state
+    products: products.map((x) => ({ lineId: line.id, agvId: x.agvId, productId: x.product.id, object: x.product.object, state: () => x.state })),
     productObjects: products.map((x) => x.product.object),
     snapshot: () => ({
       id: line.id, type: 'pulse', name: line.name, tagPrefix: line.tagPrefix,

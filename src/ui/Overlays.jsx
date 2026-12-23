@@ -10,7 +10,7 @@ import { CameraToolbar } from './CameraToolbar.jsx';
 export function DetailPanel() {
   const factory = useUi((s) => s.factory);
   const id = useUi((s) => s.selectedId);
-  useLive((s) => s.tick); // refresh with the live data (AGV and AFP entries change)
+  useLive((s) => s.tick); // refresh with the live data (AGV and weld cell entries change)
   if (!factory || !id) return null;
   const d = factory.data[id] ?? { name: id };
   const sample = d.sample || Object.values(d).some((v) => typeof v === 'string' && v.startsWith('DEMO-'));
@@ -34,7 +34,7 @@ export function DetailPanel() {
       </dl>
       <WorkCenterPeople workCenterId={id} />
       {d.inspectionBooklet && (
-        <a className="booklet" href={d.inspectionBooklet} target="_blank" rel="noopener noreferrer">Open inspection booklet ↗</a>
+        <a className="booklet" href={d.inspectionBooklet} target="_blank" rel="noopener noreferrer">Open service manual ↗</a>
       )}
     </aside>
   );

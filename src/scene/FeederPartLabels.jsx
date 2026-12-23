@@ -1,18 +1,13 @@
-// Production-order labels on the nacelle parts in work at N1–N3: each part (inlet cowl, fan cowl halves, thrust
-// reverser halves) carries its own serial number and the engine and order it is built for.
+// Production-order labels on the battery parts in work at the feeder line's work centres: each part (cell set, cell
+// module, BMS board, battery pack) carries its own serial number and the bike and order it is built for.
 import { Html } from '@react-three/drei';
 import { useState } from 'react';
 import { Follow } from './Follow.jsx';
 import { useOrders, useUi } from '../state/store.js';
 import { passWheel } from './passWheel.js';
 
-// where each part sits in its bay (bay-local), and its label just above it
-const PLACES = {
-  'nacelle-1': [[0, 0.55, 0]],               // inlet cowl on its turntable
-  // left- and right-hand halves on their fixtures (LH at +Z, RH at -Z); labels spread apart so they don't overlap
-  'nacelle-2': [[-0.9, 1.4, 0.8], [0.9, 2.2, -0.8]], // fan cowls
-  'nacelle-3': [[-0.9, 1.4, 0.8], [0.9, 2.2, -0.8]], // thrust reverser halves
-};
+// where a part's label sits in its bay (bay-local): above the assembly table; a second part beside the first
+const PLACES = [[-0.3, 1.55, -0.2], [0.9, 1.9, -0.2]];
 
 function PartLabel({ bay, offset, part }) {
   const [level, setLevel] = useState(2);
@@ -48,15 +43,11 @@ function PartLabel({ bay, offset, part }) {
   );
 }
 
-export function NacellePartLabels({ factory }) {
+export function FeederPartLabels({ factory }) {
   const parts = useOrders((s) => s.parts);
   const show = useUi((s) => s.labels.orders);
   if (!show) return null;
-  return Object.entries(PLACES).flatMap(([stationId, places]) => {
-    const bay = factory.nacelleBays[stationId];
-    const list = bay ? parts[stationId] ?? [] : [];
-    return list.map((part, i) => (
-      <PartLabel key={`${stationId}-${i}`} bay={bay} offset={places[i] ?? places[0]} part={part} />
-    ));
-  });
+  return Object.entries(factory.feederBays).flatMap(([stationId, bay]) => (parts[stationId] ?? []).map((part, i) => (
+    <PartLabel key={`${stationId}-${i}`} bay={bay} offset={PLACES[i] ?? PLACES[0]} part={part} />
+  )));
 }

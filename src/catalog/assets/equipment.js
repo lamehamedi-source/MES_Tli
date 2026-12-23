@@ -1,7 +1,7 @@
-// Asset packages: work-station equipment (benches, carts, monitors, turntable, part fixtures, actuator rig).
+// Asset packages: work-station equipment (benches, carts, monitors, turntable, assembly tables, parts racks, battery tester).
 import * as THREE from 'three';
 import { definePackage } from '../catalog.js';
-import { mat, box, textTexture, saddle, UNITS_PER_METER, AXIS_HEIGHT } from './common.js';
+import { mat, box, textTexture, UNITS_PER_METER, WORK_HEIGHT } from './common.js';
 
 definePackage({
   id: 'sf.workbench', kind: 'asset', name: 'Workbench with tool board', category: 'Equipment',
@@ -83,34 +83,73 @@ definePackage({
   },
 });
 
+const esd = new THREE.MeshStandardMaterial({ color: 0x2c4f7c, roughness: 0.9 });
+const binColors = [0x2a5d9f, 0xc0392b, 0xf2c230, 0x3a9d5d].map((c) => new THREE.MeshStandardMaterial({ color: c, roughness: 0.6 }));
+
 definePackage({
-  id: 'sf.panel-fixture', kind: 'asset', name: 'Nacelle panel fixture', category: 'Equipment',
-  description: 'Base plate with two saddles holding a nacelle half (axis along X) at the engine axis height.',
-  params: { axisHeight: { type: 'number', default: AXIS_HEIGHT }, saddleSpacing: { type: 'number', default: 0.7 } },
-  mounts: { cradle: 'On the saddles, axis along X' },
-  build({ axisHeight, saddleSpacing }) {
+  id: 'sf.assembly-table', kind: 'asset', name: 'Assembly table (ESD)', category: 'Equipment',
+  description: 'Steel table with an ESD mat and a fixture plate, at working height; the part in work sits on its top.',
+  params: { length: { type: 'number', default: 1.4 }, depth: { type: 'number', default: 0.8 } },
+  mounts: { top: 'On the fixture plate, at working height' },
+  build({ length, depth }) {
     const g = new THREE.Group();
-    g.add(box(1.2, 0.06, 1.6, mat.steel, 0, 0.03, 0));
-    const cradle = new THREE.Group();
-    cradle.position.y = axisHeight;
-    for (const x of [-saddleSpacing / 2, saddleSpacing / 2]) cradle.add(saddle(x));
-    g.add(cradle);
-    return { object: g, api: { mounts: { cradle } } };
+    const h = WORK_HEIGHT;
+    g.add(box(length, 0.05, depth, mat.benchTop, 0, h - 0.045, 0), box(length - 0.1, 0.012, depth - 0.1, esd, 0, h - 0.014, 0));
+    for (const sx of [-1, 1]) for (const sz of [-1, 1]) g.add(box(0.06, h - 0.07, 0.06, mat.steel, sx * (length / 2 - 0.08), (h - 0.07) / 2, sz * (depth / 2 - 0.08)));
+    g.add(box(length - 0.2, 0.04, 0.04, mat.steel, 0, 0.2, 0));
+    const top = new THREE.Group();
+    top.position.y = h - 0.008;
+    g.add(top);
+    return { object: g, api: { mounts: { top } } };
   },
 });
 
 definePackage({
-  id: 'sf.actuator-test-rig', kind: 'asset', name: 'Thrust reverser actuator rig', category: 'Equipment',
-  params: { axisHeight: { type: 'number', default: AXIS_HEIGHT }, spread: { type: 'number', default: 1.9 } },
-  tags: { extend: { dir: 'in', stType: 'BOOL' }, extended: { dir: 'out', stType: 'BOOL' } },
-  build({ axisHeight, spread }) {
+  id: 'sf.parts-rack', kind: 'asset', name: 'Parts flow rack', category: 'Equipment',
+  description: 'Gravity flow rack with coloured bins on three tilted shelves, loaded from the back, picked from the front.',
+  params: { length: { type: 'number', default: 1.6 } },
+  build({ length }) {
     const g = new THREE.Group();
-    for (const z of [-spread, spread]) for (const y of [-0.5, 0, 0.5]) {
-      const rod = new THREE.Mesh(new THREE.CylinderGeometry(0.03, 0.03, 0.9, 8), mat.steel);
-      rod.rotation.z = Math.PI / 2;
-      rod.position.set(0, axisHeight + y, z);
-      g.add(rod);
+    for (const x of [-length / 2, length / 2]) for (const z of [-0.3, 0.3]) g.add(box(0.05, 1.7, 0.05, mat.steel, x, 0.85, z));
+    for (let i = 0; i < 3; i++) {
+      const y = 0.45 + i * 0.45;
+      const shelf = box(length, 0.03, 0.66, mat.steel, 0, y, 0);
+      shelf.rotation.x = 0.12;
+      g.add(shelf);
+      const n = Math.max(2, Math.floor(length / 0.32));
+      for (let k = 0; k < n; k++) {
+        const bin = box(0.26, 0.14, 0.4, binColors[(i + k) % binColors.length], -length / 2 + 0.2 + k * ((length - 0.4) / Math.max(1, n - 1)), y + 0.09, 0.08);
+        bin.rotation.x = 0.12;
+        g.add(bin);
+      }
     }
     return { object: g };
+  },
+});
+
+definePackage({
+  id: 'sf.battery-tester', kind: 'asset', name: 'Battery end-of-line tester', category: 'Equipment',
+  description: 'Test table and cabinet: insulation, capacity and BMS communication tests, then charging to shipping level.',
+  params: {},
+  tags: { testRunning: { dir: 'out', stType: 'BOOL' }, packVoltage: { dir: 'out', stType: 'REAL' } },
+  mounts: { top: 'On the test table, at working height' },
+  build() {
+    const g = new THREE.Group();
+    const h = WORK_HEIGHT;
+    g.add(box(1.2, 0.05, 0.7, mat.benchTop, 0, h - 0.045, 0), box(1.1, 0.012, 0.6, esd, 0, h - 0.014, 0));
+    for (const sx of [-0.52, 0.52]) for (const sz of [-0.28, 0.28]) g.add(box(0.05, h - 0.07, 0.05, mat.steel, sx, (h - 0.07) / 2, sz));
+    g.add(box(0.6, 1.5, 0.5, mat.dark, 0.95, 0.75, -0.1));
+    const screen = new THREE.Mesh(new THREE.PlaneGeometry(0.36, 0.24), new THREE.MeshBasicMaterial({ color: 0x1d6fd1 }));
+    screen.position.set(0.95, 1.2, 0.151);
+    const lamp = new THREE.Mesh(new THREE.CylinderGeometry(0.05, 0.05, 0.12, 16), new THREE.MeshBasicMaterial({ color: 0x30d060 }));
+    lamp.position.set(0.95, 1.56, -0.1);
+    g.add(screen, lamp);
+    const cable = new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3([
+      new THREE.Vector3(0.7, 1.0, 0.1), new THREE.Vector3(0.45, h + 0.2, 0.15), new THREE.Vector3(0.15, h + 0.05, 0.05)]), 12, 0.012, 6), mat.dark);
+    g.add(cable);
+    const top = new THREE.Group();
+    top.position.y = h - 0.008;
+    g.add(top);
+    return { object: g, api: { mounts: { top } } };
   },
 });

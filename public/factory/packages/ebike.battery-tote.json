@@ -1,0 +1,15 @@
+{
+  "format": 1,
+  "id": "ebike.battery-tote",
+  "kind": "product",
+  "name": "Battery parts tote (milk run)",
+  "category": "Battery parts",
+  "description": "ESD tote with four places: a stacked module, a welded module, a wired pack and a sealed pack, carried between the battery work centres.",
+  "partNumber": "DEMO-TOTE-BAT",
+  "params": {},
+  "geometry": {
+    "kind": "builder",
+    "builder": "ebike.battery-tote"
+  },
+  "source": "built-in"
+}

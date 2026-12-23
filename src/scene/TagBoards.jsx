@@ -1,5 +1,5 @@
 // Live tag boards in the scene, defined in src/data/bindings.json: each lists tags with their value, unit, quality
-// and source, anchored to a station or a world position. Station boards highlight when they hold an engine of the
+// and source, anchored to a station or a world position. Station boards highlight when they hold a bike of the
 // selected production order.
 import { Html } from '@react-three/drei';
 import { useMemo, useState } from 'react';
@@ -23,12 +23,12 @@ function Board({ board, point, title }) {
   const [level, setLevel] = useState(2);
   const showBoards = useUi((s) => s.labels.tags);
   const selectedOrder = useUi((s) => s.selectedOrder);
-  const orderHere = useTags((s) => (board.station || board.nacelle ? s.tags[`${board.id}.order`]?.value : null));
+  const orderHere = useTags((s) => (board.station || board.feeder ? s.tags[`${board.id}.order`]?.value : null));
   const live = useTags((s) => (board.tags ?? []).some((id) => s.tags[id]?.source === 'mqtt'));
   const rows = board.station
     ? bindings.stationTags.map((st) => [`${board.id}.${st.suffix}`, st])
-    : board.nacelle
-    ? [...bindings.nacelleTags.map((st) => [`${board.id}.${st.suffix}`, st]), ...(board.extraTags ?? []).map((id) => [id, bindings.tags[id] ?? { label: id }])]
+    : board.feeder
+    ? [...bindings.feederTags.map((st) => [`${board.id}.${st.suffix}`, st]), ...(board.extraTags ?? []).map((id) => [id, bindings.tags[id] ?? { label: id }])]
     : board.tags.map((id) => [id, board.defs?.[id] ?? bindings.tags[id] ?? { label: id }]);
   const mine = selectedOrder && orderHere === selectedOrder;
   if (!showBoards) return null;
@@ -67,7 +67,7 @@ export function TagBoards({ factory }) {
       const st = a.station ? centres[a.station] : null;
       if (a.station && !st) continue;
       const point = st ? [st.center.x + a.offset[0], st.center.y + a.offset[1], st.center.z + a.offset[2]] : a.world;
-      const name = st ? st.id.replace('station-', 'Station ').replace(/^nacelle-(\d)$/, 'Nacelle N$1') : b.id;
+      const name = st ? st.id.replace(/^asm-(\d)$/, 'Station $1').replace(/^bat-(\d)$/, 'Battery B$1') : b.id;
       list.push({ board: b, point, title: b.title ?? (st ? `${name} · ${st.title}` : b.id) });
     }
     // each pulse line shown: its line board, and a station board for each work centre without one

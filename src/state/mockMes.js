@@ -1,30 +1,30 @@
-// Mock MES feed: production orders built from the engines moving down the pulse lines. Each engine is one unit (an
-// SFC / serialized unit) of a production order; its operations are its product's routing, one per work centre of
-// its line. Each line file sets its numbering ("mes": serial, ESN and order prefixes, units per order). Feeder lines
-// add sub-operations (nacelle parts built for each engine). Events (arrived, work done, left for test) are recorded
-// as the units move. All values are sample data.
+// Mock MES feed: production orders built from the bikes moving down the pulse lines. Each bike is one unit (an SFC /
+// serialized unit) of a production order; its operations are its product's routing, one per work centre of its line.
+// Each line file sets its numbering ("mes": serial and order prefixes, units per order, the models built mixed): an
+// order holds bikes of one model. Feeder lines add sub-operations (battery parts built for each bike). Events
+// (arrived, work done, left for packing) are recorded as the units move. All values are sample data.
 import { useOrders } from './store.js';
 import { getPackage, hasPackage } from '../catalog/index.js';
-import { esnOf, orderOf } from '../sim/schedule.js';
+import { esnOf, orderOf, orderSerials } from '../sim/schedule.js';
 
-export const partSerial = (prefix, engineSerial) => `DEMO-${prefix}-${engineSerial}`;
+export const partSerial = (prefix, unitSerial) => `DEMO-${prefix}-${unitSerial}`;
 
 /**
  * The MES view of every pulse line in the repository (shown or not: a feeder line shown on its own still makes
- * orders for the line it feeds): its operations, the feeder operations for its engines, its numbering.
+ * orders for the line it feeds): its operations, the feeder operations for its bikes, its numbering, its models.
  */
 export function configureMes(repo) {
   const lines = {};
   for (const doc of Object.values(repo.lines)) {
     if (doc.type !== 'pulse') continue;
-    const pkg = hasPackage(doc.product) ? getPackage(doc.product) : null;
-    const routing = pkg?.routing ?? [];
+    const models = (doc.products?.length ? doc.products : [doc.product]).map((id) => (hasPackage(id) ? getPackage(id) : { id, name: id, partNumber: id }));
+    const routing = models[0]?.routing ?? [];
     lines[doc.id] = {
-      id: doc.id, name: doc.name, mes: doc.mes,
-      product: doc.mes.productName ?? pkg?.name ?? doc.product, material: pkg?.partNumber ?? doc.product,
+      id: doc.id, name: doc.name, mes: doc.mes, unitName: doc.unitName ?? 'unit', exitName: doc.exitName ?? 'Outgoing',
+      models: models.map((m) => ({ product: m.name, material: m.partNumber ?? m.id })),
       operations: routing.map((op, i) => ({ op: op.op, title: op.title, station: doc.workCenters[i] })),
-      nacelleOps: Object.values(repo.lines).filter((f) => f.type === 'feeder' && f.feeds === doc.id).flatMap((f) => (f.operations ?? []).map((o) => ({
-        op: o.op, title: o.title, station: o.workCenter, lineId: f.id, engineSlot: doc.workCenters.indexOf(o.forEngineAt), parts: o.parts ?? [],
+      feederOps: Object.values(repo.lines).filter((f) => f.type === 'feeder' && f.feeds === doc.id).flatMap((f) => (f.operations ?? []).map((o) => ({
+        op: o.op, title: o.title, station: o.workCenter, lineId: f.id, unitSlot: doc.workCenters.indexOf(o.forUnitAt), parts: o.parts ?? [],
       }))),
     };
   }
@@ -35,12 +35,12 @@ export function configureMes(repo) {
 /** A unit's line, from the MES configuration. */
 export const lineOf = (unit) => useOrders.getState().lines[unit?.lineId] ?? null;
 
-/** The nacelle parts of an engine and their status, from where the engine is on its line. */
-export function nacellePartsFor(line, unit) {
-  return (line?.nacelleOps ?? []).flatMap((n) => n.parts.map((part) => {
+/** The battery parts of a bike and their status, from where the bike is on its line. */
+export function feederPartsFor(line, unit) {
+  return (line?.feederOps ?? []).flatMap((n) => n.parts.map((part) => {
     const slot = unit?.slot ?? -2;
-    const done = unit?.status === 'complete' || slot > n.engineSlot || (slot === n.engineSlot && unit.progress >= 1);
-    const status = done ? 'done' : slot === n.engineSlot ? 'in work' : 'waiting';
+    const done = unit?.status === 'complete' || slot > n.unitSlot || (slot === n.unitSlot && unit.progress >= 1);
+    const status = done ? 'done' : slot === n.unitSlot ? 'in work' : 'waiting';
     return { op: n.op, title: n.title, station: n.station, name: part.name, serial: unit?.serial != null ? partSerial(part.prefix, unit.serial) : null, status };
   }));
 }
@@ -48,19 +48,19 @@ export function nacellePartsFor(line, unit) {
 function newOrder(line, orderNo) {
   const { mes } = line;
   const i = Number(orderNo.slice(mes.orderPrefix.length)) - mes.firstOrder;
-  const first = mes.firstSerial + i * mes.unitsPerOrder;
-  const serials = Array.from({ length: mes.unitsPerOrder }, (_, k) => first + k);
-  const due = new Date(`${mes.dueFrom ?? '2026-12-08'}T00:00:00Z`);
-  due.setUTCDate(due.getUTCDate() + i); // a due date per order, a day apart (sample)
+  const serials = orderSerials(mes, i);
+  const model = line.models[i % line.models.length];
+  const due = new Date(`${mes.dueFrom ?? '2026-12-21'}T00:00:00Z`);
+  due.setUTCDate(due.getUTCDate() + Math.floor(i / line.models.length)); // a due date per order pair, a day apart (sample)
   return {
     orderNo, lineId: line.id, lineName: line.name, sample: true,
-    product: line.product, material: line.material, quantity: mes.unitsPerOrder,
+    product: model.product, material: model.material, quantity: mes.unitsPerOrder,
     serials, esns: serials.map((s) => esnOf(mes, s)),
     due: due.toISOString().slice(0, 10),
   };
 }
 
-const doneParts = new Set(); // station:engine pairs whose parts are logged as completed
+const doneParts = new Set(); // station:unit pairs whose parts are logged as completed
 
 /** Feed one live snapshot (from the factory) into the orders store. */
 export function ingestMes(snap) {
@@ -90,7 +90,7 @@ export function ingestMes(snap) {
       completed: Math.max(0, workDone ? opIndex + 1 : opIndex), status: a.slot < 0 ? 'queued' : 'in work',
       progress: a.slot < 0 ? 0 : (a.moving ? 1 : Math.min(1, a.progress / 0.5)),
     };
-    if (!prev) log(a.esn, a.orderNo, 'created', `${a.esn} started on the ${line.name} (HP core in incoming buffer)`);
+    if (!prev) log(a.esn, a.orderNo, 'created', `${a.esn} started on the ${line.name} (frame in the incoming buffer)`);
     else {
       if (prev.slot !== a.slot && a.slot >= 0 && !a.moving) log(a.esn, a.orderNo, 'arrived', `${a.esn} arrived at ${ops[a.slot].op} ${ops[a.slot].title}`);
       if (workDone && !(prev.completed > opIndex)) log(a.esn, a.orderNo, 'done', `${a.esn} completed ${ops[a.slot].op} ${ops[a.slot].title}`);
@@ -98,31 +98,33 @@ export function ingestMes(snap) {
     units[a.esn] = u;
   }
 
-  // parts in work on the feeder lines, each for one engine (and its order) of the line fed
+  // parts in work on the feeder lines, each for one bike (and its order) of the line fed
   const parts = {};
-  for (const w of snap.nacelle ?? []) {
+  for (const w of snap.feeder ?? []) {
     const line = lines[w.feeds];
-    const n = line?.nacelleOps.find((x) => x.station === w.stationId);
+    const n = line?.feederOps.find((x) => x.station === w.stationId);
     if (!n || w.serial == null) continue;
     order(line, w.orderNo);
     const progress = w.moving ? 1 : Math.min(1, w.progress / 0.5);
     parts[w.stationId] = n.parts.map((part) => ({
       id: partSerial(part.prefix, w.serial), name: part.name, op: n.op, opTitle: n.title, stationId: w.stationId,
-      engineSerial: w.serial, esn: w.esn, orderNo: w.orderNo,
+      unitSerial: w.serial, esn: w.esn, orderNo: w.orderNo,
       status: progress >= 1 ? 'done' : 'in work', progress,
     }));
     const key = `${w.stationId}:${w.serial}`;
     if (progress >= 1 && !doneParts.has(key)) {
       doneParts.add(key);
-      log(w.esn, w.orderNo, 'nacelle', `${n.parts.map((pt) => `${pt.name} ${partSerial(pt.prefix, w.serial)}`).join(' and ')} ${n.parts.length > 1 ? 'were' : 'was'} completed (${n.op}) for ${w.esn}`);
+      const what = n.parts.length ? `${n.parts.map((pt) => `${pt.name} ${partSerial(pt.prefix, w.serial)}`).join(' and ')} ${n.parts.length > 1 ? 'were' : 'was'} completed` : `${n.title} was completed`;
+      log(w.esn, w.orderNo, 'feeder', `${what} (${n.op}) for ${w.esn}`);
     }
   }
 
-  // units no longer on their line after the last station have gone to the test cell
+  // units no longer on their line after the last station have gone on (packing and shipping)
   for (const [esn, u] of Object.entries(units)) {
     if (!seen.has(esn) && u.status !== 'complete') {
-      units[esn] = { ...u, status: 'complete', completed: lines[u.lineId]?.operations.length ?? u.completed, progress: 1, carrier: null, stationId: null, stationTitle: 'Test cell', moving: false };
-      log(esn, u.orderNo, 'complete', `${esn} left the line for the test cell`);
+      const exitName = lines[u.lineId]?.exitName ?? 'Outgoing';
+      units[esn] = { ...u, status: 'complete', completed: lines[u.lineId]?.operations.length ?? u.completed, progress: 1, carrier: null, stationId: null, stationTitle: exitName, moving: false };
+      log(esn, u.orderNo, 'complete', `${esn} left the line for ${exitName.toLowerCase()}`);
     }
   }
   // order status from its units

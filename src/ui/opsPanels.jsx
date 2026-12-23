@@ -36,7 +36,7 @@ export function BufferTable({ plan, line, run, ix, factory }) {
           return (
             <tr key={b.id}>
               <td>{b.name}</td>
-              <td className="muted">{nameOf(b.afterWorkCenterId) ?? 'Supplier / stores'} → {nameOf(b.beforeWorkCenterId) ?? 'Test cell'}</td>
+              <td className="muted">{nameOf(b.afterWorkCenterId) ?? 'Supplier / stores'} → {nameOf(b.beforeWorkCenterId) ?? 'Outgoing'}</td>
               <td className="num"><b>{level}</b> {b.unit}</td>
               <td className="num">{b.targetLevel}</td>
               <td className="num">{b.capacity}</td>
@@ -203,7 +203,7 @@ export function StockPanel({ line, run, ix, factory }) {
 
 export function DemandPanel({ plan, line, run, ix, height, tiles = true }) {
   const week = planWeek(run, ix, line.id, plan.time);
-  if (!week.some((d) => d.demand != null)) return <p className="muted small">No demand recorded for this line (it feeds the LEAP-1A line, whose demand it follows).</p>;
+  if (!week.some((d) => d.demand != null)) return <p className="muted small">No demand recorded for this line (it feeds the assembly line, whose demand it follows).</p>;
   let cd = 0;
   let co = 0;
   const cumDemand = week.map((d) => (cd += d.demand ?? 0));

@@ -1,13 +1,15 @@
-// Production-order labels on the products: each engine on the line carries its own label (serial number, order,
-// current operation, progress), wherever it is carried. The selected order's engines are ringed and emphasised.
+// Production-order labels on the products: each bike on the line carries its own label (frame number, order,
+// current operation, progress), wherever it is carried. The selected order's bikes are ringed and emphasised.
 import { Html } from '@react-three/drei';
 import { useState } from 'react';
 import { Follow } from './Follow.jsx';
 import { useOrders, useUi } from '../state/store.js';
 import { passWheel } from './passWheel.js';
 
-// engine-local centre: the engine group's origin is at the intake; its axis runs 4 units along world +X
-const CENTRE = [2, 0, 0];
+// bike-local: the bike's origin is its bottom bracket, held by the AGV's stand above the floor
+const CENTRE = [0.1, 0, 0];
+const FLOOR = -0.8; // the floor, below the bottom bracket
+const ABOVE = 1.0; // the label, above the handlebar
 
 function ProductLabel({ product }) {
   const [level, setLevel] = useState(2);
@@ -23,16 +25,16 @@ function ProductLabel({ product }) {
   const state = unit.moving ? 'moving' : unit.slot < 0 ? 'queued' : unit.progress >= 1 ? 'done' : 'work';
   return (
     <>
-      <Follow object={product.engine} offset={[CENTRE[0], -1.27, 0]} always>
+      <Follow object={product.object} offset={[CENTRE[0], FLOOR, 0]} always>
         {mine && (
           <mesh rotation-x={-Math.PI / 2}>
-            <ringGeometry args={[2.35, 2.55, 48]} />
+            <ringGeometry args={[1.15, 1.3, 48]} />
             <meshBasicMaterial color="#4fc3ff" transparent opacity={0.9} />
           </mesh>
         )}
       </Follow>
       {showLabels && (
-        <Follow object={product.engine} offset={[CENTRE[0], 1.75, 0]} near={16} far={70} always={mine} onLevel={setLevel}>
+        <Follow object={product.object} offset={[CENTRE[0], ABOVE, 0]} near={16} far={70} always={mine} onLevel={setLevel}>
           {level === 1 && (
             <Html center zIndexRange={[20, 0]}>
               <button
@@ -41,7 +43,7 @@ function ProductLabel({ product }) {
                 onClick={() => useUi.setState({ selectedOrder: unit.orderNo })}
                 title={`${unit.esn} · ${unit.orderNo}: select this production order`}
               >
-                <span className="plabel-esn">{unit.esn.replace(/^DEMO-ESN-/, '')}</span>
+                <span className="plabel-esn">{unit.esn.replace(/^DEMO-VT-/, '')}</span>
                 <span className="plabel-op">{op ? op.op : 'IN'}</span>
               </button>
             </Html>
@@ -58,7 +60,7 @@ function ProductLabel({ product }) {
                 <span className="plabel-order">{unit.orderNo}</span>
                 <span className="plabel-op">{op ? `${op.op} · ${op.title}` : 'Incoming buffer'}</span>
                 <span className="plabel-bar"><i style={{ width: `${Math.round(unit.progress * 100)}%` }} /></span>
-                <span className="plabel-meta">{unit.buildState} · on {unit.carrier?.replace(/^(b-)?agv-/, 'AGV ')}</span>
+                <span className="plabel-meta">{unit.buildState} · on {unit.carrier?.replace(/^[a-z]+-agv-/, 'AGV ')}</span>
               </button>
             </Html>
           )}

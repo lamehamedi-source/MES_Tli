@@ -4,7 +4,7 @@ import * as THREE from 'three';
 import { instantiate } from '../catalog/index.js';
 
 /**
- * ctx(asset): extra build context for an instance (the AFP cell's workpiece).
+ * ctx(asset): extra build context for an instance (the weld cell's workpiece).
  * selectable(id): whether a work centre or top-level asset can be picked (has data to show).
  */
 export function loadLayout(layout, { ctx = () => ({}), selectable = () => true } = {}) {
@@ -23,7 +23,7 @@ export function loadLayout(layout, { ctx = () => ({}), selectable = () => true }
     instances.set(a.id, inst);
   }
   // Picking: equipment inside a work centre is picked as the work centre (its data covers the bay); product meshes
-  // keep their own ids. No shadow casting on the lines (the sun's shadow map covers the showcase engine).
+  // keep their own ids. No shadow casting on the lines (the sun's shadow map covers the showcase bike).
   const top = (id) => { let i = instances.get(id); while (i.parent) i = instances.get(i.parent); return i.id; };
   for (const inst of instances.values()) {
     if (inst.parent) continue;

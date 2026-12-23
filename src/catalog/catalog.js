@@ -4,15 +4,15 @@
 //
 // Two catalogs share this registry and stay apart:
 //   kind 'asset'   — the factory: structure, equipment, tools, robots, AGVs, operators (src/catalog/assets)
-//   kind 'product' — what the factory makes: the engine, nacelle parts, the AFP panel (src/products)
+//   kind 'product' — what the factory makes: the e-bikes, the battery parts (src/products)
 // Asset packages never build product geometry and product packages never build equipment: equipment exposes mount
-// points (an AGV's carry point, a turntable's top, a fixture's cradle, the AFP cell's layup tool) and the line puts
+// points (an AGV's carry point, an assembly table's top, the weld cell's fixture) and the line puts
 // product instances on them.
 
 // The catalog is stored on the server (public/factory/packages: one manifest per package, see applyManifest). The
 // app's code holds the geometry builders: each built-in package below is registered with its builder and default
 // data, and a server manifest that names that builder overrides the data (name, parameters, routing, ply book…) or
-// defines a new package on the same builder (the LEAP-1B on the LEAP-1A's). Imported packages build from their 3D
+// defines a new package on the same builder (a bike model on another model's builder). Imported packages build from their 3D
 // file (public/factory/models), read when an instance needs them.
 const packages = new Map();
 const builtins = new Map(); // the code's own definitions, by id (manifests are applied over these)
@@ -48,7 +48,7 @@ export function definePackage(pkg) {
 }
 
 // manifest fields that are data (everything else of a package is the builder's)
-const DATA_FIELDS = ['name', 'category', 'description', 'partNumber', 'serialPrefix', 'bom', 'routing', 'plyBook', 'tags', 'mounts'];
+const DATA_FIELDS = ['name', 'category', 'description', 'partNumber', 'serialPrefix', 'bom', 'routing', 'tags', 'mounts'];
 
 /**
  * Apply a server manifest (public/factory/packages/<id>.json) to the catalog.
@@ -129,7 +129,7 @@ export function resolveParams(pkg, params = {}) {
 /**
  * Create an instance: { id, packageId, kind, params, object, api, components }.
  * Every mesh is tagged with the instance id (for picking and data) unless the package tagged it itself, or
- * tagMeshes is false (an instance whose package tags its own components, like the showcase engine).
+ * tagMeshes is false (an instance whose package tags its own components, like the showcase bike).
  */
 export function instantiate(packageId, { id, params, ctx = {}, tagMeshes = true } = {}) {
   const pkg = getPackage(packageId);

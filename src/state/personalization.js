@@ -11,15 +11,15 @@ const BROWSER_KEY = 'prefs';
 
 /**
  * The preferences: each key, how to read it from the UI state, and how to apply a saved value.
- * line: the line monitored. settings: the display toggles and throttle. labels: data shown in the scene.
- * afpSpeed: AFP program speed. panels: which panels are collapsed. ordersFilter: the orders list filter.
+ * line: the line monitored. settings: the display toggles and the showcase bike's assist level. labels: data shown
+ * in the scene. cellSpeed: the weld cell's program speed. panels: which panels are collapsed. ordersFilter: the orders list filter.
  */
 const PREFS = {
   // (the line is chosen once the site's lines are known: FactoryScene reads preferredLine)
   line: { read: (s) => s.lineSelection, apply: (v, s) => ({ preferredLine: v, ...(s.lineChoices.some((c) => c.id === v) ? { lineSelection: v } : {}) }) },
   settings: { read: (s) => s.settings, apply: (v, s) => ({ settings: { ...s.settings, ...v } }) },
   labels: { read: (s) => s.labels, apply: (v, s) => ({ labels: { ...s.labels, ...v } }) },
-  afpSpeed: { read: (s) => s.afpSpeed, apply: (v) => ({ afpSpeed: Number(v) || 25 }) },
+  cellSpeed: { read: (s) => s.cellSpeed, apply: (v) => ({ cellSpeed: Number(v) || 3 }) },
   panels: { read: (s) => s.panels, apply: (v, s) => ({ panels: { ...s.panels, ...v } }) },
   ordersFilter: { read: (s) => s.ordersFilter, apply: (v) => ({ ordersFilter: v }) },
 };
@@ -60,7 +60,7 @@ function apply(prefs) {
   const f = useUi.getState().factory;
   if (f) {
     for (const [k, v] of Object.entries(useUi.getState().settings)) f.actions.set(k, v);
-    f.actions.setAfpSpeed(useUi.getState().afpSpeed);
+    f.actions.setCellSpeed(useUi.getState().cellSpeed);
   }
   usePrefs.setState({ saved: { ...prefs } });
 }

@@ -133,7 +133,9 @@ export function HourChart({ line, shift }) {
   const x = (i) => m.l + (i / n) * (W - m.l - m.r);
   const y = (v) => H - m.b - (v / yMax) * (H - m.t - m.b);
   const pts = [[0, 0], ...hours.map((h, i) => [i + 1, h.units]).filter(([, v]) => v != null)];
-  const ticks = Array.from({ length: yMax + 1 }, (_, i) => i).filter((v) => yMax <= 6 || v % 2 === 0);
+  // a whole-number step that gives about five ticks (1, 2, 5, 10, 20, ...)
+  const step = [1, 2, 5, 10, 20, 25, 50, 100, 200, 500].find((k) => yMax / k <= 6) ?? 1000;
+  const ticks = Array.from({ length: Math.floor(yMax / step) + 1 }, (_, i) => i * step);
   const last = pts.at(-1);
   return (
     <div className="chart">

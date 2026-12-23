@@ -10,6 +10,33 @@ To release: add your notes under **Unreleased**, then run `npm run release -- pa
 version in `package.json` and turns **Unreleased** into the new version's heading, with the date and commit range.
 
 ## Unreleased
+- **E-bike factory (sample data) replaces the LEAP lines.** The site is now **Voltaro E-Bikes (sample)**, a fictional
+  brand, with two lines: the **e-bike assembly line** (7-station pulse line, City and Trekking models built mixed,
+  takt 6 min on the plan clock, about 80 bikes a shift) and the **battery line** (6 work centres feeding station 6 with
+  a tested battery pack per bike, milk-run and kit AGVs). The LEAP engine, nacelle and AFP code, line files and packages
+  are removed (git keeps them).
+- **New 3D models, built from primitives:** the City and Trekking e-bikes (mid-drive motor, 36 V 540 Wh down-tube
+  battery, 28" wheels with spokes, 9-speed drivetrain, hydraulic disc brakes, display, lights, fenders, rack), the
+  battery parts (graded cell tray, 10S3P cell module with its weld spots, wired and sealed packs, milk-run tote,
+  battery kit), an AGV with a bike assembly stand or a tote deck, an assembly table, a parts rack and a battery
+  tester. 19 bike components with sample product data and service manual links.
+- **Showcase bike:** rides on rollers on a podium (wheels and crank turn, display and lights on), with an **assist
+  level** (Off to Turbo), live speed, cadence, motor power, battery charge and range, and a **battery cutaway**.
+- **Robot welding cell** (B2) replaces the AFP cell: the six-axis robot spot-welds the connector strips of each cell
+  module from a generated **weld program** (60 spots, 6 strips, about 64 s); **Weld program speed** and **Show weld
+  program** in the panel.
+- **Mock MES:** orders of 20 bikes of one model, alternating between the models; battery parts (cell set, cell
+  module, BMS board, battery pack) per bike, with their own labels; units leave the line for packing and shipping.
+- **Data:** migrations `2026-12-23-ebike-factory`, `2026-12-23-ebike-people` and `2026-12-23-ebike-operations` bring
+  an existing database over: the LEAP lines, work centres and equipment are deactivated, the e-bike lines added, and
+  the people and operations follow the new `people.json` (same fictional employees in assembly and battery crews, new
+  qualification types, work-centre requirements, roles and stamps) and `operations.json` (plan clock 1 s = 20 s,
+  starting just after the Monday briefing; targets, stops, weld electrode dressing, buffers, quality checks, stock,
+  demand, energy, incidents). The shared table engine gains a sync from a document for such migrations.
+- **UI wording for e-bikes** throughout (showcase bike, bikes, frame numbers, battery parts, weld program, service
+  manual), the tag boards and their tags (`bike.*`, `weld.*`, `asm-*`, `bat-*`), the MQTT topic samples in
+  `rtfdt.xml`, and the preference `cellSpeed` (was `afpSpeed`).
+- The output-by-hour chart's axis steps to about five ticks, for targets in the tens.
 - **TV mode** for the dashboard (`?view=tv`, or **TV mode** in the dashboard): full screen, large type, no
   scrolling; the site overview, then each line, turn every 20 s (`?rotate=`), or one line only (`?tvline=`). Space
   pauses, ← → change page, Esc goes back. The screen is kept awake.

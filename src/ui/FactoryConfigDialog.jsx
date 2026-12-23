@@ -5,11 +5,13 @@ import bindings from '../data/bindings.json';
 import { useConfig, saveConfig, resetConfig, parseConfig, serializeConfig, validateConfig, CONFIG_URL } from '../config/factoryConfig.js';
 import { useTags, useUi } from '../state/store.js';
 
-// every tag a topic can feed: the named tags plus each station's and nacelle station's tags
+// every tag a topic can feed: the named tags plus each station board's and battery station board's tags
 function knownTagIds() {
   const ids = Object.keys(bindings.tags);
-  for (let i = 1; i <= 7; i++) for (const st of bindings.stationTags) ids.push(`station-${i}.${st.suffix}`);
-  for (let i = 1; i <= 3; i++) for (const st of bindings.nacelleTags) ids.push(`nacelle-${i}.${st.suffix}`);
+  for (const b of bindings.boards) {
+    if (b.station) for (const st of bindings.stationTags) ids.push(`${b.id}.${st.suffix}`);
+    if (b.feeder) for (const st of bindings.feederTags) ids.push(`${b.id}.${st.suffix}`);
+  }
   return [...new Set(ids)].sort();
 }
 

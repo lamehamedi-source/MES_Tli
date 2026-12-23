@@ -118,6 +118,51 @@ function categoryOf(packageId) {
 // ---------------------------------------------------------------------------------------------------------------
 // Seeding from the files (first start)
 
+// Inserts the site's equipment and lines from their files (first start, and data migrations that add a line)
+function inserter(d, t) {
+  let order = nextOrder(d);
+  const eq = d.prepare(`INSERT INTO equipment (id, package_id, line_id, work_center_id, parent_id, params, pos_x, pos_y, pos_z,
+    rotation_y, category, carrier_seq, layout_order, created_at, updated_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`);
+  const addEq = (a, lineId, wcIds, carriers) => {
+    const inWc = a.parent && wcIds.has(a.parent);
+    const [x, y, z] = a.position ?? [0, 0, 0];
+    eq.run(a.id, a.packageId, lineId, inWc ? a.parent : null, inWc ? null : a.parent ?? null, j(a.params), x, y, z,
+      a.rotationY ?? null, categoryOf(a.packageId) ?? 'equipment', carriers.has(a.id) ? carriers.get(a.id) : null, order++, t, t);
+  };
+  // a line file: the line (its feeder link set apart, once every line exists), its work centres and equipment
+  const addLine = (doc, sortOrder) => {
+    d.prepare(`INSERT INTO production_lines (id, name, type, description, product_package_id, feeds_line_id, takt_dwell_s,
+      takt_move_s, tag_prefix, sort_order, mes, flow, view, board, comment, created_at, updated_at)
+      VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`).run(
+      doc.id, doc.name, doc.type, doc.description ?? null, doc.product ?? null, null, doc.pulse?.dwell ?? null, doc.pulse?.move ?? null,
+      doc.tagPrefix ?? null, sortOrder, j(doc.mes), j(flowOf(doc)), j(doc.view), j(doc.board), doc._comment ?? null, t, t);
+    const kinds = new Map([...doc.workCenters.map((id, k) => [id, ['station', k + 1]])]);
+    if (doc.buffer) kinds.set(doc.buffer, ['buffer', null]);
+    if (doc.exit) kinds.set(doc.exit, ['exit', null]);
+    const wc = d.prepare(`INSERT INTO work_centers (id, line_id, kind, seq, name, description, operators, takt_time, tooling, tasks,
+      sample, pos_x, pos_y, pos_z, rotation_y, bay_package_id, bay_params, layout_order, created_at, updated_at)
+      VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`);
+    const carriers = new Map((doc.carriers ?? []).map((id, k) => [id, k + 1]));
+    for (const a of doc.assets) {
+      if (kinds.has(a.id)) {
+        const [kind, seq] = kinds.get(a.id);
+        const data = doc.workCenterData?.[a.id];
+        const [x, y, z] = a.position ?? [0, 0, 0];
+        wc.run(a.id, doc.id, kind, seq, data?.name ?? null, data?.description ?? null, data?.operators ?? null, data?.taktTime ?? null,
+          data?.tooling ?? null, j(data?.tasks), data ? (data.sample ? 1 : 0) : null, x, y, z, a.rotationY ?? null, a.packageId, j(a.params), order++, t, t);
+      } else {
+        addEq(a, doc.id, new Set(kinds.keys()), carriers);
+      }
+    }
+  };
+  const linkFeeders = (docs) => {
+    for (const doc of docs) if (doc.feeds) d.prepare('UPDATE production_lines SET feeds_line_id = ? WHERE id = ?').run(doc.feeds, doc.id);
+  };
+  return { addEq, addLine, linkFeeders };
+}
+
+const SITE_SETTINGS = ['name', '_comment', 'floorY', 'defaultLine', 'displays', 'views'];
+
 function seed(d) {
   const has = d.prepare('SELECT COUNT(*) AS n FROM production_lines').get().n > 0;
   if (has || !fs.existsSync(path.join(FACTORY_DIR, 'site.json'))) return;
@@ -125,48 +170,12 @@ function seed(d) {
   const t = now();
   transaction(d, () => {
     const setting = d.prepare('INSERT INTO site_settings (key, value, updated_at) VALUES (?, ?, ?)');
-    for (const k of ['name', '_comment', 'floorY', 'defaultLine', 'displays', 'views']) if (k in site) setting.run(k, JSON.stringify(site[k]), t);
-    let order = 0;
-    const eq = d.prepare(`INSERT INTO equipment (id, package_id, line_id, work_center_id, parent_id, params, pos_x, pos_y, pos_z,
-      rotation_y, category, carrier_seq, layout_order, created_at, updated_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`);
-    const addEq = (a, lineId, wcIds, carriers) => {
-      const inWc = a.parent && wcIds.has(a.parent);
-      const [x, y, z] = a.position ?? [0, 0, 0];
-      eq.run(a.id, a.packageId, lineId, inWc ? a.parent : null, inWc ? null : a.parent ?? null, j(a.params), x, y, z,
-        a.rotationY ?? null, categoryOf(a.packageId) ?? 'equipment', carriers.has(a.id) ? carriers.get(a.id) : null, order++, t, t);
-    };
+    for (const k of SITE_SETTINGS) if (k in site) setting.run(k, JSON.stringify(site[k]), t);
+    const { addEq, addLine, linkFeeders } = inserter(d, t);
     for (const a of site.assets) addEq(a, null, new Set(), new Map());
-    site.lines.forEach((l, i) => {
-      const doc = readJson(l.file);
-      d.prepare(`INSERT INTO production_lines (id, name, type, description, product_package_id, feeds_line_id, takt_dwell_s,
-        takt_move_s, tag_prefix, sort_order, mes, flow, view, board, comment, created_at, updated_at)
-        VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`).run(
-        doc.id, doc.name, doc.type, doc.description ?? null, doc.product ?? null, null, doc.pulse?.dwell ?? null, doc.pulse?.move ?? null,
-        doc.tagPrefix ?? null, i, j(doc.mes), j(flowOf(doc)), j(doc.view), j(doc.board), doc._comment ?? null, t, t);
-      const kinds = new Map([...doc.workCenters.map((id, k) => [id, ['station', k + 1]])]);
-      if (doc.buffer) kinds.set(doc.buffer, ['buffer', null]);
-      if (doc.exit) kinds.set(doc.exit, ['exit', null]);
-      const wc = d.prepare(`INSERT INTO work_centers (id, line_id, kind, seq, name, description, operators, takt_time, tooling, tasks,
-        sample, pos_x, pos_y, pos_z, rotation_y, bay_package_id, bay_params, layout_order, created_at, updated_at)
-        VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`);
-      const carriers = new Map((doc.carriers ?? []).map((id, k) => [id, k + 1]));
-      for (const a of doc.assets) {
-        if (kinds.has(a.id)) {
-          const [kind, seq] = kinds.get(a.id);
-          const data = doc.workCenterData?.[a.id];
-          const [x, y, z] = a.position ?? [0, 0, 0];
-          wc.run(a.id, doc.id, kind, seq, data?.name ?? null, data?.description ?? null, data?.operators ?? null, data?.taktTime ?? null,
-            data?.tooling ?? null, j(data?.tasks), data ? (data.sample ? 1 : 0) : null, x, y, z, a.rotationY ?? null, a.packageId, j(a.params), order++, t, t);
-        } else {
-          addEq(a, doc.id, new Set(kinds.keys()), carriers);
-        }
-      }
-    });
-    // feeder lines: the line they feed (after all lines exist)
-    for (const l of site.lines) {
-      const doc = readJson(l.file);
-      if (doc.feeds) d.prepare('UPDATE production_lines SET feeds_line_id = ? WHERE id = ?').run(doc.feeds, doc.id);
-    }
+    const docs = site.lines.map((l) => readJson(l.file));
+    docs.forEach((doc, i) => addLine(doc, i));
+    linkFeeders(docs);
   });
 }
 
@@ -532,4 +541,64 @@ addMigration('2026-12-12-plan-clock-takt', (d) => {
     audit(d, { actor: 'migration', table: 'work_centers', rowId: r.id, action: 'update', before: { taktTime: r.takt_time }, after: { taktTime: PLAN_TAKT[r.line_id] } });
   }
   return `takt text updated on ${rows.length} work centres`;
+});
+
+// The e-bike factory (sample data) replaces the LEAP lines: the LEAP-1A engine, LEAP-1A nacelle and LEAP-1B engine lines
+// are deactivated with their work centres and equipment, the e-bike assembly and battery lines are added from their
+// files, and the site settings and site equipment follow site.json. The people and operations that referred to the
+// LEAP lines follow in their own migrations (server/peopleDb.mjs, server/operationsDb.mjs), run just after this one.
+const LEAP_LINES = ['leap1a-nacelle', 'leap1a-engine', 'leap1b-engine'];
+addMigration('2026-12-23-ebike-factory', (d) => {
+  if (getLine(d, 'ebike-assembly')) return 'already in the data';
+  if (!fs.existsSync(path.join(FACTORY_DIR, 'site.json'))) return 'skipped: no site.json';
+  const site = readJson('site.json');
+  const t = now();
+  const notes = [];
+  const off = (table, row) => {
+    d.prepare(`UPDATE ${table} SET active = 0, removed_at = ?, updated_at = ? WHERE id = ?`).run(t, t, row.id);
+    audit(d, { actor: 'migration', table, rowId: row.id, action: 'remove', before: row, after: null });
+  };
+  // the old lines, their work centres and equipment (the people and operations referring to them follow next)
+  let n = 0;
+  for (const id of LEAP_LINES) {
+    const line = getLine(d, id);
+    if (!line?.active) continue;
+    for (const e of d.prepare('SELECT * FROM equipment WHERE line_id = ? AND active = 1').all(id)) { off('equipment', e); n++; }
+    for (const w of d.prepare('SELECT * FROM work_centers WHERE line_id = ? AND active = 1').all(id)) { off('work_centers', w); n++; }
+    off('production_lines', line);
+    notes.push(`${id} off`);
+  }
+  if (n) notes.push(`${n} LEAP work centres and equipment off`);
+  // the new lines from their files
+  const { addEq, addLine, linkFeeders } = inserter(d, t);
+  const max = d.prepare('SELECT MAX(sort_order) AS m FROM production_lines').get().m ?? -1;
+  const docs = site.lines.map((l) => readJson(l.file)).filter((doc) => !getLine(d, doc.id));
+  docs.forEach((doc, i) => {
+    addLine(doc, max + 1 + i);
+    audit(d, { actor: 'migration', table: 'production_lines', rowId: doc.id, action: 'create', after: rowOut.line(getLine(d, doc.id)) });
+  });
+  linkFeeders(docs);
+  if (docs.length) notes.push(`added ${docs.map((x) => x.id).join(', ')}`);
+  // site settings
+  for (const k of SITE_SETTINGS) {
+    if (!(k in site)) continue;
+    const before = d.prepare('SELECT value FROM site_settings WHERE key = ?').get(k);
+    const value = JSON.stringify(site[k]);
+    if (before?.value === value) continue;
+    d.prepare('INSERT INTO site_settings (key, value, updated_at) VALUES (?, ?, ?) ON CONFLICT (key) DO UPDATE SET value = excluded.value, updated_at = excluded.updated_at').run(k, value, t);
+    audit(d, { actor: 'migration', table: 'site_settings', rowId: k, action: before ? 'update' : 'create', before: before ? JSON.parse(before.value) : null, after: site[k] });
+  }
+  // site equipment (no line): as site.json has it
+  const keep = new Set(site.assets.map((a) => a.id));
+  for (const a of site.assets) {
+    const row = getEq(d, a.id);
+    if (!row) { addEq(a, null, new Set(), new Map()); audit(d, { actor: 'migration', table: 'equipment', rowId: a.id, action: 'create', after: a }); continue; }
+    const [x, y, z] = a.position ?? [0, 0, 0];
+    d.prepare(`UPDATE equipment SET package_id = ?, params = ?, pos_x = ?, pos_y = ?, pos_z = ?, rotation_y = ?, parent_id = ?, active = 1,
+      removed_at = NULL, updated_at = ? WHERE id = ?`).run(a.packageId, j(a.params), x, y, z, a.rotationY ?? null, a.parent ?? null, t, a.id);
+    audit(d, { actor: 'migration', table: 'equipment', rowId: a.id, action: 'update', before: rowOut.eq(row), after: rowOut.eq(getEq(d, a.id)) });
+  }
+  for (const e of d.prepare('SELECT * FROM equipment WHERE line_id IS NULL AND active = 1').all()) if (!keep.has(e.id)) off('equipment', e);
+  notes.push('site settings and site equipment from site.json');
+  return notes.join('; ');
 });

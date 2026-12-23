@@ -80,7 +80,7 @@ export function createMannequin() {
   const rightLeg = leg(-1);
   pelvis.add(leftLeg.hip, rightLeg.hip);
 
-  // Relaxed stance, left arm raised to the side, gesturing at the engine.
+  // Relaxed stance, left arm raised to the side, gesturing at the showcase bike.
   left.shoulder.rotation.set(-0.35, 0, 1.25);
   left.elbow.rotation.set(-0.2, 0, 0);
   right.shoulder.rotation.set(0.05, 0, -0.12);

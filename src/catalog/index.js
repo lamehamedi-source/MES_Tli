@@ -6,4 +6,4 @@ import './assets/people.js';
 import './assets/robotics.js';
 
 export { definePackage, getPackage, hasPackage, removePackage, listPackages, instantiate, resolveParams, applyManifest, registerImported } from './catalog.js';
-export { AXIS_HEIGHT, UNITS_PER_METER } from './assets/common.js';
+export { BIKE_BB_HEIGHT, WORK_HEIGHT, UNITS_PER_METER } from './assets/common.js';

@@ -4,33 +4,30 @@
   "kind": "asset",
   "name": "Automated guided vehicle",
   "category": "Transport",
-  "description": "Low cart with lidar and status beacon. Variant \"engine\": a saddle under the fan case and a post under the core; \"kit\": two saddles for a nacelle kit.",
+  "description": "Low cart with lidar and status beacon. Variant \"bike\": an assembly stand that holds a bike by its bottom bracket at working height; \"tote\": a flat deck with a rail for totes and kits.",
   "params": {
     "variant": {
       "type": "enum",
       "options": [
-        "engine",
-        "kit"
+        "bike",
+        "tote"
       ],
-      "default": "engine"
+      "default": "bike"
     },
     "length": {
       "type": "number",
-      "default": 4.4
+      "default": 2.4
     },
     "width": {
       "type": "number",
-      "default": 2
+      "default": 1.1
     },
-    "axisHeight": {
+    "carryHeight": {
       "type": "number",
-      "default": 1.3,
-      "label": "Carried part axis height"
-    },
-    "saddleRadius": {
-      "type": "number",
-      "default": 1.12,
-      "label": "Saddle radius"
+      "default": 0.82,
+      "min": 0.1,
+      "max": 2,
+      "label": "Carried part height (bike: bottom bracket)"
     }
   },
   "tags": {
@@ -50,7 +47,7 @@
     }
   },
   "mounts": {
-    "carry": "Carried part frame: axis along X at axisHeight"
+    "carry": "Carried part frame: a bike's bottom bracket (bike), or the deck top (tote)"
   },
   "geometry": {
     "kind": "builder",

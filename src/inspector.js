@@ -1,4 +1,4 @@
-// Hover and click on engine components to see their data (name, part and
+// Hover and click on the showcase bike's components and the line's assets and products to see their data (name, part and
 // serial numbers, inspection dates, link to the inspection booklet).
 import * as THREE from 'three';
 
@@ -9,9 +9,9 @@ export const FIELDS = [
   ['assetNumber', 'Asset number'],
   ['carrying', 'Carrying'],
   ['carrier', 'Carried by'],
-  ['builtFor', 'Built for engine'],
+  ['builtFor', 'Built for bike'],
   ['state', 'State'],
-  ['esn', 'Engine serial (ESN)'],
+  ['esn', 'Frame serial number'],
   ['location', 'Location'],
   ['nextStop', 'Next stop'],
   ['buildStage', 'Build state'],
@@ -24,7 +24,7 @@ export const FIELDS = [
   ['operators', 'Operators'],
   ['taktTime', 'Takt time'],
   ['tooling', 'Tooling'],
-  ['layup', 'Layup (AFP program)'],
+  ['weldProgram', 'Weld program'],
   ['partOf', 'Part of'],
   ['reference', 'Reference (part number)'],
   ['structure', 'Product structure'],
@@ -202,7 +202,7 @@ export function createInspector({ camera, renderer, roots, components, data, pan
     if (d.inspectionBooklet) {
       parts.push(el('div', { className: 'actions' }, el('a', {
         className: 'booklet', href: d.inspectionBooklet, target: '_blank', rel: 'noopener noreferrer',
-        textContent: 'Open inspection booklet ↗',
+        textContent: 'Open service manual ↗',
       })));
     }
     panel.replaceChildren(...parts);

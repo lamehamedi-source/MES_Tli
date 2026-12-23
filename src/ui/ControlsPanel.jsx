@@ -1,4 +1,4 @@
-// Scene controls (replaces the lil-gui panel): engine, views, display, lines, components, live data.
+// Scene controls (replaces the lil-gui panel): showcase bike, views, display, lines, components, live data.
 import { useMemo, useState } from 'react';
 import * as THREE from 'three';
 import { useLive, useTags, useUi } from '../state/store.js';
@@ -9,7 +9,8 @@ import { planTime } from '../operations/status.js';
 import { employeesOfLine, employeeView, todayIso } from '../people/peopleModel.js';
 
 const pct = (x) => `${Math.round(x * 100)} %`;
-const ENGINE_STATE = { off: 'Off', starting: 'Starting…', running: 'Running', stopping: 'Shutting down…' };
+const RIDE_STATE = { off: 'Parked', starting: 'Starting off…', riding: 'Riding (on rollers)', stopping: 'Braking…' };
+const ASSIST = ['Off', 'Eco', 'Tour', 'Sport', 'Turbo'];
 
 function Section({ title, children, open: initial = true }) {
   const [open, setOpen] = useState(initial);
@@ -269,12 +270,12 @@ function Toggle({ k, label }) {
 export function ControlsPanel() {
   const factory = useUi((s) => s.factory);
   const view = useUi((s) => s.view);
-  const throttle = useUi((s) => s.settings.throttle);
-  const afpSpeed = useUi((s) => s.afpSpeed);
+  const assist = useUi((s) => s.settings.assist);
+  const cellSpeed = useUi((s) => s.cellSpeed);
   const labels = useUi((s) => s.labels);
   const selectedId = useUi((s) => s.selectedId);
   const imports = useUi((s) => s.imports);
-  const engine = useLive((s) => s.engine);
+  const bike = useLive((s) => s.bike);
   const liveLines = useLive((s) => s.lines);
   const mqtt = useTags((s) => s.mqtt);
   const collapsed = useUi((s) => s.panels.controls);
@@ -290,22 +291,25 @@ export function ControlsPanel() {
       <button className="panel-title" onClick={() => setCollapsed(!collapsed)}>Smart Factory {collapsed ? '▸' : '▾'}</button>
       {!collapsed && (
         <div className="panel-body">
-          <Section title="Showcase engine">
+          <Section title="Showcase bike">
             <div className="row btns">
-              <button onClick={factory.actions.start}>▶ Start</button>
-              <button onClick={factory.actions.stop}>■ Shut down</button>
+              <button onClick={factory.actions.start}>▶ Ride</button>
+              <button onClick={factory.actions.stop}>■ Stop</button>
             </div>
-            <label className="row">Throttle
-              <input type="range" min="0" max="1" step="0.01" value={throttle} onChange={(e) => {
+            <label className="row">Assist level
+              <select value={assist} onChange={(e) => {
                 const v = Number(e.target.value);
-                useUi.setState((s) => ({ settings: { ...s.settings, throttle: v } }));
-                factory.actions.set('throttle', v);
-              }} />
+                useUi.setState((s) => ({ settings: { ...s.settings, assist: v } }));
+                factory.actions.set('assist', v);
+              }}>
+                {ASSIST.map((name, i) => <option key={name} value={i}>{name}</option>)}
+              </select>
             </label>
-            <div className="row kv"><span>Status</span><b>{ENGINE_STATE[engine.state]}</b></div>
-            <div className="row kv"><span>N1 / N2</span><b>{pct(engine.n1)} / {pct(engine.n2)}</b></div>
-            <Toggle k="cutaway" label="Cutaway" />
-            <Toggle k="airflow" label="Airflow" />
+            <div className="row kv"><span>Status</span><b>{RIDE_STATE[bike.state]}</b></div>
+            <div className="row kv"><span>Speed · cadence</span><b>{bike.speed.toFixed(1)} km/h · {Math.round(bike.cadence)} rpm</b></div>
+            <div className="row kv"><span>Motor</span><b>{Math.round(bike.motorW)} W</b></div>
+            <div className="row kv"><span>Battery · range</span><b>{pct(bike.soc)} · {bike.rangeKm == null ? '—' : `${Math.round(bike.rangeKm)} km`}</b></div>
+            <Toggle k="cutaway" label="Battery cutaway" />
           </Section>
           <Section title="View">
             <select value={view} onChange={(e) => { useUi.setState({ view: e.target.value }); factory.actions.flyTo(e.target.value); }}>
@@ -314,7 +318,7 @@ export function ControlsPanel() {
             <Toggle k="orbit" label="Orbit camera" />
           </Section>
           <Section title="Data in the scene">
-            {[['orders', 'Production orders on the engines'], ['tags', 'Live tag boards']].map(([k, label]) => (
+            {[['orders', 'Production orders on the bikes'], ['tags', 'Live tag boards']].map(([k, label]) => (
               <label key={k} className="row toggle">
                 <input type="checkbox" checked={labels[k]} onChange={(e) => useUi.setState({ labels: { ...labels, [k]: e.target.checked } })} />
                 {label}
@@ -328,14 +332,14 @@ export function ControlsPanel() {
             {liveLines.filter((l) => l.type === 'pulse').map((l) => (
               <div key={l.id} className="row kv"><span>{l.name}</span><b>{l.takt.untilMove > 0 ? `AGVs move in ${Math.ceil(l.takt.untilMove)} s` : 'AGVs moving…'}</b></div>
             ))}
-            {factory.afp && <label className="row">AFP program speed ×
-              <select value={afpSpeed} onChange={(e) => { const v = Number(e.target.value); useUi.setState({ afpSpeed: v }); factory.actions.setAfpSpeed(v); }}>
-                {[1, 5, 10, 25, 50, 100].map((v) => <option key={v} value={v}>{v}</option>)}
+            {factory.cell && <label className="row">Weld program speed ×
+              <select value={cellSpeed} onChange={(e) => { const v = Number(e.target.value); useUi.setState({ cellSpeed: v }); factory.actions.setCellSpeed(v); }}>
+                {[1, 2, 3, 5, 10, 20].map((v) => <option key={v} value={v}>{v}</option>)}
               </select>
             </label>}
-            {factory.afp && (
-              <button className="row" onClick={() => useUi.setState({ listing: { title: 'AFP program · N0 inlet fixed-structure panel', lines: factory.afp.program.listing } })}>
-                Show AFP program
+            {factory.cell && (
+              <button className="row" onClick={() => useUi.setState({ listing: { title: 'Weld program · B2 cell module 10S3P', lines: factory.cell.program.listing } })}>
+                Show weld program
               </button>
             )}
           </Section>

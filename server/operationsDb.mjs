@@ -206,7 +206,7 @@ const RULES = {
   },
 };
 
-const { insert, validate, docOf, resources } = specTables({ tables: TABLES, enums: ENUMS, dates: DATES, ints: INTS, numbers: NUMBERS, rules: RULES });
+const { insert, validate, docOf, resources, syncFromDoc } = specTables({ tables: TABLES, enums: ENUMS, dates: DATES, ints: INTS, numbers: NUMBERS, rules: RULES });
 
 // ---------------------------------------------------------------------------------------------------------------
 // First start: fill from operations.json (after the factory and the people, which it refers to)
@@ -305,6 +305,18 @@ addMigration('2026-12-12-shifts-24-7-operations', (d) => {
   }
   if (added) notes.push(`${added} weekend demand rows`);
   return notes.length ? notes.join('; ') : 'already in the data';
+});
+
+// Migration: the e-bike factory replaced the LEAP lines (server/factoryDb.mjs, 2026-12-23-ebike-factory): the plan
+// settings, targets, stop reasons, planned stops, buffers, quality checks, stock, demand, energy and incidents follow
+// operations.json.
+addMigration('2026-12-23-ebike-operations', (d) => {
+  if (!d.prepare("SELECT 1 FROM production_lines WHERE id = 'ebike-assembly' AND active = 1").get()) return 'skipped: no e-bike assembly line';
+  if (d.prepare("SELECT 1 FROM line_targets WHERE line_id = 'ebike-assembly'").get()) return 'already in the data';
+  const file = path.join(FACTORY_DIR, OPERATIONS_FILE);
+  if (!fs.existsSync(file)) return `skipped: no ${OPERATIONS_FILE}`;
+  const counts = syncFromDoc(d, ORDER, JSON.parse(fs.readFileSync(file, 'utf8')));
+  return Object.entries(counts).map(([k, c]) => `${k} +${c.added} ~${c.updated} -${c.removed}`).join(', ');
 });
 
 // ---------------------------------------------------------------------------------------------------------------

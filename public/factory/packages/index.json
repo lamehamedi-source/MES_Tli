@@ -84,20 +84,29 @@
       "source": "built-in"
     },
     {
-      "id": "sf.panel-fixture",
+      "id": "sf.assembly-table",
       "kind": "asset",
-      "name": "Nacelle panel fixture",
+      "name": "Assembly table (ESD)",
       "category": "Equipment",
-      "file": "packages/sf.panel-fixture.json",
+      "file": "packages/sf.assembly-table.json",
       "geometry": "builder",
       "source": "built-in"
     },
     {
-      "id": "sf.actuator-test-rig",
+      "id": "sf.parts-rack",
       "kind": "asset",
-      "name": "Thrust reverser actuator rig",
+      "name": "Parts flow rack",
       "category": "Equipment",
-      "file": "packages/sf.actuator-test-rig.json",
+      "file": "packages/sf.parts-rack.json",
+      "geometry": "builder",
+      "source": "built-in"
+    },
+    {
+      "id": "sf.battery-tester",
+      "kind": "asset",
+      "name": "Battery end-of-line tester",
+      "category": "Equipment",
+      "file": "packages/sf.battery-tester.json",
       "geometry": "builder",
       "source": "built-in"
     },
@@ -120,74 +129,74 @@
       "source": "built-in"
     },
     {
-      "id": "leap.inlet-fs-panel",
-      "kind": "product",
-      "name": "Inlet fixed-structure panel",
-      "category": "Composite parts",
-      "file": "packages/leap.inlet-fs-panel.json",
-      "geometry": "builder",
-      "source": "built-in"
-    },
-    {
-      "id": "sf.afp-cell",
+      "id": "sf.weld-cell",
       "kind": "asset",
-      "name": "Robot AFP cell (Coriolis-style)",
+      "name": "Robot welding cell (battery cell connectors)",
       "category": "Robots",
-      "file": "packages/sf.afp-cell.json",
+      "file": "packages/sf.weld-cell.json",
       "geometry": "builder",
       "source": "built-in"
     },
     {
-      "id": "leap.leap-1a",
+      "id": "ebike.city",
       "kind": "product",
-      "name": "LEAP-1A engine",
-      "category": "Engines",
-      "file": "packages/leap.leap-1a.json",
+      "name": "Voltaro City e-bike",
+      "category": "E-bikes",
+      "file": "packages/ebike.city.json",
       "geometry": "builder",
       "source": "built-in"
     },
     {
-      "id": "leap.inlet-cowl",
+      "id": "ebike.trekking",
       "kind": "product",
-      "name": "Inlet cowl",
-      "category": "Nacelle parts",
-      "file": "packages/leap.inlet-cowl.json",
+      "name": "Voltaro Trekking e-bike",
+      "category": "E-bikes",
+      "file": "packages/ebike.trekking.json",
       "geometry": "builder",
       "source": "built-in"
     },
     {
-      "id": "leap.fan-cowl",
+      "id": "ebike.cell-tray",
       "kind": "product",
-      "name": "Fan cowl half",
-      "category": "Nacelle parts",
-      "file": "packages/leap.fan-cowl.json",
+      "name": "Cell tray (graded cells)",
+      "category": "Battery parts",
+      "file": "packages/ebike.cell-tray.json",
       "geometry": "builder",
       "source": "built-in"
     },
     {
-      "id": "leap.thrust-reverser",
+      "id": "ebike.cell-module",
       "kind": "product",
-      "name": "Thrust reverser half",
-      "category": "Nacelle parts",
-      "file": "packages/leap.thrust-reverser.json",
+      "name": "Cell module 10S3P",
+      "category": "Battery parts",
+      "file": "packages/ebike.cell-module.json",
       "geometry": "builder",
       "source": "built-in"
     },
     {
-      "id": "leap.nacelle-kit",
+      "id": "ebike.battery-pack",
       "kind": "product",
-      "name": "Nacelle kit",
-      "category": "Nacelle parts",
-      "file": "packages/leap.nacelle-kit.json",
+      "name": "Battery pack 36 V 540 Wh",
+      "category": "Battery parts",
+      "file": "packages/ebike.battery-pack.json",
       "geometry": "builder",
       "source": "built-in"
     },
     {
-      "id": "leap.leap-1b",
+      "id": "ebike.battery-tote",
       "kind": "product",
-      "name": "LEAP-1B engine",
-      "category": "Engines",
-      "file": "packages/leap.leap-1b.json",
+      "name": "Battery parts tote (milk run)",
+      "category": "Battery parts",
+      "file": "packages/ebike.battery-tote.json",
+      "geometry": "builder",
+      "source": "built-in"
+    },
+    {
+      "id": "ebike.battery-kit",
+      "kind": "product",
+      "name": "Battery kit",
+      "category": "Battery parts",
+      "file": "packages/ebike.battery-kit.json",
       "geometry": "builder",
       "source": "built-in"
     }

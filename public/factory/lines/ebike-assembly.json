@@ -1,0 +1,255 @@
+{
+  "format": 1,
+  "id": "ebike-assembly",
+  "name": "E-bike assembly line",
+  "type": "pulse",
+  "description": "Pulse line: 8 AGVs with assembly stands carry the bikes through 7 work centres; every takt they all move one station forward. City and Trekking models are built mixed on the line.",
+  "product": "ebike.trekking",
+  "pulse": {
+    "dwell": 14,
+    "move": 4
+  },
+  "workCenters": [
+    "asm-1",
+    "asm-2",
+    "asm-3",
+    "asm-4",
+    "asm-5",
+    "asm-6",
+    "asm-7"
+  ],
+  "buffer": "asm-in",
+  "exit": "asm-out",
+  "carriers": [
+    "asm-agv-1",
+    "asm-agv-2",
+    "asm-agv-3",
+    "asm-agv-4",
+    "asm-agv-5",
+    "asm-agv-6",
+    "asm-agv-7",
+    "asm-agv-8"
+  ],
+  "products": [
+    "ebike.city",
+    "ebike.trekking"
+  ],
+  "unitName": "bike",
+  "exitName": "Packing and shipping",
+  "mes": {
+    "esnPrefix": "DEMO-VT-",
+    "orderPrefix": "DEMO-PO-",
+    "firstOrder": 8200,
+    "unitsPerOrder": 20,
+    "models": 2,
+    "firstSerial": 2612000,
+    "productName": "Voltaro e-bike (sample)",
+    "dueFrom": "2026-12-21"
+  },
+  "tagPrefix": "line",
+  "board": {
+    "title": "E-bike assembly pulse line",
+    "anchor": [
+      -27,
+      3.2,
+      -11
+    ]
+  },
+  "view": {
+    "pos": [
+      0,
+      22,
+      12
+    ],
+    "target": [
+      0,
+      -1,
+      -11
+    ]
+  },
+  "_comment": "A production line: its flow (work centres in routing order, carriers, the models built mixed), its MES numbering, and its asset instances (catalog packages, see ../packages). workCenterData: what the details panel shows for each work centre (illustrative sample data based on how e-bikes are generally assembled; not any manufacturer's process). Set \"sample\" to false once an entry holds real data.",
+  "workCenterData": {
+    "asm-1": {
+      "name": "Station 1 · Frame & fork",
+      "sample": true,
+      "description": "The painted frame is taken from the frame rack, clamped on the AGV stand by its bottom bracket, and the fork and headset are fitted.",
+      "operators": 2,
+      "taktTime": "6 min (sample value, plan clock)",
+      "tooling": "Frame rack, headset press, torque wrench, label printer",
+      "tasks": [
+        "Scan the frame number and link it to the production order",
+        "Clamp the frame on the AGV stand",
+        "Press in the headset cups and fit the fork",
+        "Fit the kickstand (8 Nm)"
+      ]
+    },
+    "asm-2": {
+      "name": "Station 2 · Drive unit & harness",
+      "sample": true,
+      "description": "The mid-drive motor is bolted into the motor mount and the wiring harness is routed through the frame.",
+      "operators": 3,
+      "taktTime": "6 min (sample value, plan clock)",
+      "tooling": "Torque-controlled nutrunner, cable pull-through tool, ESD mat",
+      "tasks": [
+        "Bolt the motor into the motor mount (3 × M8, 24 Nm, recorded)",
+        "Route the harness and the speed-sensor lead through the frame",
+        "Connect the harness to the motor",
+        "Check the connector seating"
+      ]
+    },
+    "asm-3": {
+      "name": "Station 3 · Wheels & tyres",
+      "sample": true,
+      "description": "Pre-built wheels arrive trued and taped; tyres are fitted and inflated, the cassette goes on the rear hub, and the wheels are fitted.",
+      "operators": 3,
+      "taktTime": "6 min (sample value, plan clock)",
+      "tooling": "Tyre machine, inflation station, cassette tool, torque wrench",
+      "tasks": [
+        "Fit and inflate the tyres (4.5 bar)",
+        "Fit the cassette (40 Nm)",
+        "Fit the wheels on their thru-axles (12 Nm)",
+        "Check the wheel run-out"
+      ]
+    },
+    "asm-4": {
+      "name": "Station 4 · Drivetrain",
+      "sample": true,
+      "description": "The crankset, chain and rear derailleur are fitted and the gears are adjusted.",
+      "operators": 2,
+      "taktTime": "6 min (sample value, plan clock)",
+      "tooling": "Crank puller, chain tool, derailleur hanger gauge",
+      "tasks": [
+        "Fit the cranks to the motor spindle (40 Nm)",
+        "Fit the rear derailleur and check the hanger alignment",
+        "Size and close the chain",
+        "Adjust the limit screws and the cable tension; shift through all gears"
+      ]
+    },
+    "asm-5": {
+      "name": "Station 5 · Brakes, cockpit & lights",
+      "sample": true,
+      "description": "Stem, handlebar, grips, display and remote are fitted; the hydraulic brakes are mounted, bled and bedded in; lights and saddle go on.",
+      "operators": 3,
+      "taktTime": "6 min (sample value, plan clock)",
+      "tooling": "Brake bleed kit, rotor truing tool, torque wrenches",
+      "tasks": [
+        "Fit stem, handlebar and grips; align the bar",
+        "Mount the brake calipers and levers; bleed if needed",
+        "Fit the display, remote and lights; connect them to the harness",
+        "Fit the seatpost and saddle"
+      ]
+    },
+    "asm-6": {
+      "name": "Station 6 · Battery fitting & fenders",
+      "sample": true,
+      "description": "The tested battery pack from the battery line is locked into the down tube and paired with the drive system; fenders and rack are fitted.",
+      "operators": 2,
+      "taktTime": "6 min (sample value, plan clock)",
+      "tooling": "Battery kit AGV dock, diagnostic tablet, torque wrench",
+      "tasks": [
+        "Take the battery kit from the kit AGV and check its serial number",
+        "Lock the pack into the down tube; check the lock and key",
+        "Pair the battery, motor and display (diagnostic tool)",
+        "Fit the fenders and the rear rack"
+      ]
+    },
+    "asm-7": {
+      "name": "Station 7 · End-of-line test & packing",
+      "sample": true,
+      "description": "Function test on the roller test bench (motor support, brakes, lights, gears), final inspection, then the bike is packed.",
+      "operators": 3,
+      "taktTime": "6 min (sample value, plan clock)",
+      "tooling": "Roller test bench, brake force tester, diagnostic tablet, packing table",
+      "tasks": [
+        "Run the drive-system test on the rollers (support, speed cut-off at 25 km/h)",
+        "Check brake force, lights and gears",
+        "Final inspection: torque marks, cables, labels; sign the build record",
+        "Fold the bar, pack the bike and print the shipping label"
+      ]
+    }
+  },
+  "assets": [
+    {"id":"asm-in","packageId":"sf.bay-floor","params":{"label":"IN"},"position":[-24,-1.3,-11]},
+    {"id":"asm-in/sign","packageId":"sf.overhead-sign","params":{"heading":"INCOMING","title":"Frames and parts kits"},"position":[0,0,0],"parent":"asm-in"},
+    {"id":"asm-in/frame-rack","packageId":"sf.parts-rack","params":{"length":2.4},"position":[0,0,-2.6],"parent":"asm-in"},
+    {"id":"asm-in/flow-arrow","packageId":"sf.floor-arrow","position":[3,0,4],"parent":"asm-in"},
+    {"id":"asm-1","packageId":"sf.bay-floor","params":{"label":"1"},"position":[-18,-1.3,-11]},
+    {"id":"asm-1/bench","packageId":"sf.workbench","position":[-1.2,0,-2.7],"parent":"asm-1"},
+    {"id":"asm-1/parts-rack","packageId":"sf.parts-rack","position":[1.4,0,-2.6],"parent":"asm-1"},
+    {"id":"asm-1/tool-cart","packageId":"sf.tool-cart","position":[-1.6,0,1.4],"parent":"asm-1"},
+    {"id":"asm-1/monitor","packageId":"sf.station-monitor","params":{"heading":"STATION 1","title":"Frame & fork"},"position":[2.4,0,2.7],"rotationY":-0.5,"parent":"asm-1"},
+    {"id":"asm-1/sign","packageId":"sf.overhead-sign","params":{"heading":"STATION 1","title":"Frame & fork"},"position":[0,0,0],"parent":"asm-1"},
+    {"id":"asm-1/operator-1","packageId":"sf.operator","params":{"phase":0},"position":[-0.4,0,1],"rotationY":3.1416,"parent":"asm-1"},
+    {"id":"asm-1/operator-2","packageId":"sf.operator","params":{"phase":1.7},"position":[0.6,0,-1],"rotationY":0,"parent":"asm-1"},
+    {"id":"asm-1/flow-arrow","packageId":"sf.floor-arrow","position":[3,0,4],"parent":"asm-1"},
+    {"id":"asm-2","packageId":"sf.bay-floor","params":{"label":"2"},"position":[-12,-1.3,-11]},
+    {"id":"asm-2/bench","packageId":"sf.workbench","position":[-1.2,0,-2.7],"parent":"asm-2"},
+    {"id":"asm-2/parts-rack","packageId":"sf.parts-rack","position":[1.4,0,-2.6],"parent":"asm-2"},
+    {"id":"asm-2/tool-cart","packageId":"sf.tool-cart","position":[-1.6,0,1.4],"parent":"asm-2"},
+    {"id":"asm-2/monitor","packageId":"sf.station-monitor","params":{"heading":"STATION 2","title":"Drive unit & harness"},"position":[2.4,0,2.7],"rotationY":-0.5,"parent":"asm-2"},
+    {"id":"asm-2/sign","packageId":"sf.overhead-sign","params":{"heading":"STATION 2","title":"Drive unit & harness"},"position":[0,0,0],"parent":"asm-2"},
+    {"id":"asm-2/operator-1","packageId":"sf.operator","params":{"phase":3.4},"position":[-0.4,0,1],"rotationY":3.1416,"parent":"asm-2"},
+    {"id":"asm-2/operator-2","packageId":"sf.operator","params":{"phase":5.1},"position":[0.6,0,-1],"rotationY":0,"parent":"asm-2"},
+    {"id":"asm-2/operator-3","packageId":"sf.operator","params":{"phase":6.8},"position":[1.1,0,0.9],"rotationY":2.6,"parent":"asm-2"},
+    {"id":"asm-2/flow-arrow","packageId":"sf.floor-arrow","position":[3,0,4],"parent":"asm-2"},
+    {"id":"asm-3","packageId":"sf.bay-floor","params":{"label":"3"},"position":[-6,-1.3,-11]},
+    {"id":"asm-3/bench","packageId":"sf.workbench","position":[-1.2,0,-2.7],"parent":"asm-3"},
+    {"id":"asm-3/parts-rack","packageId":"sf.parts-rack","position":[1.4,0,-2.6],"parent":"asm-3"},
+    {"id":"asm-3/tool-cart","packageId":"sf.tool-cart","position":[-1.6,0,1.4],"parent":"asm-3"},
+    {"id":"asm-3/monitor","packageId":"sf.station-monitor","params":{"heading":"STATION 3","title":"Wheels & tyres"},"position":[2.4,0,2.7],"rotationY":-0.5,"parent":"asm-3"},
+    {"id":"asm-3/sign","packageId":"sf.overhead-sign","params":{"heading":"STATION 3","title":"Wheels & tyres"},"position":[0,0,0],"parent":"asm-3"},
+    {"id":"asm-3/operator-1","packageId":"sf.operator","params":{"phase":8.5},"position":[-0.4,0,1],"rotationY":3.1416,"parent":"asm-3"},
+    {"id":"asm-3/operator-2","packageId":"sf.operator","params":{"phase":10.2},"position":[0.6,0,-1],"rotationY":0,"parent":"asm-3"},
+    {"id":"asm-3/operator-3","packageId":"sf.operator","params":{"phase":11.9},"position":[1.1,0,0.9],"rotationY":2.6,"parent":"asm-3"},
+    {"id":"asm-3/flow-arrow","packageId":"sf.floor-arrow","position":[3,0,4],"parent":"asm-3"},
+    {"id":"asm-4","packageId":"sf.bay-floor","params":{"label":"4"},"position":[0,-1.3,-11]},
+    {"id":"asm-4/bench","packageId":"sf.workbench","position":[-1.2,0,-2.7],"parent":"asm-4"},
+    {"id":"asm-4/parts-rack","packageId":"sf.parts-rack","position":[1.4,0,-2.6],"parent":"asm-4"},
+    {"id":"asm-4/tool-cart","packageId":"sf.tool-cart","position":[-1.6,0,1.4],"parent":"asm-4"},
+    {"id":"asm-4/monitor","packageId":"sf.station-monitor","params":{"heading":"STATION 4","title":"Drivetrain"},"position":[2.4,0,2.7],"rotationY":-0.5,"parent":"asm-4"},
+    {"id":"asm-4/sign","packageId":"sf.overhead-sign","params":{"heading":"STATION 4","title":"Drivetrain"},"position":[0,0,0],"parent":"asm-4"},
+    {"id":"asm-4/operator-1","packageId":"sf.operator","params":{"phase":13.6},"position":[-0.4,0,1],"rotationY":3.1416,"parent":"asm-4"},
+    {"id":"asm-4/operator-2","packageId":"sf.operator","params":{"phase":15.3},"position":[0.6,0,-1],"rotationY":0,"parent":"asm-4"},
+    {"id":"asm-4/flow-arrow","packageId":"sf.floor-arrow","position":[3,0,4],"parent":"asm-4"},
+    {"id":"asm-5","packageId":"sf.bay-floor","params":{"label":"5"},"position":[6,-1.3,-11]},
+    {"id":"asm-5/bench","packageId":"sf.workbench","position":[-1.2,0,-2.7],"parent":"asm-5"},
+    {"id":"asm-5/parts-rack","packageId":"sf.parts-rack","position":[1.4,0,-2.6],"parent":"asm-5"},
+    {"id":"asm-5/tool-cart","packageId":"sf.tool-cart","position":[-1.6,0,1.4],"parent":"asm-5"},
+    {"id":"asm-5/monitor","packageId":"sf.station-monitor","params":{"heading":"STATION 5","title":"Brakes, cockpit & lights"},"position":[2.4,0,2.7],"rotationY":-0.5,"parent":"asm-5"},
+    {"id":"asm-5/sign","packageId":"sf.overhead-sign","params":{"heading":"STATION 5","title":"Brakes, cockpit & lights"},"position":[0,0,0],"parent":"asm-5"},
+    {"id":"asm-5/operator-1","packageId":"sf.operator","params":{"phase":17},"position":[-0.4,0,1],"rotationY":3.1416,"parent":"asm-5"},
+    {"id":"asm-5/operator-2","packageId":"sf.operator","params":{"phase":18.7},"position":[0.6,0,-1],"rotationY":0,"parent":"asm-5"},
+    {"id":"asm-5/operator-3","packageId":"sf.operator","params":{"phase":20.4},"position":[1.1,0,0.9],"rotationY":2.6,"parent":"asm-5"},
+    {"id":"asm-5/flow-arrow","packageId":"sf.floor-arrow","position":[3,0,4],"parent":"asm-5"},
+    {"id":"asm-6","packageId":"sf.bay-floor","params":{"label":"6"},"position":[12,-1.3,-11]},
+    {"id":"asm-6/bench","packageId":"sf.workbench","position":[-1.2,0,-2.7],"parent":"asm-6"},
+    {"id":"asm-6/parts-rack","packageId":"sf.parts-rack","position":[1.4,0,-2.6],"parent":"asm-6"},
+    {"id":"asm-6/tool-cart","packageId":"sf.tool-cart","position":[-1.6,0,1.4],"parent":"asm-6"},
+    {"id":"asm-6/monitor","packageId":"sf.station-monitor","params":{"heading":"STATION 6","title":"Battery fitting & fenders"},"position":[2.4,0,2.7],"rotationY":-0.5,"parent":"asm-6"},
+    {"id":"asm-6/sign","packageId":"sf.overhead-sign","params":{"heading":"STATION 6","title":"Battery fitting & fenders"},"position":[0,0,0],"parent":"asm-6"},
+    {"id":"asm-6/operator-1","packageId":"sf.operator","params":{"phase":22.1},"position":[-0.4,0,1],"rotationY":3.1416,"parent":"asm-6"},
+    {"id":"asm-6/operator-2","packageId":"sf.operator","params":{"phase":23.8},"position":[0.6,0,-1],"rotationY":0,"parent":"asm-6"},
+    {"id":"asm-6/flow-arrow","packageId":"sf.floor-arrow","position":[3,0,4],"parent":"asm-6"},
+    {"id":"asm-7","packageId":"sf.bay-floor","params":{"label":"7"},"position":[18,-1.3,-11]},
+    {"id":"asm-7/bench","packageId":"sf.workbench","position":[-1.2,0,-2.7],"parent":"asm-7"},
+    {"id":"asm-7/parts-rack","packageId":"sf.parts-rack","position":[1.4,0,-2.6],"parent":"asm-7"},
+    {"id":"asm-7/tool-cart","packageId":"sf.tool-cart","position":[-1.6,0,1.4],"parent":"asm-7"},
+    {"id":"asm-7/monitor","packageId":"sf.station-monitor","params":{"heading":"STATION 7","title":"End-of-line test & packing"},"position":[2.4,0,2.7],"rotationY":-0.5,"parent":"asm-7"},
+    {"id":"asm-7/sign","packageId":"sf.overhead-sign","params":{"heading":"STATION 7","title":"End-of-line test & packing"},"position":[0,0,0],"parent":"asm-7"},
+    {"id":"asm-7/operator-1","packageId":"sf.operator","params":{"phase":25.5},"position":[-0.4,0,1],"rotationY":3.1416,"parent":"asm-7"},
+    {"id":"asm-7/operator-2","packageId":"sf.operator","params":{"phase":27.2},"position":[0.6,0,-1],"rotationY":0,"parent":"asm-7"},
+    {"id":"asm-7/operator-3","packageId":"sf.operator","params":{"phase":28.9},"position":[1.1,0,0.9],"rotationY":2.6,"parent":"asm-7"},
+    {"id":"asm-7/flow-arrow","packageId":"sf.floor-arrow","position":[3,0,4],"parent":"asm-7"},
+    {"id":"asm-out","packageId":"sf.bay-floor","params":{"label":"OUT"},"position":[24,-1.3,-11]},
+    {"id":"asm-out/sign","packageId":"sf.overhead-sign","params":{"heading":"OUTGOING","title":"Packing and shipping"},"position":[0,0,0],"parent":"asm-out"},
+    {"id":"asm-out/flow-arrow","packageId":"sf.floor-arrow","position":[-3,0,4],"parent":"asm-out"},
+    {"id":"asm-agv-1","packageId":"sf.agv","params":{"variant":"bike"},"position":[-24,-1.3,-11]},
+    {"id":"asm-agv-2","packageId":"sf.agv","params":{"variant":"bike"},"position":[-18,-1.3,-11]},
+    {"id":"asm-agv-3","packageId":"sf.agv","params":{"variant":"bike"},"position":[-12,-1.3,-11]},
+    {"id":"asm-agv-4","packageId":"sf.agv","params":{"variant":"bike"},"position":[-6,-1.3,-11]},
+    {"id":"asm-agv-5","packageId":"sf.agv","params":{"variant":"bike"},"position":[0,-1.3,-11]},
+    {"id":"asm-agv-6","packageId":"sf.agv","params":{"variant":"bike"},"position":[6,-1.3,-11]},
+    {"id":"asm-agv-7","packageId":"sf.agv","params":{"variant":"bike"},"position":[12,-1.3,-11]},
+    {"id":"asm-agv-8","packageId":"sf.agv","params":{"variant":"bike"},"position":[18,-1.3,-11]}
+  ]
+}
