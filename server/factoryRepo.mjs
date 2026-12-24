@@ -1,6 +1,6 @@
 // The factory repository on the server (public/factory/), read and written over HTTP so the app can save what it
 // changes. Used by the Vite dev/preview servers (vite.config.js) and the production server (server/serve.mjs).
-//   site.json                  GET/PUT          the site: building, showcase, the list of lines
+//   site.json                  GET/PUT          the site: building, products on display, the list of lines
 //   lines/<id>.json            GET/PUT          a production line: flow, MES numbering, work-centre data, asset instances
 //   packages/index.json        GET              the catalog index (kept up to date by the server)
 //   packages/<id>.json         GET/PUT/DELETE   a package manifest (DELETE: imported packages only)

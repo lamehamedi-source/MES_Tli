@@ -1,5 +1,5 @@
 // Pickable components: meshes tagged with userData.componentId, grouped by id, each component with its own copies of
-// its materials (so hovering one component tints only it). Used for the showcase product and for the line's assets.
+// its materials (so hovering one component tints only it). Used for the line's assets and products.
 
 /** Collects meshes tagged with userData.componentId under root. → Map(id → { meshes, materials: Map(original → copy) }) */
 export function collectComponents(root) {

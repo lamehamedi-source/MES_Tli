@@ -1,37 +1,6 @@
 {
   "_comment": "Which tags exist, how they are shown, where in the 3D scene each board is anchored,. Add a tag here and a board that lists it to show new data, without code changes. Boards of work centres that are not shown (another line is monitored) are left out; each pulse line shown also gets a line board (its file's \"board\": tags <tagPrefix>.pulse and .wip, shown like line.pulse and line.wip here) and a station board for each work centre that has none here. Anchors: 'world' is a scene position; 'station' is a station centre plus 'offset'. Station boards ('station': true) list stationTags, feeder boards ('feeder': true) list feederTags plus their extraTags. MQTT server, topics and refresh settings are in public/config/rtfdt.xml (Factory configuration).",
   "tags": {
-    "bike.state": {
-      "label": "State"
-    },
-    "bike.assist": {
-      "label": "Assist level"
-    },
-    "bike.speed": {
-      "label": "Speed",
-      "unit": "km/h",
-      "decimals": 1
-    },
-    "bike.cadence": {
-      "label": "Cadence",
-      "unit": "rpm",
-      "decimals": 0
-    },
-    "bike.motor": {
-      "label": "Motor power",
-      "unit": "W",
-      "decimals": 0
-    },
-    "bike.soc": {
-      "label": "Battery",
-      "unit": "%",
-      "decimals": 0
-    },
-    "bike.range": {
-      "label": "Range",
-      "unit": "km",
-      "decimals": 0
-    },
     "line.pulse": {
       "label": "Next AGV move",
       "unit": "s",
@@ -103,26 +72,6 @@
     }
   ],
   "boards": [
-    {
-      "id": "bike",
-      "title": "Showcase bike",
-      "anchor": {
-        "world": [
-          0.9,
-          1.0,
-          -1.2
-        ]
-      },
-      "tags": [
-        "bike.state",
-        "bike.assist",
-        "bike.speed",
-        "bike.cadence",
-        "bike.motor",
-        "bike.soc",
-        "bike.range"
-      ]
-    },
     {
       "id": "asm-1",
       "station": true,

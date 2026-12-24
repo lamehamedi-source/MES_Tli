@@ -23,7 +23,7 @@ export function loadLayout(layout, { ctx = () => ({}), selectable = () => true }
     instances.set(a.id, inst);
   }
   // Picking: equipment inside a work centre is picked as the work centre (its data covers the bay); product meshes
-  // keep their own ids. No shadow casting on the lines (the sun's shadow map covers the showcase bike).
+  // keep their own ids. No shadow casting on the lines (the sun's shadow map covers only a small area).
   const top = (id) => { let i = instances.get(id); while (i.parent) i = instances.get(i.parent); return i.id; };
   for (const inst of instances.values()) {
     if (inst.parent) continue;

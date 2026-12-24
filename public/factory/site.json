@@ -1,7 +1,7 @@
 {
   "format": 1,
   "name": "Voltaro E-Bikes · e-bike assembly (sample)",
-  "_comment": "The factory site, stored on the server with its lines and catalog: public/factory/site.json (this file: building, showcase, the list of lines), lines/<id>.json (each production line: flow, MES numbering, work-centre data and asset instances), packages/<id>.json (the catalog: one manifest per package, index.json lists them) and models/ (3D files of imported packages). Units: 1 unit = 1.1 m; the floor is at y = -1.3.",
+  "_comment": "The factory site, stored on the server with its lines and catalog: public/factory/site.json (this file: building, products on display, camera views, the list of lines), lines/<id>.json (each production line: flow, MES numbering, work-centre data and asset instances), packages/<id>.json (the catalog: one manifest per package, index.json lists them) and models/ (3D files of imported packages). Units: 1 unit = 1.1 m; the floor is at y = -1.3.",
   "floorY": -1.3,
   "defaultLine": "ebike-assembly",
   "lines": [
@@ -18,35 +18,8 @@
       "file": "lines/ebike-battery.json"
     }
   ],
-  "displays": [
-    {
-      "id": "showcase-bike",
-      "product": "ebike.trekking",
-      "params": {
-        "mode": "display",
-        "shadows": true
-      },
-      "position": [
-        0,
-        -0.92,
-        0
-      ]
-    }
-  ],
+  "displays": [],
   "views": {
-    "showcase": {
-      "name": "Showcase bike",
-      "pos": [
-        -1.2,
-        -0.25,
-        2.6
-      ],
-      "target": [
-        0.05,
-        -0.62,
-        0
-      ]
-    },
     "overview": {
       "name": "All lines (overview)",
       "pos": [
@@ -62,8 +35,6 @@
     }
   },
   "assets": [
-    {"id":"building","packageId":"sf.building","params":{"lengthSections":7,"widthSections":7,"docksAtZ":"-11,-23","doorsAt":"1,5"},"position":[0,-1.3,-17.36]},
-    {"id":"showcase-podium","packageId":"sf.turntable","params":{"radius":1.3,"height":0.12,"speed":0},"position":[0,-1.3,0]},
-    {"id":"showcase-mannequin","packageId":"sf.operator","position":[-1.5,-1.33,-0.9],"rotationY":0.45}
+    {"id":"building","packageId":"sf.building","params":{"lengthSections":7,"widthSections":7,"docksAtZ":"-11,-23","doorsAt":"1,5"},"position":[0,-1.3,-17.36]}
   ]
 }

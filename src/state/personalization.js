@@ -11,13 +11,14 @@ const BROWSER_KEY = 'prefs';
 
 /**
  * The preferences: each key, how to read it from the UI state, and how to apply a saved value.
- * line: the line monitored. settings: the display toggles and the showcase bike's assist level. labels: data shown
+ * line: the line monitored. settings: the display toggles. labels: data shown
  * in the scene. cellSpeed: the weld cell's program speed. panels: which panels are collapsed. ordersFilter: the orders list filter.
  */
 const PREFS = {
   // (the line is chosen once the site's lines are known: FactoryScene reads preferredLine)
   line: { read: (s) => s.lineSelection, apply: (v, s) => ({ preferredLine: v, ...(s.lineChoices.some((c) => c.id === v) ? { lineSelection: v } : {}) }) },
-  settings: { read: (s) => s.settings, apply: (v, s) => ({ settings: { ...s.settings, ...v } }) },
+  // (only the settings the app still has: older saved ones, like the former showcase bike's, are left out)
+  settings: { read: (s) => s.settings, apply: (v, s) => ({ settings: { ...s.settings, ...Object.fromEntries(Object.entries(v ?? {}).filter(([k]) => k in s.settings)) } }) },
   labels: { read: (s) => s.labels, apply: (v, s) => ({ labels: { ...s.labels, ...v } }) },
   cellSpeed: { read: (s) => s.cellSpeed, apply: (v) => ({ cellSpeed: Number(v) || 3 }) },
   panels: { read: (s) => s.panels, apply: (v, s) => ({ panels: { ...s.panels, ...v } }) },

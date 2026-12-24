@@ -1,4 +1,4 @@
-// Scene controls (replaces the lil-gui panel): showcase bike, views, display, lines, components, live data.
+// Scene controls (replaces the lil-gui panel): views, display, lines, components, live data.
 import { useMemo, useState } from 'react';
 import * as THREE from 'three';
 import { useLive, useTags, useUi } from '../state/store.js';
@@ -8,9 +8,6 @@ import { useOperations } from '../state/operations.js';
 import { planTime } from '../operations/status.js';
 import { employeesOfLine, employeeView, todayIso } from '../people/peopleModel.js';
 
-const pct = (x) => `${Math.round(x * 100)} %`;
-const RIDE_STATE = { off: 'Parked', starting: 'Starting off…', riding: 'Riding (on rollers)', stopping: 'Braking…' };
-const ASSIST = ['Off', 'Eco', 'Tour', 'Sport', 'Turbo'];
 
 function Section({ title, children, open: initial = true }) {
   const [open, setOpen] = useState(initial);
@@ -29,18 +26,18 @@ const SAVED = {
 };
 const savedText = (r) => `${r.savedTo === 'server' && useUi.getState().factoryStorage === 'database' ? 'Saved in the factory database.' : SAVED[r.savedTo]}${r.savedTo !== 'server' && r.reason ? ` (${r.reason}).` : ''}`;
 
-/** Where an instance can be placed: the showcase area or a work centre of the lines shown. */
+/** Where an instance can be placed: the site area (in front of the lines) or a work centre of the lines shown. */
 function PlaceAt({ factory, value, onChange }) {
   return (
     <select value={value} onChange={(e) => onChange(e.target.value)}>
-      <option value="showcase">Showcase area</option>
+      <option value="site">Site area (in front of the lines)</option>
       {factory.stations.map((st) => <option key={st.id} value={st.id}>{factory.views[st.id]?.name ?? st.id}</option>)}
     </select>
   );
 }
 
 function flyToInstance(factory, id, placeAt) {
-  if (placeAt === 'showcase') factory.actions.flyToPoint(factory.assets.get(id).object.getWorldPosition(new THREE.Vector3()));
+  if (placeAt === 'site') factory.actions.flyToPoint(factory.assets.get(id).object.getWorldPosition(new THREE.Vector3()));
   else factory.actions.flyTo(placeAt);
 }
 
@@ -54,7 +51,7 @@ function ImportModel({ factory }) {
   const [kind, setKind] = useState('product');
   const [units, setUnits] = useState('mm');
   const [zUp, setZUp] = useState(true);
-  const [placeAt, setPlaceAt] = useState('showcase');
+  const [placeAt, setPlaceAt] = useState('site');
   const [busy, setBusy] = useState(false);
   const [result, setResult] = useState(null);
   const run = async (file) => {
@@ -127,7 +124,7 @@ const SOURCE = { 'built-in': 'built-in', server: 'server', imported: 'imported' 
 // Assets and imported models can be placed at a work centre; an imported package no instance uses can be deleted.
 function Catalog({ factory }) {
   useUi((s) => s.imports);
-  const [placeAt, setPlaceAt] = useState(factory.stations[0]?.id ?? 'showcase');
+  const [placeAt, setPlaceAt] = useState(factory.stations[0]?.id ?? 'site');
   const [busy, setBusy] = useState(null);
   const [msg, setMsg] = useState(null);
   const list = factory.actions.catalog();
@@ -151,7 +148,7 @@ function Catalog({ factory }) {
                 <b>{p.name}</b> <span className="muted small">{p.id} · {p.category} · <span className={`src src-${p.source}`}>{SOURCE[p.source] ?? p.source}</span>{p.partNumber ? ` · ${p.partNumber}` : ''}</span>
                 <span className="count" title="Instances in the site and all lines">{p.uses}</span>
                 {p.placeable && (
-                  <button className="count" disabled={busy === p.id} title={`Place one at ${placeAt === 'showcase' ? 'the showcase area' : placeAt} and save it`}
+                  <button className="count" disabled={busy === p.id} title={`Place one at ${placeAt === 'site' ? 'the site area' : placeAt} and save it`}
                     onClick={() => act(p.id, async () => {
                       const r = await factory.actions.placePackage(p.id, placeAt);
                       factory.actions.select(r.id);
@@ -270,12 +267,10 @@ function Toggle({ k, label }) {
 export function ControlsPanel() {
   const factory = useUi((s) => s.factory);
   const view = useUi((s) => s.view);
-  const assist = useUi((s) => s.settings.assist);
   const cellSpeed = useUi((s) => s.cellSpeed);
   const labels = useUi((s) => s.labels);
   const selectedId = useUi((s) => s.selectedId);
   const imports = useUi((s) => s.imports);
-  const bike = useLive((s) => s.bike);
   const liveLines = useLive((s) => s.lines);
   const mqtt = useTags((s) => s.mqtt);
   const collapsed = useUi((s) => s.panels.controls);
@@ -291,28 +286,8 @@ export function ControlsPanel() {
       <button className="panel-title" onClick={() => setCollapsed(!collapsed)}>Smart Factory {collapsed ? '▸' : '▾'}</button>
       {!collapsed && (
         <div className="panel-body">
-          <Section title="Showcase bike">
-            <div className="row btns">
-              <button onClick={factory.actions.start}>▶ Ride</button>
-              <button onClick={factory.actions.stop}>■ Stop</button>
-            </div>
-            <label className="row">Assist level
-              <select value={assist} onChange={(e) => {
-                const v = Number(e.target.value);
-                useUi.setState((s) => ({ settings: { ...s.settings, assist: v } }));
-                factory.actions.set('assist', v);
-              }}>
-                {ASSIST.map((name, i) => <option key={name} value={i}>{name}</option>)}
-              </select>
-            </label>
-            <div className="row kv"><span>Status</span><b>{RIDE_STATE[bike.state]}</b></div>
-            <div className="row kv"><span>Speed · cadence</span><b>{bike.speed.toFixed(1)} km/h · {Math.round(bike.cadence)} rpm</b></div>
-            <div className="row kv"><span>Motor</span><b>{Math.round(bike.motorW)} W</b></div>
-            <div className="row kv"><span>Battery · range</span><b>{pct(bike.soc)} · {bike.rangeKm == null ? '—' : `${Math.round(bike.rangeKm)} km`}</b></div>
-            <Toggle k="cutaway" label="Battery cutaway" />
-          </Section>
           <Section title="View">
-            <select value={view} onChange={(e) => { useUi.setState({ view: e.target.value }); factory.actions.flyTo(e.target.value); }}>
+            <select value={view ?? ""} onChange={(e) => { useUi.setState({ view: e.target.value }); factory.actions.flyTo(e.target.value); }}>
               {Object.entries(factory.views).map(([id, v]) => <option key={id} value={id}>{v.name}</option>)}
             </select>
             <Toggle k="orbit" label="Orbit camera" />
@@ -355,7 +330,6 @@ export function ControlsPanel() {
           <Section title="Building" open={false}>
             <Toggle k="walls" label="Building walls" />
             <Toggle k="roof" label="Building roof" />
-            <Toggle k="mannequin" label="Mannequin (1.75 m)" />
           </Section>
           <Section title="Import 3D XML" open={false}>
             <ImportModel factory={factory} />
@@ -369,9 +343,7 @@ export function ControlsPanel() {
               {components.map(([id, name]) => <option key={id} value={id}>{name}</option>)}
             </select>
           </Section>
-          <div className="build muted small" title={`Branch ${__BUILD__.branch} · built ${__BUILD__.builtAt}${__BUILD__.uncommittedChanges ? ' · with uncommitted changes' : ''} · see CHANGELOG.md`}>
-            v{__BUILD__.version} · build {__BUILD__.commit}{__BUILD__.uncommittedChanges ? '+' : ''} · {__BUILD__.builtAt.slice(0, 16).replace('T', ' ')} UTC
-          </div>
+          <div className="build muted small" title="See CHANGELOG.md">v{__BUILD__.version}</div>
         </div>
       )}
     </aside>

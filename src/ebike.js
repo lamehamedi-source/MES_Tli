@@ -151,7 +151,7 @@ function saddleShape(m) {
   return g;
 }
 
-/** The battery pack: casing (cut open by the showcase cutaway) with the module, BMS and wiring inside (src/batteryGeometry.js). Long axis along X. */
+/** The battery pack: casing (a bike on display can cut it open) with the module, BMS and wiring inside (src/batteryGeometry.js). Long axis along X. */
 export function batteryPack({ cells = true } = {}) {
   const bm = batteryMaterials();
   const g = new THREE.Group();
@@ -168,7 +168,7 @@ export function batteryPack({ cells = true } = {}) {
 }
 
 /**
- * Build an e-bike. variant: 'city' | 'trekking'. detail 'full' (the showcase) or 'line' (lighter, for the line).
+ * Build an e-bike. variant: 'city' | 'trekking'. detail 'full' (a bike on display) or 'line' (lighter, for the line).
  * Returns { group, components (id → { meshes }), wheels, crank, materials, shellMaterials, battery }.
  */
 export function createEbike({ variant = 'trekking', shadows = true, detail = 'full' } = {}) {
@@ -338,7 +338,7 @@ export function createEbike({ variant = 'trekking', shadows = true, detail = 'fu
   }
   bat.inside.traverse((o) => { if (o.isMesh) o.castShadow = false; });
   const components = collectComponents(root);
-  // the materials in use, by name (the copies): the showcase lights the display and lamps and cuts the casing open
+  // the materials in use, by name (the copies): a bike on display can light the display and lamps and cut the casing open
   const named = (name) => {
     const out = new Set();
     root.traverse((o) => { if (o.isMesh && o.material.name === name) out.add(o.material); });

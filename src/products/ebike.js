@@ -24,8 +24,8 @@ function defineBike({ id, name, variant, partNumber, description, bom }) {
     id, kind: 'product', name, category: 'E-bikes', partNumber, description, bom,
     routing: EBIKE_ROUTING,
     params: {
-      // display: the showcase bike (whole, components selectable one by one, battery with its cells); build: a bike
-      // in work on the line
+      // display: a bike on display (full detail, battery with its cells; none in the sample site); build: a bike in
+      // work on the line (lighter)
       mode: { type: 'enum', options: ['display', 'build'], default: 'build' },
       shadows: { type: 'boolean', default: false },
       scale: { type: 'number', default: 1, min: 0.5, max: 3, label: 'Bike scale' },
@@ -43,18 +43,34 @@ function defineBike({ id, name, variant, partNumber, description, bom }) {
       const api = { bike, opsDone: -1, wheelLift: BB_HEIGHT * UNITS_PER_METER };
       if (mode === 'display') return { object, api, components: bike.components };
 
-      // in build: the bike is picked as a whole (an invisible box stands in), so drop the component ids
-      bike.group.traverse((o) => { if (o.isMesh) { delete o.userData.componentId; o.raycast = () => {}; } });
+      // in build: each installed component is picked on its own; an invisible box around the bike stands for the whole
+      // bike, picked instead of the components once setWhole(true) (the line does so at its last station)
       bike.group.traverse((o) => { if (o.isLineSegments) o.raycast = () => {}; });
+      const meshes = [];
+      bike.group.traverse((o) => { if (o.isMesh && o.userData.componentId) meshes.push(o); });
       const hb = new THREE.Mesh(new THREE.BoxGeometry(1.75, 1.1, 0.7), hitbox);
       hb.position.set(0.1, 0.2, 0);
       object.add(hb);
+      const none = () => {};
+      let whole = null;
       Object.assign(api, {
+        hitbox: hb,
+        componentMeshes: meshes,
+        /** Pick the bike as a whole (true) or component by component (false). */
+        setWhole(on) {
+          if (whole === on) return;
+          whole = on;
+          hb.raycast = on ? THREE.Mesh.prototype.raycast : none;
+          for (const m of meshes) m.raycast = on ? none : THREE.Mesh.prototype.raycast;
+        },
+        /** The components installed by the first n operations of the routing. */
+        installed: new Set(),
         /** Show the components installed by the first n operations of the routing (n = -1: just received). */
         setOpsDone(n) {
           if (api.opsDone === n) return;
           api.opsDone = n;
-          const installed = new Set();
+          const { installed } = api;
+          installed.clear();
           routing.slice(0, Math.max(1, n + 1)).forEach((op) => (op.installs ?? []).forEach((c) => installed.add(c)));
           for (const [cid, g] of bike.parts) g.visible = installed.has(cid);
         },

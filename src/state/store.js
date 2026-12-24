@@ -4,9 +4,9 @@ import { create } from 'zustand';
 
 /** UI: display settings, selections, panels. */
 export const useUi = create((set) => ({
-  settings: { cutaway: true, walls: true, roof: true, mannequin: true, orbit: false, fly: false, lineRunning: true, assist: 2 },
+  settings: { walls: true, roof: true, orbit: false, fly: false, lineRunning: true },
   cellSpeed: 3,
-  view: 'showcase',
+  view: null,           // the camera view chosen (null: the line monitored)
   labels: { orders: true, tags: true },
   selectedId: null,     // a component / station / AGV picked in the scene
   selectedOrder: null,  // a production order number
@@ -42,7 +42,6 @@ export const useLive = create(() => ({
   tick: 0,
   lineTime: 0,
   plan: null,           // the plan run's view (plan time, shift, per line: target, output, work-centre states)
-  bike: { state: 'off', speed: 0, cadence: 0, motorW: 0, soc: 1, rangeKm: null, assist: 2 },
   takt: null,
   lines: [],
   cell: null,

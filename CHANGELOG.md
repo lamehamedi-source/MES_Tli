@@ -3,13 +3,24 @@
 All notable changes to Smart Factory 3D, newest first. Versions follow [semantic versioning](https://semver.org)
 (0.x while the design is still moving). Each version lists the commits it contains.
 
-Every build is stamped with its version, commit and build time: shown at the bottom of the **Smart Factory** panel,
-and written to `version.json` next to `index.html` in the build output (`dist/`).
+Every build is stamped with its version (shown at the bottom of the **Smart Factory** panel) and build date, written to
+`version.json` next to `index.html` in the build output (`dist/`).
 
 To release: add your notes under **Unreleased**, then run `npm run release -- patch|minor|major`. This bumps the
 version in `package.json` and turns **Unreleased** into the new version's heading, with the date and commit range.
 
 ## Unreleased
+- **Showcase bike removed:** the display bike, its podium, the mannequin beside it, the **Showcase bike** panel section
+  (ride, assist level, charge and range, battery cutaway), its tag board and `bike.*` tags, and the "Showcase bike"
+  view. The app opens on the line monitored, and **Orbit camera** circles the line. Migration `2026-12-24-no-showcase`
+  brings existing databases over (podium and mannequin deactivated, displays and view taken out); saved preferences
+  for the removed settings are ignored. The sample MQTT topics now map the assembly line's next move and bikes in work.
+- **Components flow along the line:** on the assembly line each installed component of a bike is picked on its own,
+  with its part data, its own serial number, the bike and order it is on, and the operation and station that
+  installed it; the whole bike is picked only at station 7 (end-of-line test & packing), where it lights up whole.
+- **Less build information shown:** the panel footer shows the version only; `version.json` holds the version and build
+  date (no commit, branch or uncommitted-changes flag); `package.json` no longer links to the repository.
+- Placing an imported model or a package outside a work centre now says **Site area (in front of the lines)**.
 - **E-bike factory (sample data) replaces the LEAP lines.** The site is now **Voltaro E-Bikes (sample)**, a fictional
   brand, with two lines: the **e-bike assembly line** (7-station pulse line, City and Trekking models built mixed,
   takt 6 min on the plan clock, about 80 bikes a shift) and the **battery line** (6 work centres feeding station 6 with

@@ -129,7 +129,7 @@ export function resolveParams(pkg, params = {}) {
 /**
  * Create an instance: { id, packageId, kind, params, object, api, components }.
  * Every mesh is tagged with the instance id (for picking and data) unless the package tagged it itself, or
- * tagMeshes is false (an instance whose package tags its own components, like the showcase bike).
+ * tagMeshes is false (an instance whose package tags its own components, like a bike on display).
  */
 export function instantiate(packageId, { id, params, ctx = {}, tagMeshes = true } = {}) {
   const pkg = getPackage(packageId);

@@ -1,6 +1,5 @@
 import { defineConfig } from 'vite';
 import react from '@vitejs/plugin-react';
-import { execSync } from 'node:child_process';
 import { readFileSync } from 'node:fs';
 import { configFileMiddleware } from './server/configFile.mjs';
 import { factoryRepoMiddleware } from './server/factoryRepo.mjs';
@@ -9,14 +8,10 @@ import { peopleDbMiddleware } from './server/peopleDb.mjs';
 import { operationsDbMiddleware } from './server/operationsDb.mjs';
 import { personalizationMiddleware } from './server/personalization.mjs';
 
-// Build stamp: version (package.json), commit, and build time. Shown in the app and written to dist/version.json.
-const git = (cmd) => { try { return execSync(`git ${cmd}`, { stdio: ['ignore', 'pipe', 'ignore'] }).toString().trim(); } catch { return ''; } };
+// Build stamp: the version (package.json) and the build date. Shown in the app and written to dist/version.json.
 const BUILD = {
   version: JSON.parse(readFileSync(new URL('./package.json', import.meta.url))).version,
-  commit: git('rev-parse --short HEAD') || 'unknown',
-  branch: git('rev-parse --abbrev-ref HEAD') || 'unknown',
-  uncommittedChanges: git('status --porcelain') !== '',
-  builtAt: new Date().toISOString(),
+  builtAt: new Date().toISOString().slice(0, 10),
 };
 const buildStamp = () => ({
   name: 'build-stamp',

@@ -7,6 +7,7 @@
 import * as THREE from 'three';
 import { instantiate, getPackage } from '../catalog/index.js';
 import { pulseAt, esnOf, orderOf, modelIndexOf } from './schedule.js';
+import { productData } from '../products/index.js';
 
 /**
  * line: the line document. assets: the loaded instances (loadLayout). live: { setData, nameOf } from the factory.
@@ -38,9 +39,34 @@ export function createPulseLine({ line, assets, live }) {
     const carrier = assets.get(agvId);
     const pkg = modelOf(first[k].serial);
     const product = instantiate(pkg.id, { id: `${line.id}/unit-${k + 1}`, params: { mode: 'build' } });
+    // its components are picked one by one, as <unit>/<component> (the box around the bike stands for the whole)
+    for (const m of product.api.componentMeshes ?? []) m.userData.componentId = `${product.id}/${m.userData.componentId}`;
+    product.api.setWhole?.(false);
     carrier.api.mounts.carry.add(product.object);
-    return { k, agvId, carrier, product, pkg, state: null };
+    return { k, agvId, carrier, product, pkg, state: null, partsKey: null };
   });
+  // the operation (and station) that installs each component
+  const installOp = new Map(routing.flatMap((op, i) => (op.installs ?? []).map((c) => [c, i])));
+  const codeOf = (partNumber = '') => partNumber.split('-')[2] ?? 'PART';
+
+  /** The live data of the components installed on a bike (when its serial or build state changes). */
+  function partsData(x, serial, esn, orderNo) {
+    const key = `${serial}:${x.product.api.opsDone}`;
+    if (x.partsKey === key) return;
+    x.partsKey = key;
+    for (const cid of x.product.api.installed ?? []) {
+      const c = productData.components[cid];
+      if (!c) continue;
+      const i = installOp.get(cid);
+      setData(`${x.product.id}/${cid}`, {
+        name: c.name, kind: 'product', sample: true, section: c.section, partNumber: c.partNumber,
+        serialNumber: `DEMO-${codeOf(c.partNumber)}-${serial}`,
+        partOf: `${x.pkg.name} · ${esn}`, orderNo,
+        installedAt: i == null ? undefined : `${routing[i].op} ${routing[i].title} (${nameOf(line.workCenters[i])})`,
+        inspectionBooklet: c.inspectionBooklet, notes: c.notes,
+      });
+    }
+  }
 
   let last = pulseAt(line, 0);
   function update(t, dt) {
@@ -58,6 +84,9 @@ export function createPulseLine({ line, assets, live }) {
 
       const wc = slot >= 0 ? line.workCenters[slot] : null;
       const esn = esnOf(mes, serial);
+      // the whole bike is picked at the last station only (while it is docked there); before, its components
+      x.product.api.setWhole?.(slot === lastSlot && !p.moving);
+      partsData(x, serial, esn, orderOf(mes, serial));
       x.state = {
         lineId: line.id, agvId: x.agvId, productId: x.product.id, model: x.pkg.name, packageId: x.pkg.id, serial, esn, orderNo: orderOf(mes, serial),
         slot, moving: p.moving, travel: p.travel, progress: p.progress, stage: opsDone,
@@ -82,8 +111,25 @@ export function createPulseLine({ line, assets, live }) {
     }
   }
 
+  /**
+   * Register each bike as a whole in the inspector's components (from its component parts, so the whole bike lights
+   * up when hovered or selected). components: the map from collectComponents, with the parts already in it.
+   */
+  function registerWhole(components) {
+    for (const x of products) {
+      const own = components.get(x.product.id) ?? { meshes: [], materials: new Map() };
+      const whole = { meshes: [...own.meshes], materials: new Map(own.materials) };
+      for (const [id, c] of components) {
+        if (!id.startsWith(`${x.product.id}/`)) continue;
+        whole.meshes.push(...c.meshes);
+        for (const [k, v] of c.materials) whole.materials.set(`${id}:${k.uuid}`, v);
+      }
+      components.set(x.product.id, whole);
+    }
+  }
+
   return {
-    id: line.id, type: 'pulse', line, stations, update,
+    id: line.id, type: 'pulse', line, stations, update, registerWhole,
     carriers: new Set(line.carriers),
     // the bikes on the line: each product (the order data belongs to it), the AGV carrying it, and live state
     products: products.map((x) => ({ lineId: line.id, agvId: x.agvId, productId: x.product.id, object: x.product.object, state: () => x.state })),

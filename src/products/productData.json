@@ -1,5 +1,5 @@
 {
-  "_comment": "Sample data for the showcase bike's components. Replace the values with real records and the links with real URLs. Keys must match the component ids in src/ebike.js.",
+  "_comment": "Sample data for the e-bike components (shown when a component is picked on a bike on the line). Replace the values with real records and the links with real URLs. Keys must match the component ids in src/ebike.js.",
   "components": {
     "frame": {
       "name": "Frame (aluminium 6061)",

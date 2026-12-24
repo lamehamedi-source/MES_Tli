@@ -6,21 +6,11 @@ import { partSerial } from './mockMes.js';
 
 const clock = (sec) => `${Math.floor(sec / 60)}:${String(Math.floor(sec % 60)).padStart(2, '0')}`;
 
-const ASSIST = ['Off', 'Eco', 'Tour', 'Sport', 'Turbo'];
-
 /** Simulated tags from a live snapshot. */
 export function ingestSimulated(snap) {
   const now = Date.now();
   const v = {};
   const put = (id, value) => { v[id] = { value, quality: 'good', ts: now, source: 'simulated' }; };
-  const b = snap.bike;
-  put('bike.state', { off: 'Parked', starting: 'Starting off', riding: 'Riding', stopping: 'Braking' }[b.state]);
-  put('bike.assist', ASSIST[b.assist] ?? '—');
-  put('bike.speed', b.speed);
-  put('bike.cadence', b.cadence);
-  put('bike.motor', b.motorW);
-  put('bike.soc', b.soc * 100);
-  put('bike.range', b.rangeKm ?? '—');
   // each pulse line shown: its pulse and work in progress (tags <tagPrefix>.*), and each of its work centres
   const mesLines = useOrders.getState().lines;
   for (const l of snap.lines.filter((x) => x.type === 'pulse')) {

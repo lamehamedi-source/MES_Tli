@@ -602,3 +602,32 @@ addMigration('2026-12-23-ebike-factory', (d) => {
   notes.push('site settings and site equipment from site.json');
   return notes.join('; ');
 });
+
+// The showcase bike is removed: its podium and the mannequin beside it are deactivated (kept, not deleted), the site
+// has no product on display, and its "Showcase bike" camera view goes.
+const SHOWCASE_EQ = ['showcase-podium', 'showcase-mannequin'];
+addMigration('2026-12-24-no-showcase', (d) => {
+  const t = now();
+  const notes = [];
+  for (const id of SHOWCASE_EQ) {
+    const row = getEq(d, id);
+    if (!row?.active) continue;
+    d.prepare('UPDATE equipment SET active = 0, removed_at = ?, updated_at = ? WHERE id = ?').run(t, t, id);
+    audit(d, { actor: 'migration', table: 'equipment', rowId: id, action: 'remove', before: rowOut.eq(row), after: null });
+    notes.push(`${id} off`);
+  }
+  const setting = (key, change) => {
+    const row = d.prepare('SELECT value FROM site_settings WHERE key = ?').get(key);
+    if (!row) return;
+    const before = JSON.parse(row.value);
+    const after = change(before);
+    if (JSON.stringify(after) === row.value) return;
+    d.prepare('UPDATE site_settings SET value = ?, updated_at = ? WHERE key = ?').run(JSON.stringify(after), t, key);
+    audit(d, { actor: 'migration', table: 'site_settings', rowId: key, action: 'update', before, after });
+    notes.push(`${key} updated`);
+  };
+  setting('displays', (v) => (v ?? []).filter((x) => x.id !== 'showcase-bike'));
+  setting('views', (v) => Object.fromEntries(Object.entries(v ?? {}).filter(([k]) => k !== 'showcase')));
+  setting('_comment', (v) => (typeof v === 'string' ? v.replace('(this file: building, showcase, the list of lines)', '(this file: building, products on display, camera views, the list of lines)') : v));
+  return notes.length ? notes.join('; ') : 'already in the data';
+});

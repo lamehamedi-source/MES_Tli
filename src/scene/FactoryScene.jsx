@@ -38,7 +38,7 @@ export function chooseLine(id) {
   const url = new URL(location.href);
   url.searchParams.set('line', id);
   history.replaceState(null, '', url);
-  useUi.setState({ lineSelection: id, selectedId: null, selectedOrder: null, view: 'showcase' });
+  useUi.setState({ lineSelection: id, selectedId: null, selectedOrder: null, view: null });
 }
 
 export function FactoryScene() {
@@ -84,12 +84,11 @@ export function FactoryScene() {
     // the settings chosen in the panel carry over to the new factory
     for (const [k, v] of Object.entries(useUi.getState().settings)) f.actions.set(k, v);
     f.actions.setCellSpeed(useUi.getState().cellSpeed);
-    // the first build starts at the showcase bike; after choosing a line, the camera flies to it
-    if (built++ > 0) {
-      const view = f.lineIds.length === 1 ? `line:${f.lineIds[0]}` : 'overview';
-      useUi.setState({ view });
-      f.actions.flyTo(view);
-    }
+    // the camera starts on the line monitored (the overview for all lines); after choosing another line, it flies there
+    const view = f.actions.homeView();
+    useUi.setState({ view });
+    if (built++ > 0) f.actions.flyTo(view);
+    else f.actions.jumpTo(view);
     f.inspector.onSelect((id) => {
       useUi.setState({ selectedId: id });
       // picking a station flies the camera to it

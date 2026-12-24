@@ -1,9 +1,9 @@
 // The smart-factory scene, built OIP-style from the factory repository on the server (public/factory): the site
-// (building, showcase), the production lines chosen to monitor (each line file holds its asset instances, its flow
+// (building, any products on display), the production lines chosen to monitor (each line file holds its asset instances, its flow
 // and its MES numbering) and the package catalog. Assets are placed from the line files; products (e-bikes, battery
 // parts, the module in the weld cell) are created by the line simulations and put on the assets' mount points.
 // React Three Fiber owns the scene. React renders and drives the frame loop; this module keeps
-// the scene's own logic (showcase ride simulation, line time, camera flights, picking) and exposes actions and state.
+// the scene's own logic (line time, camera flights, picking) and exposes actions and state.
 import * as THREE from 'three';
 import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
 import { createInspector } from '../inspector.js';
@@ -22,18 +22,6 @@ import { STATUS, statusText } from '../operations/status.js';
 
 // Scale: 1 scene unit is 1.1 m.
 export const UNITS_PER_METER = 1 / 1.1;
-
-/** The showcase bike's assist levels: name, motor support (× rider power), top speed, consumption (Wh/km). */
-export const ASSIST = [
-  { name: 'Off', support: 0, speed: 17, whPerKm: 0 },
-  { name: 'Eco', support: 0.6, speed: 21, whPerKm: 5 },
-  { name: 'Tour', support: 1.4, speed: 23.5, whPerKm: 8 },
-  { name: 'Sport', support: 2.4, speed: 25, whPerKm: 11 },
-  { name: 'Turbo', support: 3.4, speed: 25, whPerKm: 15 },
-];
-const BATTERY_WH = 540;
-const RIDER_W = 120;
-const WHEEL_R = 0.351; // m
 
 /** Instances added in the app: imported models and packages placed from the catalog. */
 export const isAdded = (id) => /^(imported|placed)-\d+$/.test(id);
@@ -89,12 +77,14 @@ export function createFactory({ scene, gl, camera, getControls, repo, selection,
   };
   const live = { setData, nameOf, get: (id) => data[id] };
 
-  // Showcase bike: a product instance on display (riding toward world +X, on rollers).
-  const display = site.displays[0];
-  const showcase = instantiate(display.product, { id: display.id, params: display.params, tagMeshes: false });
-  showcase.object.position.fromArray(display.position);
-  add(showcase.object);
-  const bike = showcase.api.bike;
+  // Products on display (site.json "displays", none in the sample): placed as they are, their components pickable.
+  const shown = (site.displays ?? []).filter((d) => hasPackage(d.product)).map((d) => {
+    const inst = instantiate(d.product, { id: d.id, params: d.params, tagMeshes: false });
+    inst.object.position.fromArray(d.position);
+    inst.object.traverse((o) => { if (o.isMesh && o.userData.componentId) o.userData.componentId = `${d.id}/${o.userData.componentId}`; });
+    add(inst.object);
+    return inst;
+  });
 
   // The factory: the site's asset instances and those of the lines shown. Instances of packages that could not be
   // loaded (an imported model whose file is missing) are left out and reported.
@@ -121,7 +111,6 @@ export function createFactory({ scene, gl, camera, getControls, repo, selection,
   });
   add(assets.root);
   const building = assets.get('building').api;
-  const mannequin = assets.get('showcase-mannequin');
 
   // the line simulations: a feeder line works for the units of the line it feeds, shown or not
   const sims = docs.map((doc) => (doc.type === 'pulse'
@@ -159,15 +148,16 @@ export function createFactory({ scene, gl, camera, getControls, repo, selection,
     }
   }
 
-  // Cutaway removes the half of the battery casing facing the default camera (z > 0), showing the cells inside.
-  const cutPlane = new THREE.Plane(new THREE.Vector3(0, 0, -1), display.position[2] ?? 0);
-  const settings = { cutaway: true, walls: true, roof: true, mannequin: true, orbit: false, fly: false, lineRunning: true, assist: 2 };
+  const settings = { walls: true, roof: true, orbit: false, fly: false, lineRunning: true };
 
-  // pickable things: the showcase bike's components, and every asset and product instance on the lines
-  const components = new Map([...bike.components, ...collectComponents(assets.root)]);
-  const inspector = createInspector({ camera, renderer: gl, roots: [bike.group, assets.root], components, data, panel: false });
+  // pickable things: every asset and product instance on the lines (the bikes component by component, and whole at
+  // the last station), and any product on display
+  const components = new Map([...collectComponents(assets.root), ...shown.flatMap((x) => [...collectComponents(x.object)])]);
+  for (const l of pulseSims) l.registerWhole(components);
+  for (const d of site.displays ?? []) for (const [cid, c] of Object.entries(productData.components)) if (components.has(`${d.id}/${cid}`)) data[`${d.id}/${cid}`] = { kind: 'product', ...c };
+  const inspector = createInspector({ camera, renderer: gl, roots: [assets.root, ...shown.map((x) => x.object)], components, data, panel: false });
 
-  // Camera views: the site's (showcase, overview), each line shown, each work centre.
+  // Camera views: the site's (the overview), each line shown, each work centre.
   const v3 = (xs) => new THREE.Vector3().fromArray(xs);
   const views = {};
   for (const [id, v] of Object.entries(site.views ?? {})) views[id] = { name: v.name, pos: v3(v.pos), target: v3(v.target) };
@@ -245,31 +235,6 @@ export function createFactory({ scene, gl, camera, getControls, repo, selection,
     flight = { t: 0, fromPos: camera.position.clone(), fromTarget: controls.target.clone(), pos: new THREE.Vector3(p.x - 3.2, 2.4, p.z + 7), target: p.clone() };
   }
 
-  // Showcase ride (the bike on rollers): the rider pedals, the motor adds its support for the assist level; speed,
-  // cadence and motor power ease toward their targets. The battery drains 20 times faster than on the road (and refills
-  // when nearly empty), so the charge and range move while you watch.
-  const sim = { state: 'starting', speed: 0, cadence: 0, motorW: 0, soc: 0.86 };
-  const approach = (x, target, tau, dt) => x + (target - x) * (1 - Math.exp(-dt / tau));
-  function stepSim(dt) {
-    const lvl = ASSIST[settings.assist] ?? ASSIST[0];
-    let speedT = 0, cadenceT = 0, motorT = 0;
-    if (sim.state === 'starting' || sim.state === 'riding') {
-      speedT = lvl.speed; cadenceT = 62 + 4 * settings.assist; motorT = Math.min(600, RIDER_W * lvl.support * (sim.speed < 24.5 ? 1 : 0.4));
-      if (sim.state === 'starting' && sim.speed > 5) sim.state = 'riding';
-    } else if (sim.state === 'stopping' && sim.speed < 0.2) {
-      sim.state = 'off';
-    }
-    sim.speed = approach(sim.speed, speedT, sim.state === 'stopping' ? 1.6 : 2.5, dt);
-    sim.cadence = approach(sim.cadence, cadenceT, 0.8, dt);
-    sim.motorW = approach(sim.motorW, motorT, 0.6, dt);
-    sim.soc -= (sim.motorW * dt * 20) / 3600 / BATTERY_WH;
-    if (sim.soc < 0.05) sim.soc = 1;
-  }
-  const rangeKm = () => {
-    const lvl = ASSIST[settings.assist];
-    return lvl?.whPerKm ? (sim.soc * BATTERY_WH) / lvl.whPerKm : null;
-  };
-
   // ---- instances added in the app (imported 3D XML models, packages placed from the catalog) ----
   // Every instance id in the repository, shown or not (ids must stay unique across the site and all lines).
   const allEntries = () => [...site.assets, ...Object.values(repo.lines).flatMap((d) => d.assets)];
@@ -280,9 +245,9 @@ export function createFactory({ scene, gl, camera, getControls, repo, selection,
     return `${prefix}-${n}`;
   }
   const docOf = (file) => (file === 'site.json' ? site : repo.lines[file.replace(/^lines\/|\.json$/g, '')]);
-  /** Where an instance placed at a work centre (or the showcase area) goes: its line's file, or the site's. */
+  /** Where an instance placed at a work centre (or the site area) goes: its line's file, or the site's. */
   function placement(packageId, placeAt) {
-    const bay = placeAt && placeAt !== 'showcase' ? placeAt : null;
+    const bay = placeAt && placeAt !== 'site' ? placeAt : null;
     const k = [...assets.instances.values()].filter((x) => isAdded(x.id) && x.parent === bay).length;
     const id = nextInstanceId(getPackage(packageId).source === 'imported' ? 'imported' : 'placed');
     const entry = bay
@@ -304,7 +269,7 @@ export function createFactory({ scene, gl, camera, getControls, repo, selection,
       for (const m of c.materials.values()) m.userData.baseColor = m.color.clone();
       components.set(cid, c);
     }
-    const where = entry.parent ? nameOf(entry.parent) : 'Showcase area';
+    const where = entry.parent ? nameOf(entry.parent) : 'Site area';
     const report = importReports[pkg.id] ?? pkg.manifest?.report;
     data[entry.id] = {
       name: `${pkg.name}${pkg.source === 'imported' ? ' (imported)' : ''}`, kind: pkg.kind, package: pkg.id, location: where,
@@ -322,7 +287,7 @@ export function createFactory({ scene, gl, camera, getControls, repo, selection,
     const pkg = inst.package;
     const report = importReports[pkg.id] ?? pkg.manifest?.report;
     data[a.id] = {
-      name: `${pkg.name}${pkg.source === 'imported' ? ' (imported)' : ''}`, kind: pkg.kind, package: pkg.id, location: a.parent ? nameOf(a.parent) : 'Showcase area',
+      name: `${pkg.name}${pkg.source === 'imported' ? ' (imported)' : ''}`, kind: pkg.kind, package: pkg.id, location: a.parent ? nameOf(a.parent) : 'Site area',
       description: [pkg.description, report ? `${report.parts} parts, ${Math.round(report.triangles).toLocaleString()} triangles, ${report.sizeMeters.join(' × ')} m.` : ''].join(' ').trim(),
       structure: report?.structure, notes: report?.warnings?.length ? report.warnings.join(' ') : undefined,
     };
@@ -357,14 +322,11 @@ export function createFactory({ scene, gl, camera, getControls, repo, selection,
   const usesOf = (packageId) => allEntries().filter((a) => a.packageId === packageId).length;
 
   const actions = {
-    start() { if (sim.state === 'off' || sim.state === 'stopping') sim.state = 'starting'; },
-    stop() { if (sim.state !== 'off') sim.state = 'stopping'; },
     set(key, value) {
+      if (!(key in settings)) return;
       settings[key] = value;
-      if (key === 'cutaway') for (const m of bike.shellMaterials) m.clippingPlanes = value ? [cutPlane] : [];
       if (key === 'walls') building.options.walls = value;
       if (key === 'roof') building.options.roof = value;
-      if (key === 'mannequin') mannequin.object.visible = value;
       if (key === 'fly') fly.setSwitch(value);
       if (key === 'orbit') { const c = getControls(); if (c) { c.autoRotate = value; c.autoRotateSpeed = 0.8; } }
     },
@@ -374,9 +336,20 @@ export function createFactory({ scene, gl, camera, getControls, repo, selection,
     flyToSelected,
     topView,
     home() { flyTo(homeView()); },
+    /** The view of the line monitored (or the overview), and putting the camera there at once (no flight). */
+    homeView,
+    jumpTo(id) {
+      const v = views[id];
+      const controls = getControls();
+      if (!v || !controls) { flyTo(id); return; }
+      flight = null;
+      camera.position.copy(v.pos);
+      controls.target.copy(v.target);
+      controls.update();
+    },
     select(id) { inspector.select(id || null); },
     /**
-     * Import a 3D XML file as a catalog package and place one instance (at a work centre, or in the showcase area).
+     * Import a 3D XML file as a catalog package and place one instance (at a work centre, or in the site area).
      * Saved to the server: the model (models/), the package manifest (packages/) and the instance (its line's file,
      * or site.json). Returns the import report and where it was saved.
      */
@@ -389,7 +362,7 @@ export function createFactory({ scene, gl, camera, getControls, repo, selection,
       const { id, file: docFile, saved } = await addInstance(pkg.id, placeAt);
       return { id, ...report, file: docFile, ...savedTo([rModel, rPkg, saved]) };
     },
-    /** Place an instance of a catalog package at a work centre (or the showcase area), and save it. */
+    /** Place an instance of a catalog package at a work centre (or the site area), and save it. */
     async placePackage(packageId, placeAt) {
       if (!hasPackage(packageId)) {
         const { problems: p } = await loadImported(repo, [[{ packageId }]], importReports);
@@ -445,20 +418,8 @@ export function createFactory({ scene, gl, camera, getControls, repo, selection,
       }));
     },
   };
-  actions.set('cutaway', true);
 
-  let elapsed = 0;
   function update(dt) {
-    elapsed += dt;
-    stepSim(dt);
-    const wheelTurn = ((sim.speed / 3.6) / WHEEL_R) * dt;
-    for (const w of bike.wheels) w.rotation.z -= wheelTurn;
-    bike.crank.rotation.z -= ((sim.cadence * Math.PI * 2) / 60) * dt;
-    const on = sim.state !== 'off' ? 1 : 0;
-    for (const m of bike.screens) m.emissiveIntensity = 0.12 * on;
-    for (const m of bike.lamps) m.emissiveIntensity = 1.6 * on;
-    for (const m of bike.tailLamps) m.emissiveIntensity = 1.4 * on;
-    mannequin.api.update(elapsed);
     if (settings.lineRunning) {
       lineTime += dt;
       if (plan) lineTime = plan.skipOffShift(lineTime);
@@ -512,7 +473,6 @@ export function createFactory({ scene, gl, camera, getControls, repo, selection,
     const lines = sims.map((l) => l.snapshot());
     const pulse = lines.filter((l) => l.type === 'pulse');
     return {
-      bike: { state: sim.state, speed: sim.speed, cadence: sim.cadence, motorW: sim.motorW, soc: sim.soc, rangeKm: rangeKm(), assist: settings.assist },
       lineTime,
       plan: planView,
       lines,
@@ -525,7 +485,7 @@ export function createFactory({ scene, gl, camera, getControls, repo, selection,
   }
 
   return {
-    update, snapshot, actions, settings, views, data, components, inspector, fly, bike, assets, repo, selection, plan,
+    update, snapshot, actions, settings, views, data, components, inspector, fly, assets, repo, selection, plan,
     lineIds, problems, changed,
     lines: docs,
     cell,
@@ -536,7 +496,7 @@ export function createFactory({ scene, gl, camera, getControls, repo, selection,
     buildingReady: building.ready.then((r) => ({ ...r, textureFailures: building.textureFailures })),
     dispose() {
       for (const o of added) scene.remove(o);
-      for (const root of [assets.root, showcase.object]) root.traverse((o) => o.geometry?.dispose());
+      for (const root of [assets.root, ...shown.map((x) => x.object)]) root.traverse((o) => o.geometry?.dispose());
       pmrem.dispose();
       inspector.dispose();
       fly.dispose();

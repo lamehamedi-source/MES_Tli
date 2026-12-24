@@ -11,17 +11,9 @@
     "export:factory": "node scripts/export-factory.mjs",
     "release": "node scripts/release.mjs"
   },
-  "repository": {
-    "type": "git",
-    "url": "git+https://github.com/lamehamedi-source/MES_Tli.git"
-  },
   "keywords": [],
   "author": "",
   "license": "ISC",
-  "bugs": {
-    "url": "https://github.com/lamehamedi-source/MES_Tli/issues"
-  },
-  "homepage": "https://github.com/lamehamedi-source/MES_Tli#readme",
   "dependencies": {
     "@react-three/drei": "^10.7.9",
     "@react-three/fiber": "^9.8.2",

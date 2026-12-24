@@ -1,5 +1,5 @@
-// Hover and click on the showcase bike's components and the line's assets and products to see their data (name, part and
-// serial numbers, inspection dates, link to the inspection booklet).
+// Hover and click on the line's assets and products (the bikes' components, battery parts) to see their data (name, part
+// and serial numbers, where a component was installed, link to its service manual).
 import * as THREE from 'three';
 
 const HOVER = new THREE.Color(0x4fc3ff);
@@ -26,6 +26,8 @@ export const FIELDS = [
   ['tooling', 'Tooling'],
   ['weldProgram', 'Weld program'],
   ['partOf', 'Part of'],
+  ['orderNo', 'Production order'],
+  ['installedAt', 'Installed at'],
   ['reference', 'Reference (part number)'],
   ['structure', 'Product structure'],
   ['tasks', 'Tasks'],
@@ -94,12 +96,18 @@ export function createInspector({ camera, renderer, roots, components, data, pan
     return !planes || planes.every((p) => p.distanceToPoint(hit.point) >= 0);
   }
 
+  // A mesh counts only if it and all its parents are visible (a bike's components not yet installed are hidden).
+  function shown(o) {
+    for (; o; o = o.parent) if (!o.visible) return false;
+    return true;
+  }
+
   function pick(clientX, clientY) {
     const rect = renderer.domElement.getBoundingClientRect();
     ndc.set(((clientX - rect.left) / rect.width) * 2 - 1, -((clientY - rect.top) / rect.height) * 2 + 1);
     raycaster.setFromCamera(ndc, camera);
     for (const hit of raycaster.intersectObjects(roots, true)) {
-      if (!hit.object.isMesh || !hit.object.visible || !visibleAt(hit)) continue;
+      if (!hit.object.isMesh || !shown(hit.object) || !visibleAt(hit)) continue;
       // The first visible surface decides: untagged parts (like the hub) block picks behind them.
       return hit.object.userData.componentId ?? null;
     }

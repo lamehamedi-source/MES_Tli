@@ -11,7 +11,7 @@ npm run build   # production build into dist/
 The app is React with [React Three Fiber](https://r3f.docs.pmnd.rs/) (`src/App.jsx`): the 3D factory renders in an
 R3F canvas, and production-order data and live tags are shown on the products and equipment in the scene and in
 panels. The sample factory is **Voltaro E-Bikes (sample)**, a fictional brand: an e-bike assembly line fed by a
-battery line, and a showcase e-bike in front of them. The bikes, battery parts and equipment are built procedurally
+battery line. The bikes, battery parts and equipment are built procedurally
 from three.js primitives (`src/ebike.js`, `src/batteryGeometry.js`, `src/catalog/assets/`). All designs, part
 numbers and figures are sample data, not any manufacturer's.
 
@@ -39,8 +39,7 @@ numbers and figures are sample data, not any manufacturer's.
   unit, decimals), which board lists them and where each board is anchored (a station or a world position). Each row
   shows value, unit and quality (green good, amber stale, red no value) and the board shows its source (SIM or LIVE).
   Add a tag and a board there to show new data without code changes.
-- **Tags.** Simulated from the scene (`src/state/tags.js`): the showcase bike (state, assist level, speed, cadence,
-  motor power, battery charge, range), the pulse countdown and bikes in work, each station's state, order, bike and
+- **Tags.** Simulated from the scene (`src/state/tags.js`): the pulse countdown and bikes in work, each station's state, order, bike and
   work progress, and the weld cell's phase, strip, spots welded, weld current, electrode force and program time.
 - **Factory configuration (`rtfdt.xml`).** The MQTT server, topics and data settings live in
   [`public/config/rtfdt.xml`](public/config/rtfdt.xml), loaded at start and edited in the **Factory configuration**
@@ -58,25 +57,17 @@ numbers and figures are sample data, not any manufacturer's.
   and says so. It can also import an XML file, show and copy the XML, and reload the file. `?mqtt=ws://…` in the URL
   still overrides the server URL. The published page cannot open connections to other servers, so it shows simulated
   data.
-- **Panels (right).** Showcase bike, views, data display, lines (pulse, weld program speed and listing), operations,
-  people, building and component selection. Clicking a component in the scene opens its details at the bottom right.
+- **Panels (right).** Views, data display, lines (pulse, weld program speed and listing), operations, people, building
+  and component selection. Clicking something in the scene opens its details at the bottom right.
 
-It starts itself when the page loads. The **Showcase bike** section has:
-
-- **Ride / Stop**: the bike rides on rollers on its podium: the wheels and crank turn, the display and lights come on,
-  and it slows down again on Stop.
-- **Assist level**: Off, Eco, Tour, Sport or Turbo. Each level sets the motor support, the speed reached and the
-  energy used per km; the panel shows speed, cadence, motor power, battery charge and the range left (540 Wh pack).
-  The charge runs down 20 times faster than real riding, so it shows, and refills below 5 %.
-- **Battery cutaway**: opens the side of the battery casing to show the cells, BMS and wiring inside.
-- **Mannequin (1.75 m)** (Building section): a wooden artist's mannequin beside the bike for scale
-  (`src/mannequin.js`).
-- **Orbit camera** (View section): slowly circles the bike.
+It starts itself when the page loads, on the line monitored (the overview for **All lines**). **Orbit camera** (View
+section) slowly circles the line.
 
 ## Versions and changes
 
-See [`CHANGELOG.md`](CHANGELOG.md) for every version and its commits. Each build shows its version, commit and
-build time at the bottom of the **Smart Factory** panel and writes them to `version.json` in `dist/`. To release a
+See [`CHANGELOG.md`](CHANGELOG.md) for every version and its commits. Each build shows its version at the bottom of
+the **Smart Factory** panel and writes the version and build date to `version.json` in `dist/` (nothing about the
+repository, branch or commit). To release a
 version: `npm run release -- patch|minor|major`.
 
 ## Factory model: production lines, catalog and files on the server
@@ -87,7 +78,7 @@ it makes kept apart. Everything that describes the factory is stored on the serv
 
 | File | What |
 |---|---|
-| [`site.json`](public/factory/site.json) | The site: building, showcase bike and its podium, camera views, the **list of production lines** and the default line (`defaultLine`). |
+| [`site.json`](public/factory/site.json) | The site: building, products on display (`displays`, none in the sample), camera views, the **list of production lines** and the default line (`defaultLine`). |
 | [`lines/<id>.json`](public/factory/lines) | One **production line** each: its type (`pulse` or `feeder`), product, work centres in routing order, carriers, takt, MES numbering (`mes`: serial and order prefixes, units per order, number of models built mixed), the data of its work centres (`workCenterData`) and its **asset instances**, one per line `{ id, packageId, params, position, rotationY, parent }`. |
 | [`packages/<id>.json`](public/factory/packages) | The **package catalog**: one manifest per package (assets and products: name, category, param schema, tags, mounts, and for products part number, BOM and routing). [`index.json`](public/factory/packages/index.json) lists them; the server keeps it up to date. |
 | [`models/`](public/factory/models) | The 3D files (3D XML) of imported packages. |
@@ -97,7 +88,7 @@ models mixed; `products` in its file lists the models) and the **battery line** 
 pack for each bike of the assembly line, with a robot welding cell).
 
 **Choosing the line to monitor.** The **Monitoring** picker at the top lists the site's lines and **All lines**. The
-app builds only the chosen line's assets and simulation (plus the building and the showcase), and the production
+app builds only the chosen line's assets and simulation (plus the building), and the production
 orders, labels and tag boards are those of that line. The choice is kept for the browser session and in the URL
 (`?line=ebike-battery`, `?line=all`). A feeder line shown on its own still works for the bikes of the line it feeds:
 both follow the same pulse schedule ([`src/sim/schedule.js`](src/sim/schedule.js)), computed from the fed line's file.
@@ -117,7 +108,7 @@ instances and put them on the assets' mount points (AGV `carry`, assembly table 
 
 The **Catalog (server)** section lists every package with where it comes from (built-in, server, imported) and how
 many instances use it across all lines. **Place** adds an instance of an asset (or an imported model) at a work centre
-of the lines shown and saves it to that line's file (or to `site.json` for the showcase area); **Delete** removes an
+of the lines shown and saves it to that line's file (or to `site.json` for the site area in front of the lines); **Delete** removes an
 imported package no instance uses (manifest and model file).
 
 **Saving.** Where the app's server has its database (`npm run dev`, `preview` or `serve`), the site and lines are
@@ -324,7 +315,8 @@ For example, `2026-12-23-ebike-factory`, `2026-12-23-ebike-people` and `2026-12-
 earlier sample lines (an aircraft-engine factory) with the e-bike lines in an existing database: the old lines, work
 centres and equipment are deactivated (kept, not deleted), the new lines are added from their files, and the people
 and operations data follow `people.json` and `operations.json` (same employees, new crews, roles, qualifications,
-targets, stops, buffers, stock and demand).
+targets, stops, buffers, stock and demand). `2026-12-24-no-showcase` removes the showcase bike: its podium and the
+mannequin beside it are deactivated, and the site's displays and the "Showcase bike" camera view are taken out.
 
 ## User preferences (database table `personalization`)
 
@@ -344,7 +336,7 @@ The primary key is (`user_id`, `pref_key`): one row per user and preference. Sav
 | Key | What |
 |---|---|
 | `line` | The line monitored. |
-| `settings` | The display toggles and the showcase bike's assist level. |
+| `settings` | The display toggles. |
 | `labels` | The data shown in the scene. |
 | `cellSpeed` | The weld program speed. |
 | `panels` | Which panels are collapsed. |
@@ -375,7 +367,7 @@ are kept in the browser for the session.
 ## Importing 3D XML (CATIA / 3DEXPERIENCE / SOLIDWORKS)
 
 **Import 3D XML** in the controls loads a `.3dxml` file into the catalog as a new package, either a **product** or a
-**factory asset**, and places one instance in the showcase area or on a work centre's bay. The importer
+**factory asset**, and places one instance in the site area (in front of the lines) or on a work centre's bay. The importer
 ([`src/importers/threeDxml.js`](src/importers/threeDxml.js)) reads:
 
 - the ZIP archive and its `Manifest.xml`, the product structure (`Reference3D`, `Instance3D` with `RelativeMatrix`,
@@ -391,17 +383,24 @@ warnings and imported without geometry.
 
 **Imports are saved on the server.** The file goes to `public/factory/models/`, the new package's manifest to
 `public/factory/packages/` (kind, units, Z up, file) and the instance to the file of the line whose work centre it was
-placed at (or `site.json` for the showcase area), so the model is there again after a reload, like the built-in
+placed at (or `site.json` for the site area), so the model is there again after a reload, like the built-in
 equipment. **Remove** in the Import section takes the instance out of the scene and its file; the package stays in the
 catalog (place it again, or delete it there once no instance uses it).
 
 ## Component data
 
-Hover over a part to see its name and serial number; click it (or pick it in the **Component** dropdown) to open a panel with its details and a link to its service manual. Press Esc or click empty space to close it.
+On the assembly line, **the components flow along the line and are picked one by one**; **the whole bike is picked
+only at the last station** (7, end-of-line test & packing), while it is docked there. Hover over a component to see its
+name and serial number; click it (or pick it in the **Component** dropdown) to open a panel with its details and a link
+to its service manual. Press Esc or click empty space to close it. Only the components already installed show and can
+be picked: frame, fork and kickstand from station 1, then motor and harness, wheels and cassette, crankset, chain and
+rear derailleur, brakes, cockpit, display, lights and saddle, and the battery, fenders and rack. Each component's panel
+shows its part data and, live, its own serial number (its code and the bike's serial, for example `DEMO-DU85-…` for the
+motor), the bike and production order it is on, and the operation and station that installed it. At station 7 a click
+anywhere on the bike picks the whole bike (frame number, order, model, build state) and the whole bike lights up. The
+AGV under a bike is picked on its own.
 
-The showcase bike is split into its components: frame, fork, motor, harness, front and rear wheels, crankset, chain, cassette, rear derailleur, brakes, cockpit, display, saddle, battery, lights, fenders, rack and kickstand.
-
-The data lives in [`src/products/productData.json`](src/products/productData.json), keyed by component id. Each entry can have `name`, `section`, `partNumber`, `serialNumber`, `status`, `lastInspection`, `nextInspectionDue`, `notes` and `inspectionBooklet` (the service manual URL). **The current values are sample data** (marked `DEMO-`, and links pointing to `example.com`). Replace them with your real records and manual URLs.
+The part data lives in [`src/products/productData.json`](src/products/productData.json), keyed by component id. Each entry can have `name`, `section`, `partNumber`, `notes` and `inspectionBooklet` (the service manual URL); the serial number, bike, order and installing operation come from the line. **The current values are sample data** (marked `DEMO-`, and links pointing to `example.com`). Replace them with your real records and manual URLs.
 
 ## Factory building
 
@@ -419,7 +418,7 @@ up on a station to the whole site), and zooming out stops at about three times t
 
 ## Assembly lines
 
-In front of the showcase bike are two lines (files in `public/factory/lines/`, logic in `src/sim/`): the 7-station
+The site has two lines (files in `public/factory/lines/`, logic in `src/sim/`): the 7-station
 e-bike assembly pulse line, and the 6-station battery line behind it that feeds station 6. Each bay has operators, an
 assembly table or workbench, a parts rack, a tool cart, a station monitor and an overhead sign.
 
@@ -442,8 +441,7 @@ while it moves. For the demo, one takt is 18 s: 14 s of work and 4 s of transfer
 | 6 | Battery fitting & fenders | Battery pack from the battery line (locked in and paired), fenders, rack |
 | 7 | End-of-line test & packing | Roller test of motor support, brakes, lights and gears; final inspection |
 
-**Detail and rendering cost.** The showcase bike has full detail (spokes, chain links, cockpit). The bikes on the line
-use a lighter build ([`src/ebike.js`](src/ebike.js), `detail: 'line'`), and the spokes are drawn as lines that the
+**Detail and rendering cost.** The bikes on the line use a lighter build ([`src/ebike.js`](src/ebike.js), `detail: 'line'`), and the spokes are drawn as lines that the
 mouse passes through.
 
 ### Battery line, milk-run AGV and kit AGV
@@ -469,7 +467,7 @@ station 6, hands it over, and returns empty to B5.
 
 ### Controls and data
 
-- **Monitoring** (top) chooses the line shown. **View** flies the camera to the line, the overview (all lines), the showcase bike, or any station. Clicking a station also flies there.
+- **Monitoring** (top) chooses the line shown. **View** flies the camera to the line, the overview (all lines) or any station. Clicking a station also flies there.
 - **Camera:** left drag turns, the wheel zooms, the middle button or Shift + left drag pans.
 - **Camera toolbar** (next to **Monitoring**; icons only on a phone): **Orbit / Fly** mode, **Fly to** what is
   selected (also **F**, or double-click a machine; it follows a moving AGV), **Home** (the line monitored), **Top**
@@ -482,7 +480,7 @@ station 6, hands it over, and returns empty to B5.
   camera stays inside it (1 m from the walls, floor and roof); it flies through machines. When flying stops, the
   camera orbits around a point just ahead.
 - **Run assembly lines** pauses or resumes the AGVs; each pulse line shown counts down to its next move.
-- Click a station, an AGV, the milk-run AGV or the kit AGV, or pick it in **Component**, for details. AGV panels update live with the bike's frame number, location and build state. Work-centre data is in each line's file (`workCenterData`). Bikes, battery parts and the module in the weld cell are picked on their own (product data); the AGV under a bike is picked separately (asset data).
+- Click a station, an AGV, the milk-run AGV or the kit AGV, or pick it in **Component**, for details. AGV panels update live with the bike's frame number, location and build state. Work-centre data is in each line's file (`workCenterData`). Bike components (and whole bikes at station 7), battery parts and the module in the weld cell are picked on their own (product data); the AGV under a bike is picked separately (asset data).
 - The tag boards over the scene let the mouse, wheel and touches through to the 3D view; the serial-number labels stay clickable (they select their production order) and pass the scroll wheel on, so zooming works with the pointer over them.
 - Add `?t=<seconds>` to the URL to start the lines at a given time.
 
