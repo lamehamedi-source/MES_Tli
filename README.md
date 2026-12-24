@@ -67,40 +67,6 @@ It starts itself when the page loads. The control panel has:
 - **Mannequin (1.75 m)**: a wooden artist's mannequin standing beside the engine for scale (`src/mannequin.js`). The model uses the LEAP-1A's ~1.98 m fan diameter, so the two are to scale.
 - **Orbit camera**: slowly circles the engine.
 
-## Mock-up: Routing & Document Compliance Cockpit
-
-`docs/mockups/compliance-cockpit.html` is a standalone, clickable mock-up of the screens described in the functional
-specification "Production Routing & Document Compliance Cockpit" (FDS v1.1): checking routing and document revisions
-in the MES against the PLM reference, by Manufacturing Item and production line. Open the file in a browser; it
-needs no server and does not touch the app or its database. All data is neutral sample data, with no link to the
-factory's lines: four lines (Ligne 1 to 4, in Zone A and Zone B), and numbered items, routings and documents
-(`MI-001` Item 1, `RT-001` Gamme 1, `DOC-001` Document 1).
-
-- **01 Production Overview:** filters (site, area, line, item, routing and document status, control dates), the 8
-  KPIs and a grid per line with the overall status (priority Missing / Critical → Warning → Unknown → OK, N/A
-  excluded, an "incomplete check" flag).
-- **02 Item & Routing Details**, **03 Document Compliance** (one routing or the whole line; shared documents are
-  checked in each routing and counted once), **04 Change History** (frozen results, compare two controls),
-  **Alerts** (open → in progress → resolved only by a new passing check) and **Control Schedule** (frequency,
-  lines, a source simulator to make 3DEXPERIENCE unavailable).
-- Manual checks per site, line, item or routing run the same rules as the automatic check; each status shows the
-  business rule (BR-…) that set it. Export gives a CSV (`;`, opens in Excel).
-- The **Démo** buttons simulate changes in the source systems (a new release, an MES update); statuses change only
-  at the next check.
-- Blue and white look with a blue header bar; no vendor logo or interface copied.
-- When 3DEXPERIENCE is unavailable, the check is incomplete: an element already in deviation keeps its last known,
-  dated result and the others become *not verifiable*, so a known anomaly is never hidden and nothing is resolved.
-
-**FDS document:** `docs/FDS-compliance-cockpit-fr.docx` (French) and `docs/FDS-compliance-cockpit-en.docx` (English)
-hold the full functional specification (v1.2) with the screenshots of the mock-up, an acceptance-criteria
-traceability appendix and the mock-up data. Word fills in the table of contents when the file is opened (accept the
-field update). PDF versions, with the table of contents filled in, clickable links and bookmarks, sit next to
-them: `docs/FDS-compliance-cockpit-fr.pdf` and `docs/FDS-compliance-cockpit-en.pdf`. Their screenshots, in `docs/fds/screens/`, show the mock-up screens in a Portal-style layout (blue
-header bar as in the DELMIA Apriso 2021 Portal guide: DELMIA logo and "DELMIA Apriso | screen", "Find a screen..." search,
-date and time, user name, info and help; tab strip with Home and the open screen; navigation menu on the left;
-demo-only controls hidden); the mock-up itself is
-unchanged. The mock-up's own screenshots are in `docs/mockups/screenshots/` (`node scripts/mockup-screenshots.mjs`).
-
 ## Versions and changes
 
 See [`CHANGELOG.md`](CHANGELOG.md) for every version and its commits. Each build shows its version, commit and

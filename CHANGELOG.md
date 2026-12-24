@@ -10,23 +10,6 @@ To release: add your notes under **Unreleased**, then run `npm run release -- pa
 version in `package.json` and turns **Unreleased** into the new version's heading, with the date and commit range.
 
 ## Unreleased
-- **FDS documents as PDF (FR, EN):** `docs/FDS-compliance-cockpit-fr.pdf` and `-en.pdf`, made from the Word files
-  with the table of contents filled in, clickable links and bookmarks.
-- **FDS documents (FR, EN):** screenshots redone in a Portal-style layout (`docs/fds/screens/`): blue header bar
-  as in the DELMIA Apriso 2021 Portal guide (DELMIA logo and "DELMIA Apriso | screen", "Find a screen..." search, date and
-  time, user name, info and help), tab strip with Home and the open screen, navigation menu on the left, demo-only
-  controls hidden. Text unchanged; no code change.
-- **FDS document (v1.2), French and English** (`docs/FDS-compliance-cockpit-fr.docx`, `-en.docx`): the full
-  functional specification of the compliance cockpit with the mock-up screenshots, the screen 01 examples aligned
-  with the mock-up, an acceptance-criteria traceability appendix and the mock-up data. Screenshots in
-  `docs/mockups/screenshots/`, retaken with `node scripts/mockup-screenshots.mjs`.
-- Compliance cockpit mock-up: blue and white look with a blue header bar; during an incomplete check (3DEXPERIENCE
-  unavailable) known anomalies keep their last dated result instead of becoming *not verifiable*; a resolved alert
-  shows the revision found by the check that resolved it.
-- **Mock-up: Routing & Document Compliance Cockpit** (`docs/mockups/compliance-cockpit.html`): clickable screens of
-  the FDS (production overview with KPIs, item and routing details, document compliance, change history with
-  comparison of two controls, alerts, control schedule), neutral sample data (Ligne 1 to 4 in two zones, numbered
-  items, routings and documents, no link to the factory's lines), the FDS business rules shown on each status, CSV export, and a simulator for source changes and an unavailable 3DEXPERIENCE.
 - **TV mode** for the dashboard (`?view=tv`, or **TV mode** in the dashboard): full screen, large type, no
   scrolling; the site overview, then each line, turn every 20 s (`?rotate=`), or one line only (`?tvline=`). Space
   pauses, ← → change page, Esc goes back. The screen is kept awake.
