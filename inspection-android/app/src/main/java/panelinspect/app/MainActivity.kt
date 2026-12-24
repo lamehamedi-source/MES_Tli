@@ -50,6 +50,7 @@ sealed interface Screen {
     data object NewInspection : Screen
     data class Inspect(val id: Long) : Screen
     data class OverviewCapture(val id: Long) : Screen
+    data class ScanCapture(val id: Long) : Screen
     data class DefectEdit(val id: Long, val no: Int) : Screen
     data class CloseUpCapture(val id: Long, val no: Int, val light: Int) : Screen
     data class OutlineDraw(val id: Long, val no: Int, val photo: Int) : Screen
@@ -92,6 +93,7 @@ fun App(given: AppState? = null) {
         Screen.NewInspection -> NewInspectionScreen(state)
         is Screen.Inspect -> InspectScreen(state, s.id)
         is Screen.OverviewCapture -> OverviewCaptureScreen(state, s.id)
+        is Screen.ScanCapture -> ScanCaptureScreen(state, s.id)
         is Screen.DefectEdit -> DefectScreen(state, s.id, s.no)
         is Screen.CloseUpCapture -> CloseUpCaptureScreen(state, s.id, s.no, s.light)
         is Screen.OutlineDraw -> OutlineScreen(state, s.id, s.no, s.photo)

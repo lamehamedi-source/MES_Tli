@@ -57,6 +57,7 @@ fun InspectScreen(state: AppState, id: Long) {
     val ctx = LocalContext.current
     var photo by remember { mutableStateOf(0) }
     var adding by remember { mutableStateOf(false) }
+    var sel by remember { mutableStateOf<Int?>(null) }
     val ov = i.overviews.getOrNull(photo)
     val bmp = remember(ov?.photo) { ov?.let { Images.load(state.store.file(i.rootId, it.photo)) } }
     Column(Modifier.fillMaxSize()) {
@@ -65,12 +66,27 @@ fun InspectScreen(state: AppState, id: Long) {
         }
         Column(Modifier.verticalScroll(rememberScrollState()).padding(12.dp)) {
             InfoCard(i)
-            Section("1 · Overview photos", when (i.locating) {
+            if (i.locating == "scan3d") {
+                Section("1 · 3D scan", if (i.scanned) "${i.scan!!.photosPlaced} photos · panel ${fmt(i.scan.surface!!.lengthMm)} × ${fmt(i.scan.surface!!.widthMm)} mm along the surface"
+                    else "Walk round the panel taking photos with the tool and boundary markers in view.")
+                if (!i.locked) Button({ state.go(Screen.ScanCapture(id)) }, Modifier.fillMaxWidth()) {
+                    Text(if (i.scanShots.isEmpty()) "Scan the panel" else if (i.scanned) "Add photos or redo the scan" else "Continue the scan (${i.scanShots.size} photos)")
+                }
+                if (i.scanned) {
+                    Panel3dView(i.scan!!, i, sel, { sel = it }, Modifier.padding(vertical = 6.dp))
+                    Text("Drag to turn, pinch to zoom, tap a defect. Zones: columns along the length from the start corner, rows across the curve.", fontSize = 12.sp)
+                    sel?.let { n -> OutlinedButton({ state.go(Screen.DefectEdit(id, n)) }, Modifier.fillMaxWidth()) { Text("Open defect $n") } }
+                    Section("3D positions", "Panel frame: origin at the start corner, X along the length, Z up · along and across on the surface")
+                    Defect3dTable(i, sel) { sel = if (sel == it) null else it }
+                }
+            }
+            Section(if (i.locating == "scan3d") "Overview photos (after placing the stickers)" else "1 · Overview photos", when (i.locating) {
+                "scan3d" -> "Optional when the stickers were on during the scan. Each photo needs 2 or more scan markers in view."
                 "corners" -> "One photo showing the whole panel and its 4 corner labels."
                 "map" -> "One photo per section, each showing the markers around it. Overlapping photos are fine."
                 else -> "Photos showing the stickers; you pick each defect's zone."
             })
-            if (!i.locked) Button({ state.go(Screen.OverviewCapture(id)) }, Modifier.fillMaxWidth()) {
+            if (!i.locked && (i.locating != "scan3d" || i.scanned)) Button({ state.go(Screen.OverviewCapture(id)) }, Modifier.fillMaxWidth()) {
                 Text(if (i.overviews.isEmpty()) "Take the overview photo" else "Add an overview photo")
             }
             if (i.overviews.size > 1) Row { for (k in i.overviews.indices) OutlinedButton({ photo = k }, Modifier.padding(end = 4.dp)) { Text("${k + 1}" + if (k == photo) " •" else "") } }
@@ -80,16 +96,18 @@ fun InspectScreen(state: AppState, id: Long) {
                     if (adding) {
                         val (mm, zone, quality) = Work.locate(i, photo, x, y)
                         val no = (i.defects.maxOfOrNull { it.no } ?: 0) + 1
+                        val p3 = if (i.locating == "scan3d") Work.locate3d(i, photo, x, y) else null
                         state.save(i.copy(defects = i.defects + Defect(no = no, source = "added", photo = photo, nx = x, ny = y,
-                            nr = i.settings.stickerDiameterMm / 2 / (i.lengthMm ?: 1000.0) * 0.8, xMm = mm?.x, yMm = mm?.y, quality = quality, zone = zone)))
+                            nr = i.settings.stickerDiameterMm / 2 / (i.lengthMm ?: 1000.0) * 0.8, xMm = mm?.x, yMm = mm?.y, quality = quality, zone = zone,
+                            x3 = p3?.x, y3 = p3?.y, z3 = p3?.z)))
                         adding = false
                         state.go(Screen.DefectEdit(id, no))
                     } else {
-                        val d = i.defects.filter { it.photo == photo }.minByOrNull { Math.hypot(it.nx - x, (it.ny - y) * ov.height / ov.width) }
+                        val d = i.defects.filter { it.photo == photo && !it.scanPhoto }.minByOrNull { Math.hypot(it.nx - x, (it.ny - y) * ov.height / ov.width) }
                         if (d != null && Math.hypot(d.nx - x, (d.ny - y) * ov.height / ov.width) < 0.05) state.go(Screen.DefectEdit(id, d.no))
                     }
                 }) { sz ->
-                    for (d in i.defects.filter { it.photo == photo }) {
+                    for (d in i.defects.filter { it.photo == photo && !it.scanPhoto }) {
                         val c = Offset((d.nx * sz.width).toFloat(), (d.ny * sz.height).toFloat())
                         val col = when (d.status) { "confirmed" -> Green; "rejected" -> Color.Gray; else -> Amber }
                         drawCircle(col, (d.nr * sz.width).toFloat().coerceAtLeast(10f) + 6f, c, style = Stroke(4f))
@@ -98,7 +116,7 @@ fun InspectScreen(state: AppState, id: Long) {
                 }
                 ov.messages.forEach { Text(it, fontSize = 13.sp) }
             }
-            if (i.lengthMm != null && i.widthMm != null && i.defects.any { it.xMm != null || it.zone != null }) {
+            if (i.locating != "scan3d" && i.lengthMm != null && i.widthMm != null && i.defects.any { it.xMm != null || it.zone != null }) {
                 Section("Panel map", "Unrolled panel with its zones")
                 PanelMap(i) { state.go(Screen.DefectEdit(id, it)) }
             }
@@ -108,7 +126,8 @@ fun InspectScreen(state: AppState, id: Long) {
                     Text("${d.no}", Modifier.padding(end = 12.dp), fontWeight = FontWeight.Bold)
                     Column(Modifier.weight(1f)) {
                         Text("Zone ${d.zone ?: "—"} · ${i.settings.defectName(d.typeCode).ifBlank { "type not set" }}" + (d.severity?.let { " · severity $it" } ?: ""))
-                        Text((if (d.xMm != null) "x ${fmt(d.xMm)} y ${fmt(d.yMm)} mm (${d.quality})" else "no position") +
+                        Text((if (d.xMm != null && i.locating == "scan3d") "along ${fmt(d.xMm)} across ${fmt(d.yMm)} mm (${d.quality})"
+                            else if (d.xMm != null) "x ${fmt(d.xMm)} y ${fmt(d.yMm)} mm (${d.quality})" else "no position") +
                             " · ${d.closeUps.size} close-up(s)" + (if (d.text.isNotBlank()) " · \"${d.text}\"" else ""), fontSize = 13.sp)
                     }
                     Chip(d.status, statusColor(d.status))
@@ -118,7 +137,7 @@ fun InspectScreen(state: AppState, id: Long) {
             Section("3 · Report")
             i.blockers().forEach { Text("• $it", color = Amber, fontSize = 13.sp) }
             Button({ state.go(Screen.ReportView(id)) }, Modifier.fillMaxWidth().height(52.dp)) { Text(if (i.locked) "Report" else "Report and confirmation") }
-            if (i.status == "draft" && i.overviews.isEmpty()) OutlinedButton({ state.store.delete(i); state.version++; state.home() }, Modifier.fillMaxWidth()) { Text("Delete this empty draft") }
+            if (i.status == "draft" && i.overviews.isEmpty() && i.scanShots.isEmpty()) OutlinedButton({ state.store.delete(i); state.version++; state.home() }, Modifier.fillMaxWidth()) { Text("Delete this empty draft") }
             ctx.hashCode()
         }
     }
@@ -201,6 +220,7 @@ fun OverviewCaptureScreen(state: AppState, id: Long) {
                     lr == null -> "Looking…"
                     i.locating == "corners" -> "Corner markers ${lr.markers.count { it.id in s.markerIds }}/4 · stickers ${lr.stickers.size}"
                     i.locating == "map" -> "Map markers ${lr.markers.size} · stickers ${lr.stickers.size}"
+                    i.locating == "scan3d" -> "Scan markers ${lr.markers.count { i.scan?.markers?.containsKey(it.id) == true }} (2 or more needed) · stickers ${lr.stickers.size}"
                     else -> "Stickers ${lr.stickers.size}"
                 }, fontWeight = FontWeight.SemiBold)
                 CameraControls(state, handle)

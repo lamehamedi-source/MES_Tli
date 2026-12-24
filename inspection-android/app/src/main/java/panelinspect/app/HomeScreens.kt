@@ -173,6 +173,8 @@ fun NewInspectionScreen(state: AppState) {
                 if (s.markerMaps.isEmpty()) Text("No marker map: add one in the settings.", color = Red)
                 Choice(s.markerMaps.map { it.name to "${it.name} (${it.kind}, ${it.markers.size} markers)" }, mapName) { mapName = it }
             }
+            if (locating == "scan3d") Text("Boundary labels ${s.scanBoundaryIds} along the panel edges (0 at the start corner, " +
+                "then along the first long edge), tool labels ${s.scanToolIds} on the tool; ${fmt(s.scanMarkerSizeMm)} mm.", fontSize = 13.sp)
             Section("Inspector")
             TextIn("Inspector name", inspector) { inspector = it }
             Gap()
@@ -186,8 +188,8 @@ fun NewInspectionScreen(state: AppState) {
                 ))
                 state.updateSettings(s.copy(lastInspector = inspector.trim()))
                 state.replace(Screen.Inspect(i.id))
-                state.go(Screen.OverviewCapture(i.id))
-            }, Modifier.fillMaxWidth().height(52.dp), enabled = ok) { Text("Start: overview photo") }
+                state.go(if (locating == "scan3d") Screen.ScanCapture(i.id) else Screen.OverviewCapture(i.id))
+            }, Modifier.fillMaxWidth().height(52.dp), enabled = ok) { Text(if (locating == "scan3d") "Start: 3D scan" else "Start: overview photo") }
             if (!ok) Text("Panel ID and inspector name are needed.", fontSize = 13.sp)
         }
     }

@@ -78,11 +78,68 @@ object MarkerDetector {
         for (i in corners.indices) {
             val m = corners[i]
             val pts = (0 until 4).map { j -> m.get(0, j).let { P(it[0], it[1]) } }
-            out += Marker(ids.get(i, 0)[0].toInt(), pts)
+            out += Marker(ids.get(i, 0)[0].toInt(), refineEdges(gray, pts))
             m.release()
         }
         gray.release(); ids.release()
         return out
+    }
+
+    /**
+     * Sharper corners: each edge of the black square is found where the brightness is halfway between the black
+     * border and the white margin, at several places along it; a line is fitted, and the corners are where the
+     * lines meet. Unlike corner refinement, this is not pulled inwards by blur. Kept as found if the contrast is low.
+     */
+    fun refineEdges(gray: Mat, c: List<P>): List<P> {
+        val side = (0 until 4).map { c[it].dist(c[(it + 1) % 4]) }.average()
+        if (side < 12) return c
+        val reach = minOf(3.0, side / 14)
+        val centre = P(c.sumOf { it.x } / 4, c.sumOf { it.y } / 4)
+        fun px(x: Double, y: Double): Double? {
+            val x0 = Math.floor(x).toInt(); val y0 = Math.floor(y).toInt()
+            if (x0 < 0 || y0 < 0 || x0 + 1 >= gray.cols() || y0 + 1 >= gray.rows()) return null
+            val fx = x - x0; val fy = y - y0
+            return gray.get(y0, x0)[0] * (1 - fx) * (1 - fy) + gray.get(y0, x0 + 1)[0] * fx * (1 - fy) +
+                gray.get(y0 + 1, x0)[0] * (1 - fx) * fy + gray.get(y0 + 1, x0 + 1)[0] * fx * fy
+        }
+        val lines = ArrayList<Pair<P, P>>() // point and unit direction
+        for (k in 0..3) {
+            val a = c[k]; val b = c[(k + 1) % 4]
+            val len = a.dist(b)
+            val d = P((b.x - a.x) / len, (b.y - a.y) / len)
+            var nrm = P(-d.y, d.x)
+            val mid = P((a.x + b.x) / 2, (a.y + b.y) / 2)
+            if ((mid.x - centre.x) * nrm.x + (mid.y - centre.y) * nrm.y < 0) nrm = P(-nrm.x, -nrm.y)
+            val found = ArrayList<P>()
+            for (s in 1..9) {
+                val q = P(a.x + d.x * len * (0.15 + 0.07 * s), a.y + d.y * len * (0.15 + 0.07 * s))
+                val steps = (2 * reach / 0.25).toInt()
+                val prof = (0..steps).map { j -> val o = -reach + j * 0.25; px(q.x + nrm.x * o, q.y + nrm.y * o) }
+                if (prof.any { it == null }) continue
+                val v = prof.map { it!! }
+                val dark = v.take(3).average(); val light = v.takeLast(3).average()
+                if (light - dark < 40) continue
+                val half = (dark + light) / 2
+                val j = (0 until steps).firstOrNull { v[it] <= half && v[it + 1] > half } ?: continue
+                val off = -reach + (j + (half - v[j]) / (v[j + 1] - v[j])) * 0.25
+                found += P(q.x + nrm.x * off, q.y + nrm.y * off)
+            }
+            if (found.size < 5) return c
+            val m = P(found.sumOf { it.x } / found.size, found.sumOf { it.y } / found.size)
+            var sxx = 0.0; var sxy = 0.0; var syy = 0.0
+            for (f in found) { val dx = f.x - m.x; val dy = f.y - m.y; sxx += dx * dx; sxy += dx * dy; syy += dy * dy }
+            val ang = 0.5 * Math.atan2(2 * sxy, sxx - syy)
+            lines += m to P(Math.cos(ang), Math.sin(ang))
+        }
+        val out = (0..3).map { k ->
+            // corner k is where the edge before it (k-1 → k) meets the edge after it (k → k+1)
+            val (p1, d1) = lines[(k + 3) % 4]; val (p2, d2) = lines[k]
+            val den = d1.x * d2.y - d1.y * d2.x
+            if (Math.abs(den) < 1e-6) return c
+            val t = ((p2.x - p1.x) * d2.y - (p2.y - p1.y) * d2.x) / den
+            P(p1.x + d1.x * t, p1.y + d1.y * t)
+        }
+        return if (out.indices.all { out[it].dist(c[it]) < 2.0 }) out else c
     }
 
     /** A printable marker image (black square of [sidePx], no margin). */

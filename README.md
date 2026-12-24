@@ -71,7 +71,8 @@ It starts itself when the page loads. The control panel has:
 
 [`inspection-android/`](inspection-android/README.md) is a separate proof of concept: an Android app for visual
 inspection assistance on composite panels. The inspector marks defects with green stickers; the app finds them in
-the photos, records zones, close-ups, type and text, and builds a report the inspector confirms. Every design choice
+the photos, records zones, close-ups, type and text, and builds a report the inspector confirms. For curved panels, a 3D
+scan on the phone rebuilds the panel surface and places the stickers on it, with a 3D view and a table of 3D positions. Every design choice
 is a setting, shown in its README's decision graph. It shares no code or data with the Smart Factory app; its APK is
 built by the **Panel Inspect APK** workflow.
 

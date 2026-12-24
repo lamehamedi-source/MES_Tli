@@ -169,6 +169,24 @@ fun SettingsScreen(state: AppState) {
             SwitchRow("Signature drawn by the inspector", s.signature) { v -> set { it.copy(signature = v) } }
             SwitchRow("Lock the revision once confirmed", s.lockAfterConfirm) { v -> set { it.copy(lockAfterConfirm = v) } }
 
+            Section("D12 · 3D scan", "Used by \"3D scan\": markers on the tool and along the panel edges, photos round the panel, reconstruction on the phone")
+            TextIn("Boundary marker numbers (on the panel edges; 0 at the start corner, then along the first long edge)", s.scanBoundaryIds) { t -> set { it.copy(scanBoundaryIds = t) } }
+            TextIn("Tool marker numbers (on the tool or fixture)", s.scanToolIds) { t -> set { it.copy(scanToolIds = t) } }
+            NumIn("Scan marker size mm (black square)", s.scanMarkerSizeMm) { v -> v?.let { set { it.copy(scanMarkerSizeMm = v) } } }
+            NumIn("Scan label margin mm (white border; its outer edge on the panel edge)", s.scanMarginMm) { v -> v?.let { set { it.copy(scanMarginMm = v) } } }
+            Text("What links the photos", fontSize = 13.sp)
+            Choice(AppSettings.SCAN_LINKS, s.scanLinks) { v -> set { it.copy(scanLinks = v) } }
+            Text("Stickers and scan", fontSize = 13.sp)
+            Choice(AppSettings.SCAN_ORDER, s.scanOrder) { v -> set { it.copy(scanOrder = v) } }
+            SwitchRow("Find the stickers on the scan photos", s.scanFindStickers) { v -> set { it.copy(scanFindStickers = v) } }
+            NumIn("Photos recommended", s.scanMinPhotos.toDouble()) { v -> v?.let { set { it.copy(scanMinPhotos = v.toInt().coerceIn(2, 200)) } } }
+            NumIn("Scan photo size px (longest side; larger is slower)", s.scanMaxPx.toDouble()) { v -> v?.let { set { it.copy(scanMaxPx = v.toInt().coerceIn(800, 4000)) } } }
+            NumIn("SIFT points per photo", s.scanSiftFeatures.toDouble()) { v -> v?.let { set { it.copy(scanSiftFeatures = v.toInt().coerceIn(200, 8000)) } } }
+            Text("Columns of the 3D position table", fontSize = 13.sp)
+            for ((k, title) in AppSettings.TABLE_COLUMNS) CheckRow(title, k in s.tableColumns) { on ->
+                set { st -> st.copy(tableColumns = AppSettings.TABLE_COLUMNS.map { it.first }.filter { c -> if (c == k) on else c in st.tableColumns }) }
+            }
+
             Section("D11 · Data and access")
             SwitchRow("Include the camera originals in the export zip", s.exportOriginals) { v -> set { it.copy(exportOriginals = v) } }
             TextIn("Settings PIN (empty: anyone can change the settings)", s.settingsPin) { t -> set { it.copy(settingsPin = t) } }
@@ -258,7 +276,8 @@ fun MarkersScreen(state: AppState) {
     Column(Modifier.fillMaxSize()) {
         Header("Print markers", "A4, real size", onBack = { state.back() })
         Column(Modifier.verticalScroll(rememberScrollState()).padding(12.dp)) {
-            val opts = listOf("corners" to "4 corner labels (${fmt(s.markerSizeMm)} mm, numbers ${s.markerIds.joinToString()})") +
+            val opts = listOf("corners" to "4 corner labels (${fmt(s.markerSizeMm)} mm, numbers ${s.markerIds.joinToString()})",
+                "scan" to "3D scan labels: boundary ${s.scanBoundaryIds}, tool ${s.scanToolIds} (${fmt(s.scanMarkerSizeMm)} mm)") +
                 s.markerMaps.map { "map:${it.name}" to "${it.name}: ${it.markers.size} markers of ${fmt(it.markerSizeMm)} mm" }
             Choice(opts, which) { which = it }
             Text("Print at 100 % (actual size) and check the 100 mm line. Stick markers upright: the top of the marker towards the panel's top edge (y = 0).", fontSize = 13.sp)
@@ -267,7 +286,10 @@ fun MarkersScreen(state: AppState) {
                     scope.launch {
                         val out = File(File(ctx.cacheDir, "exports").apply { mkdirs() }, "markers.pdf")
                         withContext(Dispatchers.Default) {
-                            if (which == "corners") Report.markersPdf(out, s.markerIds.zip(listOf("top-left", "top-right", "bottom-right", "bottom-left")), s.markerSizeMm, s.markerMarginMm)
+                            if (which == "scan") Report.markersPdf(out,
+                                AppSettings.parseIds(s.scanBoundaryIds).sorted().map { it to "boundary" } + AppSettings.parseIds(s.scanToolIds).sorted().map { it to "tool" },
+                                s.scanMarkerSizeMm, s.scanMarginMm)
+                            else if (which == "corners") Report.markersPdf(out, s.markerIds.zip(listOf("top-left", "top-right", "bottom-right", "bottom-left")), s.markerSizeMm, s.markerMarginMm)
                             else s.markerMaps.first { "map:${it.name}" == which }.let { m ->
                                 Report.markersPdf(out, m.markers.map { it.id to "x ${fmt(it.x)} y ${fmt(it.y)}" }, m.markerSizeMm, 5.0)
                             }

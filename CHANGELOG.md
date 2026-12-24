@@ -10,6 +10,14 @@ To release: add your notes under **Unreleased**, then run `npm run release -- pa
 version in `package.json` and turns **Unreleased** into the new version's heading, with the date and commit range.
 
 ## Unreleased
+- **Panel Inspect 0.2.0, 3D scan** (`inspection-android/`): rebuilds the panel in 3D on the phone from photos taken
+  round it (markers on the tool and along the panel edges, SIFT points, camera poses, triangulation, bundle
+  adjustment with the focal length, scale from the printed marker size), fits the panel's freeform surface, and
+  places the stickers on it from the scan photos or later overview photos. 3D view with the zone grid on the surface
+  and the numbered stickers; table of 3D positions (number, zone, type, X Y Z in the panel frame, along and across
+  the surface) in the app, the PDF report and the CSV. New settings group D12, preset "3D scan: curved panel on a
+  tool", printable 3D scan labels. Marker corners are now refined from their edges (sub-pixel), which also improves
+  the corner labels and marker maps. Tests on rendered photos of a curved panel.
 - **Panel Inspect** (`inspection-android/`, separate Android app, proof of concept): visual inspection assistance
   for composite panels. Finds the inspector's green defect stickers in the photos and locates them with 4 corner
   labels or a marker map (plate, tool or panel grid), or by zone picked by hand; panel identification by QR code,

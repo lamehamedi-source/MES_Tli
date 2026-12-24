@@ -61,6 +61,8 @@ data class Sticker(
     val zone: String?,
     val insidePanel: Boolean,
     val quality: String = if (mm != null) "exact" else "none",
+    /** On a 3D scan: the point on the panel surface (panel frame, mm); [mm] then holds along and across. */
+    val p3: V3? = null,
 )
 
 /**
@@ -78,6 +80,9 @@ data class OverviewResult(
     val stickers: List<Sticker>,
     val rejectedBlobs: Int,
     val messages: List<String>,
+    /** On a 3D scan: where the photo was taken from, and its focal length in pixels. */
+    val pose: Pose? = null,
+    val focalPx: Double? = null,
 )
 
 data class CloseUpResult(val sticker: Blob, val mmPerPx: Double)

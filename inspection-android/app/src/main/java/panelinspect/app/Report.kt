@@ -26,12 +26,12 @@ object Report {
         fun q(s: String?) = "\"" + (s ?: "").replace("\"", "\"\"") + "\""
         val head = listOf("panel_id", "serial", "part_number", "revision", "status", "inspector", "confirmed_at", "defect_no",
             "zone", "x_mm", "y_mm", "position_quality", "sticker_diameter_mm", "type_code", "type", "severity", "text",
-            "length_mm", "width_mm", "area_mm2", "defect_status", "source", "close_ups", "notes")
+            "length_mm", "width_mm", "area_mm2", "defect_status", "source", "close_ups", "notes", "x3_mm", "y3_mm", "z3_mm")
         val rows = i.defects.map { d ->
             listOf(q(i.panelId), q(i.serial), q(i.partNumber), i.revision.toString(), q(i.status), q(i.inspector), q(i.confirmedAt),
                 d.no.toString(), q(d.zone), f(d.xMm), f(d.yMm), q(d.quality), f(d.diameterMm), q(d.typeCode),
                 q(i.settings.defectName(d.typeCode)), d.severity?.toString() ?: "", q(d.text), f(d.lengthMm), f(d.widthMm),
-                f(d.areaMm2), q(d.status), q(d.source), d.closeUps.size.toString(), q(d.notes)).joinToString(",")
+                f(d.areaMm2), q(d.status), q(d.source), d.closeUps.size.toString(), q(d.notes), f(d.x3), f(d.y3), f(d.z3)).joinToString(",")
         }
         return (listOf(head.joinToString(",")) + rows).joinToString("\n") + "\n"
     }
@@ -75,7 +75,7 @@ object Report {
 
         // panel map: the developed panel with its zone grid and the defects
         val lw = i.lengthMm; val ww = i.widthMm
-        if (lw != null && ww != null && lw > 0 && ww > 0) {
+        if (lw != null && ww != null && lw > 0 && ww > 0 && i.locating != "scan3d") {
             val mapW = (p.w - 2 * p.m)
             val mapH = (mapW * ww / lw).toFloat().coerceAtMost(300f)
             val sx = mapW / lw.toFloat(); val sy = mapH / ww.toFloat()
@@ -98,6 +98,22 @@ object Report {
                 p.canvas.drawText("${d.no}", cx + 6, cy + 3, num)
             }
             p.y = y0 + mapH + 18
+        }
+
+        if (i.locating == "scan3d") {
+            i.scan?.messages?.forEach { line(it, paint(8f, color = Color.DKGRAY), 11f) }
+            line("3D positions: panel frame, origin at the start corner, X along the length, Z up; along and across measured on the surface.", paint(8f, color = Color.DKGRAY), 14f)
+            val keys = i.settings.tableColumns
+            val heads = AppSettings.TABLE_COLUMNS.filter { it.first in keys }
+            val width = (p.w - 2 * p.m) / heads.size.coerceAtLeast(1)
+            fun row3(vals: List<String>, pt: Paint) {
+                p.need(14f); var x = p.m
+                for (v in vals) { p.canvas.drawText(v.take(14), x, p.y + 10, pt); x += width }
+                p.y += 14f
+            }
+            row3(heads.map { it.second }, bb)
+            for (d in i.defects) row3(heads.map { (k, _) -> cell3d(i, d, k) }, b)
+            p.y += 12
         }
 
         // defect table
@@ -146,6 +162,22 @@ object Report {
         doc.close()
     }
 
+    /** One cell of the 3D position table. */
+    fun cell3d(i: Inspection, d: Defect, key: String): String = when (key) {
+        "no" -> "${d.no}"
+        "zone" -> d.zone ?: "—"
+        "type" -> i.settings.defectName(d.typeCode).ifBlank { "—" }
+        "severity" -> d.severity?.toString() ?: "—"
+        "x" -> f(d.x3)
+        "y" -> f(d.y3)
+        "z" -> f(d.z3)
+        "along" -> f(d.xMm)
+        "across" -> f(d.yMm)
+        "position" -> d.quality
+        "status" -> d.status
+        else -> ""
+    }
+
     fun statusText(i: Inspection) = when (i.status) {
         "confirmed" -> "confirmed"
         "superseded" -> "superseded by a newer revision"
@@ -165,9 +197,9 @@ object Report {
 
     /** The area around a sticker on its overview photo: sticker plus the search area each side. */
     fun crop(store: InspectionStore, i: Inspection, d: Defect): Bitmap? {
-        val ov = i.overviews.getOrNull(d.photo) ?: return null
-        val bmp = Images.load(store.file(i.rootId, ov.photo)) ?: return null
-        val rPx = d.nr * ov.width
+        val (photo, width, _) = i.photoOf(d) ?: return null
+        val bmp = Images.load(store.file(i.rootId, photo)) ?: return null
+        val rPx = d.nr * width
         val half = (rPx * (1 + 2 * i.settings.searchAreaMm / i.settings.stickerDiameterMm)).toInt().coerceAtLeast(40)
         val cx = (d.nx * bmp.width).toInt(); val cy = (d.ny * bmp.height).toInt()
         val l = (cx - half).coerceIn(0, bmp.width - 1); val tp = (cy - half).coerceIn(0, bmp.height - 1)
@@ -194,10 +226,10 @@ object Report {
         val out = File(File(ctx.cacheDir, "exports").apply { mkdirs() }, "${safe(i.panelId)}_rev${i.revision}.zip")
         ZipOutputStream(FileOutputStream(out)).use { z ->
             for (f in files) add(z, f, f.name)
-            val photos = i.overviews.map { it.photo } + i.defects.flatMap { d -> d.closeUps.map { it.photo } } + listOfNotNull(i.signature)
+            val photos = i.overviews.map { it.photo } + i.scanShots.map { it.photo } + i.defects.flatMap { d -> d.closeUps.map { it.photo } } + listOfNotNull(i.signature)
             for (ph in photos.distinct()) add(z, store.file(i.rootId, ph), "photos/$ph")
             if (i.settings.exportOriginals) {
-                val orig = i.overviews.map { it.original } + i.defects.flatMap { d -> d.closeUps.map { it.original } }
+                val orig = i.overviews.map { it.original } + i.scanShots.map { it.original } + i.defects.flatMap { d -> d.closeUps.map { it.original } }
                 for (o in orig.distinct()) add(z, store.file(i.rootId, "originals/$o"), "originals/$o")
             }
         }

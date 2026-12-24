@@ -4,7 +4,8 @@ An Android app that helps an inspector record the defects they find by eye on ca
 light. The inspector marks each defect with a **green paper sticker** (20 mm by default). The app then:
 
 1. identifies the panel (QR code, serial number text, or typed);
-2. finds every green sticker in the overview photo(s) and works out its **zone** and position on the panel;
+2. finds every green sticker in the overview photo(s) and works out its **zone** and position on the panel; or, with
+   the **3D scan**, rebuilds the panel in 3D from photos taken round it and places the stickers on the 3D surface;
 3. guides a **close-up** of each defect per light direction, with the scale read from the sticker;
 4. lets the inspector record the type, severity and the text or sign written on the sticker, draw the defect's
    outline, and confirm or reject each defect;
@@ -60,14 +61,45 @@ One photo with 4 corners treats the panel as flat. For large or curved panels us
   a sticker found on two photos (within the merge distance) is kept once.
 - Each defect shows its position quality: *exact* (inside the markers used), *approximate*, or *none* (zone picked by
   the inspector).
-- Exact millimetre positions on a curved surface need a 3D approach (marker positions in 3D on the tool and the
-  panel's CAD surface): a later step.
+- Exact millimetre positions on a curved surface: use the **3D scan** (next section).
+
+## 3D scan (curved panels)
+
+*Settings → D1 → 3D scan*, or the preset **3D scan: curved panel on a tool**. Everything runs on the phone, offline.
+
+1. **Markers** (*Print markers → 3D scan labels*, 50 mm by default):
+   - **boundary labels** (numbers 0–19) stuck on the panel along its edges, each label's outer edge on the panel
+     edge; no. 0 at the **start corner**, then 1, 2, … along the first long edge (this sets the length direction),
+     then the other edges;
+   - **tool labels** (numbers 20–49) on the tool or fixture round the panel. Their positions need no measuring:
+     the scan finds them, and their printed size gives the scale.
+2. **Scan** (*Start: 3D scan*): walk round the panel and take 20–40 photos at two heights, each overlapping the last
+   by about 70 %, with 4 or more markers in view. Markers turn green on the screen once they are on 2 photos.
+   By default the bare panel is scanned first (setting *Stickers and scan*); with stickers already on, the scan finds
+   them too.
+3. **Build the 3D panel** (1–3 minutes on a mid-range phone for 30 photos):
+   - SIFT points and the marker corners are matched between the photos;
+   - the camera positions are found photo by photo, the points triangulated, then all cameras, points and the focal
+     length are refined together (**bundle adjustment**);
+   - the panel's **freeform surface** is fitted through the points inside the boundary labels.
+4. **Stickers**: on the scan photos, and on any overview photo taken afterwards with 2 or more scan markers in view,
+   each sticker is placed on the 3D surface.
+5. **3D view**: the panel surface with the **zone grid** drawn on it (columns along the length from the start corner,
+   rows across the curve, both measured along the surface) and the numbered stickers. Drag to turn, pinch to zoom,
+   tap a defect.
+6. **3D position table** (in the app, the PDF report and the CSV): number, zone, type, severity, X, Y, Z in the
+   **panel frame** (origin at the start corner, X along the length, Z up from the tool), the distances along and
+   across on the surface, the position quality and the status. Columns can be hidden (setting).
+
+On generated photos of a curved panel (800 mm long, radius 500 mm) the tests find: panel 802 × 872 mm along the surface
+(true 800 × 873), surface within 1.7 mm of the true shape, stickers within 1–2 mm (seen on the scan photos) and
+2–5 mm (one overview photo).
 
 ## Decisions and settings
 
-Each decision of the design is a group of settings (*Settings*, groups D1 to D11). Bold: the default.
+Each decision of the design is a group of settings (*Settings*, groups D1 to D12). Bold: the default.
 *Presets* set several at once: **Easiest: corner labels, one photo**, Large or curved panel on a tool, No markers:
-zones by hand, Quick check: no close-ups.
+zones by hand, Quick check: no close-ups, 3D scan: curved panel on a tool.
 
 ```mermaid
 flowchart LR
@@ -77,6 +109,7 @@ flowchart LR
     D1 --> D1a["**4 corner labels on the panel**<br/>locating = corners"]
     D1 --> D1b["Marker map: plate, tool or panel grid<br/>locating = map, markerMaps, activeMap,<br/>mergeDistanceMm = 30"]
     D1 --> D1c["No markers: zone picked by hand<br/>locating = manual"]
+    D1 --> D1d["3D scan: markers on the tool and the panel edges<br/>locating = scan3d (see D12)"]
 
     APP --> D2{D2 Defect stickers}
     D2 --> D2a["diameter **20 mm** ± **20 %**<br/>colour **green** (learn from a photo)<br/>placement **next to the defect**<br/>search area **20 mm**"]
@@ -107,6 +140,13 @@ flowchart LR
 
     APP --> D11{D11 Data and access}
     D11 --> D11a["export zip (originals **off**)<br/>settings **export / import**<br/>settings PIN **none**"]
+
+    D1d --> D12{D12 3D scan}
+    D12 --> D12a["boundary labels **0-19**, tool labels **20-49**<br/>**50 mm**, margin **5 mm**"]
+    D12 --> D12b["photos linked by **markers and SIFT**<br/>/ markers only / SIFT only"]
+    D12 --> D12c["**bare panel scanned first**<br/>/ stickers on during the scan<br/>find stickers on the scan photos **on**"]
+    D12 --> D12d["**8** photos or more, **2000 px**,<br/>**2000** SIFT points per photo"]
+    D12 --> D12e["3D table columns: **all**<br/>No, Zone, Type, Severity, X, Y, Z,<br/>Along, Across, Position, Status"]
 ```
 
 | Decision | Setting (JSON key) | Default | Options |
@@ -135,6 +175,12 @@ flowchart LR
 | D10 Report | `reportTitle`, `reportPdf`, `reportCsv` | on, on | |
 | | `signature`, `lockAfterConfirm` | off, on | |
 | D11 Data | `exportOriginals`, `settingsPin` | off, none | |
+| D12 3D scan | `scanBoundaryIds`, `scanToolIds` | `0-19`, `20-49` | any numbers 0–49, as ranges and lists |
+| | `scanMarkerSizeMm`, `scanMarginMm` | 50, 5 | |
+| | `scanLinks` | `both` | `both` (markers and SIFT points), `markers`, `sift` |
+| | `scanOrder`, `scanFindStickers` | `bare`, on | `bare` (scan first, stickers after), `stickers` (stickers on during the scan) |
+| | `scanMinPhotos`, `scanMaxPx`, `scanSiftFeatures` | 8, 2000, 2000 | larger photos and more points: slower |
+| | `tableColumns` | all | `no zone type severity x y z along across position status` |
 
 Settings are kept on the device and exported or imported as a JSON file (*Settings → Export / Import*), so several
 devices can share them. A file from an older version loads with the defaults for missing settings.
@@ -155,7 +201,9 @@ devices can share them. A file from an older version loads with the defaults for
 | Part | Where |
 |---|---|
 | Image processing (stickers, markers, panel fit, marker maps, close-up scale, outline size, labels) | `vision/` (Kotlin on the OpenCV Java API) |
-| Tests on generated photos (perspective, noise, weave, wrong green objects) | `vision/src/test/` |
+| 3D scan: structure from motion, bundle adjustment, freeform surface, stickers in 3D | `vision/.../Scan3d.kt`, `Bundle.kt`, `Surface.kt`, `Geom3.kt` |
+| Tests on generated photos (perspective, noise, weave, wrong green objects; rendered photos of a curved panel on a tool) | `vision/src/test/` |
+| 3D view (OpenGL ES 2 surface, zone grid and stickers drawn over it) and 3D table | `app/.../Viewer3d.kt`, scan screen `ScanScreens.kt` |
 | App: screens, camera, storage, report | `app/src/main/java/panelinspect/app/` |
 | App tests on a simulated Android (data, rules, screens) | `app/src/test/` |
 | APK build on GitHub | `.github/workflows/panel-inspect-apk.yml` |
@@ -177,8 +225,13 @@ echo "sdk.dir=/path/to/android-sdk" > local.properties
 ## Limits of this proof of concept
 
 - Built and tested with generated photos and a simulated Android; **not yet tried on a real device**: camera
-  control, lighting and sticker colour need checking on the Galaxy A.
+  control, lighting and sticker colour need checking on the phone (Infinix Hot 60i, Android 15).
 - Manual ISO, shutter and focus need a camera that allows them; many phones only allow *lock after aiming*.
-- Positions across the curve of a curved panel are approximate (zone level); exact 3D positions come later.
+- Without the 3D scan, positions across the curve of a curved panel are approximate (zone level).
+- 3D scan: tested on rendered photos only. Glossy resin and the regular weave give few SIFT points: the markers carry
+  the reconstruction, and where points are missing the surface is the smoothest one through the markers. The surface
+  model sees the panel from an axis below it: very deep or overhanging shapes are not covered. The 3D pictures and
+  the 3D file (GLB) in the PDF report, and reusing a tool scan for the next panels, are the next step.
+- The 3D view needs OpenGL ES 2 (all Android phones); it has not been tried on the Infinix Hot 60i yet.
 - The text written on a sticker is suggested by the text reader and must be checked: handwriting is often misread.
 - No automatic scratch detection yet: the inspector finds the defects; the training records prepare for it.

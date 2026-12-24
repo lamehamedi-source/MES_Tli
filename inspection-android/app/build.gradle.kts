@@ -15,8 +15,8 @@ android {
         applicationId = "panelinspect.app"
         minSdk = 29
         targetSdk = 36
-        versionCode = 1
-        versionName = "0.1.0"
+        versionCode = 2
+        versionName = "0.2.0"
         // Galaxy A phones and tablets are 64-bit ARM; one ABI keeps the APK small
         ndk { abiFilters += listOf("arm64-v8a") }
     }

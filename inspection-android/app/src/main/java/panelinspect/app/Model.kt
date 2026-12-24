@@ -3,6 +3,9 @@ package panelinspect.app
 import kotlinx.serialization.Serializable
 import panelinspect.vision.HsvRange
 import panelinspect.vision.MapMarker
+import panelinspect.vision.Pose
+import panelinspect.vision.ScanModel
+import panelinspect.vision.ScanParams
 import panelinspect.vision.VisionParams
 
 @Serializable
@@ -104,6 +107,18 @@ data class AppSettings(
     val reportCsv: Boolean = true,
     val signature: Boolean = false,
     val lockAfterConfirm: Boolean = true,
+    // 3D scan (locating = "scan3d"): markers on the tool and along the panel edges, photos walking round the panel
+    val scanBoundaryIds: String = "0-19",
+    val scanToolIds: String = "20-49",
+    val scanMarkerSizeMm: Double = 50.0,
+    val scanMarginMm: Double = 5.0,
+    val scanLinks: String = "both",
+    val scanOrder: String = "bare",
+    val scanFindStickers: Boolean = true,
+    val scanMinPhotos: Int = 8,
+    val scanMaxPx: Int = 2000,
+    val scanSiftFeatures: Int = 2000,
+    val tableColumns: List<String> = TABLE_COLUMNS.map { it.first },
     // data
     val exportOriginals: Boolean = false,
     val settingsPin: String = "",
@@ -118,6 +133,12 @@ data class AppSettings(
         markerIds = markerIds,
     )
 
+    fun scanParams() = ScanParams(
+        boundaryIds = parseIds(scanBoundaryIds), toolIds = parseIds(scanToolIds), markerSizeMm = scanMarkerSizeMm,
+        labelMarginMm = scanMarginMm, links = scanLinks, siftFeatures = scanSiftFeatures, findStickers = scanFindStickers,
+        mergeMm = minOf(mergeDistanceMm, 2 * stickerDiameterMm),
+    )
+
     fun map(): MarkerMap? = markerMaps.firstOrNull { it.name == activeMap } ?: markerMaps.firstOrNull()
     fun defectName(code: String?) = defectTypes.firstOrNull { it.code == code }?.name ?: (code ?: "")
 
@@ -127,7 +148,22 @@ data class AppSettings(
             "corners" to "4 corner labels on the panel (easiest)",
             "map" to "Marker map on the plate, tool or panel",
             "manual" to "No markers: the inspector picks the zone",
+            "scan3d" to "3D scan: markers on the tool and the panel edges",
         )
+        val SCAN_LINKS = listOf("both" to "Markers and SIFT points", "markers" to "Markers only", "sift" to "SIFT points only (markers give the size)")
+        val SCAN_ORDER = listOf("bare" to "Scan the bare panel first, then stickers and overview photos", "stickers" to "Stickers first: the scan finds them")
+        val TABLE_COLUMNS = listOf(
+            "no" to "No", "zone" to "Zone", "type" to "Type", "severity" to "Severity", "x" to "X mm", "y" to "Y mm", "z" to "Z mm",
+            "along" to "Along mm", "across" to "Across mm", "position" to "Position", "status" to "Status",
+        )
+
+        /** Marker numbers from text such as "0-19" or "20-29, 40". */
+        fun parseIds(text: String): Set<Int> = text.split(',', ' ', ';').filter { it.isNotBlank() }.flatMap { part ->
+            val r = part.trim().split('-')
+            val a = r[0].trim().toIntOrNull() ?: return@flatMap emptyList()
+            val b = r.getOrNull(1)?.trim()?.toIntOrNull() ?: a
+            (minOf(a, b)..maxOf(a, b)).filter { it in 0..49 }
+        }.toSet()
         val PLACEMENT = listOf("next" to "Next to the defect", "on" to "On the defect", "circle" to "Circle drawn round the defect")
         val STICKER_TEXT = listOf("suggest" to "Inspector types it, the app suggests", "type" to "Inspector types it", "off" to "Not recorded")
         val CAMERA_MODES = listOf("auto" to "Automatic", "lock" to "Lock after aiming", "manual" to "Manual (ISO, shutter, focus)")
@@ -146,6 +182,7 @@ data class AppSettings(
             "Large or curved panel on a tool" to { s: AppSettings -> s.copy(locating = "map", markerSizeMm = 50.0) },
             "No markers: zones by hand" to { s: AppSettings -> s.copy(locating = "manual") },
             "Quick check: no close-ups" to { s: AppSettings -> s.copy(closeUpRequired = false) },
+            "3D scan: curved panel on a tool" to { s: AppSettings -> s.copy(locating = "scan3d", scanLinks = "both", scanOrder = "bare") },
         )
     }
 }
@@ -162,7 +199,14 @@ data class Overview(
     val markers: List<SeenMarker> = emptyList(),
     val messages: List<String> = emptyList(),
     val takenAt: String = "",
+    /** On a 3D scan: where the photo was taken from, and its focal length in pixels. */
+    val pose: Pose? = null,
+    val focalPx: Double? = null,
 )
+
+/** One photo of the 3D scan: work copy, camera original, size, scan markers seen. */
+@Serializable
+data class ScanShot(val photo: String, val original: String, val width: Int, val height: Int, val markerIds: List<Int> = emptyList(), val focal35: Double? = null)
 
 @Serializable
 data class SeenMarker(val id: Int, val corners: List<Double>)
@@ -184,6 +228,8 @@ data class Defect(
     val source: String = "detected",
     val status: String = "pending",
     val photo: Int = 0,
+    /** True when [photo] is a scan photo (sticker found by the 3D scan), not an overview photo. */
+    val scanPhoto: Boolean = false,
     val nx: Double = 0.5,
     val ny: Double = 0.5,
     val nr: Double = 0.01,
@@ -203,6 +249,10 @@ data class Defect(
     val lengthMm: Double? = null,
     val widthMm: Double? = null,
     val areaMm2: Double? = null,
+    /** On a 3D scan: the point on the panel surface, panel frame (origin at the start corner, X along, Z up). */
+    val x3: Double? = null,
+    val y3: Double? = null,
+    val z3: Double? = null,
 )
 
 /** One inspection revision. Status: draft, confirmed, or superseded (a newer revision exists). */
@@ -233,6 +283,8 @@ data class Inspection(
     val confirmedBy: String? = null,
     val signature: String? = null,
     val overviews: List<Overview> = emptyList(),
+    val scanShots: List<ScanShot> = emptyList(),
+    val scan: ScanModel? = null,
     val defects: List<Defect> = emptyList(),
     val settings: AppSettings = AppSettings(),
 ) {
@@ -243,11 +295,19 @@ data class Inspection(
     fun missingCloseUps() = if (!settings.closeUpRequired || settings.lightDirections.isEmpty()) 0 else
         confirmedDefects.count { it.closeUps.size < settings.lightDirections.size }
     fun missingZones() = confirmedDefects.count { it.zone == null }
-    fun readyToConfirm() = overviews.isNotEmpty() && open == 0 && missingCloseUps() == 0 && missingZones() == 0
+    val scanned get() = scan?.ok == true
+    private val photosDone get() = if (locating == "scan3d") scanned else overviews.isNotEmpty()
+    fun readyToConfirm() = photosDone && open == 0 && missingCloseUps() == 0 && missingZones() == 0
     fun blockers(): List<String> = buildList {
-        if (overviews.isEmpty()) add("Take an overview photo")
+        if (locating == "scan3d" && !scanned) add("Do the 3D scan of the panel")
+        if (locating != "scan3d" && overviews.isEmpty()) add("Take an overview photo")
         if (open > 0) add("$open defect(s) not reviewed")
         if (missingCloseUps() > 0) add("${missingCloseUps()} confirmed defect(s) without all close-ups")
         if (missingZones() > 0) add("${missingZones()} confirmed defect(s) without a zone")
     }
 }
+
+/** The photo a defect was found on: work copy file name, width and height. */
+fun Inspection.photoOf(d: Defect): Triple<String, Int, Int>? =
+    if (d.scanPhoto) scanShots.getOrNull(d.photo)?.let { Triple(it.photo, it.width, it.height) }
+    else overviews.getOrNull(d.photo)?.let { Triple(it.photo, it.width, it.height) }

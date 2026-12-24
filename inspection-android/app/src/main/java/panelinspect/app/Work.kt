@@ -16,6 +16,12 @@ import panelinspect.vision.OverviewAnalyzer
 import panelinspect.vision.OverviewResult
 import panelinspect.vision.P
 import panelinspect.vision.PanelLocator
+import panelinspect.vision.MarkerDetector
+import panelinspect.vision.ScanLocator
+import panelinspect.vision.ScanModel
+import panelinspect.vision.ScanPhoto
+import panelinspect.vision.ScanReconstructor
+import androidx.exifinterface.media.ExifInterface
 import java.io.File
 
 /** Glue between the photos, the image processing and the inspection document. */
@@ -37,6 +43,8 @@ object Work {
                         (i?.lengthMm ?: 1000.0) to (i?.widthMm ?: 1000.0), rows, cols)
                 }
                 "manual" -> MapLocator.stickersOnly(mat, s.vision())
+                "scan3d" -> i?.scan?.takeIf { it.ok }?.let { ScanLocator.analyze(mat, it, s.vision(), rows, cols).first }
+                    ?: MapLocator.stickersOnly(mat, s.vision())
                 else -> OverviewAnalyzer.analyze(mat, s.vision(), i?.let { expected(it) }, rows, cols)
             }
         } finally { mat.release() }
@@ -52,7 +60,7 @@ object Work {
             photo = rel, original = original.name, width = bmp.width, height = bmp.height, locating = i.locating,
             imageToPanel = r.panel?.imageToPanel?.m?.toList(),
             markers = r.markers.map { m -> SeenMarker(m.id, m.corners.flatMap { listOf(it.x, it.y) }) },
-            messages = r.messages, takenAt = nowText(),
+            messages = r.messages, takenAt = nowText(), pose = r.pose, focalPx = r.focalPx,
         )
         return Triple(ov, r, bmp)
     }
@@ -68,13 +76,14 @@ object Work {
         val photo = i.overviews.size
         for (s in r.stickers.filter { it.insidePanel }) {
             val mm = s.mm
-            if (mm != null && defects.any { d -> d.xMm != null && Math.hypot(d.xMm - mm.x, d.yMm!! - mm.y) < i.settings.mergeDistanceMm }) {
-                merged++; continue
-            }
+            val p3 = s.p3
+            val dup = if (p3 != null) defects.any { d -> d.x3 != null && Math.sqrt(sq(d.x3 - p3.x) + sq(d.y3!! - p3.y) + sq(d.z3!! - p3.z)) < i.settings.mergeDistanceMm }
+            else mm != null && defects.any { d -> d.xMm != null && Math.hypot(d.xMm - mm.x, d.yMm!! - mm.y) < i.settings.mergeDistanceMm }
+            if (dup) { merged++; continue }
             defects = defects + Defect(
                 no = next++, photo = photo, nx = s.blob.c.x / r.width, ny = s.blob.c.y / r.height,
                 nr = s.blob.major / 2 / r.width, xMm = mm?.x, yMm = mm?.y, quality = s.quality, zone = s.zone,
-                diameterMm = s.diameterMm,
+                diameterMm = s.diameterMm, x3 = p3?.x, y3 = p3?.y, z3 = p3?.z,
             )
         }
         var out = i.copy(overviews = i.overviews + ov, defects = defects)
@@ -101,11 +110,80 @@ object Work {
                 mm = h?.let { it.first.map(pt) - P(map.panelX, map.panelY) }
                 if (h != null && !(h.second.size >= 3 && MapLocator.insideHull(pt, h.second.map { it.center }))) quality = "approximate"
             }
+            "scan3d" -> {
+                val surface = i.scan?.surface
+                val pose = ov.pose; val f = ov.focalPx
+                val hit = if (surface != null && pose != null && f != null) ScanLocator.locate(pt, pose, f, ov.width / 2.0, ov.height / 2.0, surface) else null
+                return if (hit == null) Triple(null, null, "none")
+                else surface!!.param(hit.first).let { q -> Triple(hit.second, surface.zone(q[0], q[1], i.rows, i.cols), "approximate") }
+            }
             else -> mm = null
         }
         if (mm == null) return Triple(null, null, "none")
         val zone = if (i.lengthMm != null && i.widthMm != null) PanelLocator.zone(mm, i.lengthMm, i.widthMm, i.rows, i.cols) else null
         return Triple(mm, zone, quality)
+    }
+
+    private fun sq(v: Double) = v * v
+
+    /** The 3D point of a tapped photo position, on a scan (null otherwise). */
+    fun locate3d(i: Inspection, photo: Int, nx: Double, ny: Double): panelinspect.vision.V3? {
+        val ov = i.overviews.getOrNull(photo) ?: return null
+        val surface = i.scan?.surface ?: return null
+        return ScanLocator.locate(P(nx * ov.width, ny * ov.height), ov.pose ?: return null, ov.focalPx ?: return null,
+            ov.width / 2.0, ov.height / 2.0, surface)?.first
+    }
+
+    /** A scan photo taken: work copy at the scan size, the scan markers it shows, the camera's 35 mm focal length. */
+    fun scanShot(store: InspectionStore, i: Inspection, original: File): ScanShot {
+        val bmp = Images.decodeUpright(original, i.settings.scanMaxPx)
+        val rel = "scan-${System.currentTimeMillis()}.jpg"
+        Images.save(bmp, store.file(i.rootId, rel))
+        val mat = Images.toBgr(bmp)
+        val ids = try { MarkerDetector.detect(mat).map { it.id } } finally { mat.release() }
+        val p = i.settings.scanParams()
+        val f35 = runCatching { ExifInterface(original).getAttributeInt(ExifInterface.TAG_FOCAL_LENGTH_IN_35MM_FILM, 0).toDouble() }.getOrDefault(0.0)
+        return ScanShot(rel, original.name, bmp.width, bmp.height, ids.filter { it in p.boundaryIds || it in p.toolIds }.sorted(), f35.takeIf { it > 0 })
+    }
+
+    /** Builds the 3D panel from the scan photos. */
+    fun runScan(store: InspectionStore, i: Inspection, progress: (String) -> Unit): ScanModel {
+        val shots = i.scanShots
+        val first = shots.first()
+        // focal length in pixels: from the camera's 35 mm equivalent (diagonal 43.3 mm), else a usual phone lens (26 mm)
+        val f35 = shots.firstNotNullOfOrNull { it.focal35 } ?: 26.0
+        val photos = shots.mapNotNull { sh ->
+            val bmp = Images.load(store.file(i.rootId, sh.photo)) ?: return@mapNotNull null
+            val m = Images.toBgr(bmp)
+            ScanPhoto(m, f35 / 43.27 * Math.hypot(first.width.toDouble(), first.height.toDouble()))
+        }
+        try {
+            return ScanReconstructor.run(photos, i.settings.scanParams(), i.settings.vision(), i.rows, i.cols, progress)
+        } finally { photos.forEach { it.bgr.release() } }
+    }
+
+    /**
+     * A finished scan into the inspection: the panel size measured along the surface, and the stickers the scan
+     * found as defects (stickers found by an earlier scan and not yet reviewed are replaced).
+     */
+    fun applyScan(i: Inspection, m: ScanModel): Inspection {
+        var out = i.copy(scan = m)
+        val s = m.surface ?: return out
+        out = out.copy(measuredLengthMm = s.lengthMm, measuredWidthMm = s.widthMm, measuredUncMm = null)
+        if (i.lengthMm == null || i.dimsSource == "measured") out = out.copy(lengthMm = s.lengthMm, widthMm = s.widthMm, dimsSource = "measured")
+        var defects = i.defects.filterNot { it.source == "scan" && it.status == "pending" }
+        var next = (defects.maxOfOrNull { it.no } ?: 0) + 1
+        for (st in m.stickers) {
+            if (defects.any { d -> d.x3 != null && Math.sqrt(sq(d.x3 - st.p.x) + sq(d.y3!! - st.p.y) + sq(d.z3!! - st.p.z)) < i.settings.mergeDistanceMm }) continue
+            val sh = i.scanShots.getOrNull(st.photo) ?: continue
+            defects = defects + Defect(
+                no = next++, source = "scan", photo = st.photo, scanPhoto = true, nx = st.u / sh.width, ny = st.v / sh.height,
+                nr = st.rPx / sh.width, xMm = st.alongMm, yMm = st.acrossMm, quality = st.quality,
+                zone = st.zone, diameterMm = st.diameterMm,
+                x3 = st.p.x, y3 = st.p.y, z3 = st.p.z,
+            )
+        }
+        return out.copy(defects = defects)
     }
 
     fun closeUp(store: InspectionStore, i: Inspection, light: String, original: File): CloseUp {

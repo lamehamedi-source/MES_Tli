@@ -5,6 +5,7 @@ import androidx.compose.ui.test.assertIsEnabled
 import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performTextReplacement
@@ -19,6 +20,11 @@ import org.junit.Assert.fail
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
+import panelinspect.vision.PanelSurface
+import panelinspect.vision.Pose
+import panelinspect.vision.ScanModel
+import panelinspect.vision.Sticker3
+import panelinspect.vision.V3
 
 /** The app's data, rules and screens on a simulated Android (no camera: inspections are prepared in the store). */
 @RunWith(AndroidJUnit4::class)
@@ -144,7 +150,7 @@ class AppTest {
         ui.onNodeWithText("Settings").performClick()
         for (d in listOf("D1 · Locating the stickers", "D2 · Defect stickers", "D3 · Text or sign on the sticker", "D4 · Corner labels",
             "D5 · Panel identification", "D6 · Panel types and size", "D7 · Photos and light", "D8 · Camera",
-            "D9 · Defect types and severity", "D10 · Report and confirmation", "D11 · Data and access")) {
+            "D9 · Defect types and severity", "D10 · Report and confirmation", "D11 · Data and access", "D12 · 3D scan")) {
             ui.onNodeWithText(d).performScrollTo().assertIsDisplayed()
         }
         ui.onNodeWithText("Large or curved panel on a tool").performScrollTo().performClick()
@@ -168,5 +174,78 @@ class AppTest {
         ui.onNodeWithText("Settings PIN").performTextReplacement("1234")
         ui.onNodeWithText("Open").performClick()
         ui.onNodeWithText("D1 · Locating the stickers").performScrollTo().assertIsDisplayed()
+    }
+
+    /** A finished 3D scan of a curved panel: cylinder of radius 500 mm round an axis 383 mm below, 800 mm long. */
+    private fun scanModel(): ScanModel {
+        val surface = PanelSurface(axisY = 383.0, axisZ = -321.0, gx0 = -50.0, gx1 = 850.0, gt0 = -1.0, gt1 = 1.0, nx = 4, nt = 4,
+            r = List(16) { 500.0 }, x0 = 0.0, x1 = 800.0, t0 = -0.8727, t1 = 0.8727, startAtT0 = true)
+        val p = surface.point(150.0, -0.8727 + 200.0 / 500)
+        val s = surface.surfaceMm(150.0, -0.8727 + 200.0 / 500)
+        return ScanModel(1600, 1200, 1375.0, listOf(Pose.of(doubleArrayOf(1.0, 0.0, 0.0, 0.0, 1.0, 0.0, 0.0, 0.0, 1.0), V3(0.0, 0.0, 1500.0))),
+            mapOf(0 to listOf(V3(5.0, 0.0, 0.0), V3(55.0, 0.0, 0.0), V3(55.0, 50.0, 0.0), V3(5.0, 50.0, 0.0))), listOf(p), surface, 0.5,
+            listOf(Sticker3(p, s.x, s.y, surface.zone(150.0, -0.8727 + 200.0 / 500, 4, 6), 20.0, 3, "exact", 0, 800.0, 600.0, 14.0)),
+            listOf("Photos placed: 1 of 1"))
+    }
+
+    @Test
+    fun scanSettingsPresetAndMarkerNumbers() {
+        assertEquals((0..19).toSet(), AppSettings.parseIds("0-19"))
+        assertEquals(setOf(20, 21, 22, 40), AppSettings.parseIds("20-22, 40, 99"))
+        val p = AppSettings.PRESETS.first { it.first.startsWith("3D scan") }.second(AppSettings())
+        assertEquals("scan3d", p.locating)
+        val sp = p.scanParams()
+        assertEquals(50.0, sp.markerSizeMm, 0.0)
+        assertTrue(0 in sp.boundaryIds && 20 in sp.toolIds && 20 !in sp.boundaryIds)
+    }
+
+    @Test
+    fun scanIsStoredAndItsStickersBecomeDefectsWithA3dTable() {
+        val state = AppState(ctx)
+        state.updateSettings(state.settings.copy(locating = "scan3d"))
+        val base = state.save(Inspection(panelId = "P-3D", inspector = "Alex", createdAt = nowText(), locating = "scan3d", settings = state.settings,
+            scanShots = listOf(ScanShot("scan-1.jpg", "scan-1.jpg", 1600, 1200, listOf(0)))))
+        assertTrue(base.blockers().any { it.contains("3D scan") })
+        val i = state.save(Work.applyScan(base, scanModel()))
+        val back = state.load(i.id)!!
+        assertTrue(back.scanned)
+        assertEquals(800.0, back.lengthMm!!, 1.0)
+        assertEquals(872.7, back.widthMm!!, 1.0)
+        assertEquals(1, back.defects.size)
+        val d = back.defects[0]
+        assertEquals("scan", d.source)
+        assertTrue(d.scanPhoto)
+        assertEquals("A2", d.zone)
+        assertEquals(150.0, d.xMm!!, 0.5)
+        assertEquals(200.0, d.yMm!!, 0.5)
+        assertTrue(d.x3 != null && d.z3 != null)
+        assertEquals("150.0", Report.cell3d(back, d, "along"))
+        assertTrue(Report.csv(back).lines()[0].endsWith("x3_mm,y3_mm,z3_mm"))
+        // no overview photo is needed once scanned
+        assertFalse(back.blockers().any { it.contains("overview") || it.contains("3D scan") })
+
+        ui.setContent { App(state) }
+        ui.runOnIdle { state.go(Screen.Inspect(back.id)) }
+        ui.onNodeWithText("1 · 3D scan").performScrollTo().assertIsDisplayed()
+        ui.onNodeWithText("3D positions").performScrollTo().assertIsDisplayed()
+        ui.onNodeWithTag("table3d").performScrollTo()
+        ui.onNodeWithText("Zone").assertIsDisplayed()
+        ui.onNodeWithText("Type").assertIsDisplayed()
+        assertEquals(0, ui.onAllNodesWithText("Open defect 1").fetchSemanticsNodes().size)
+        ui.onAllNodesWithText("A2")[0].performClick()
+        ui.onNodeWithText("Open defect 1").performScrollTo().assertIsDisplayed().performClick()
+        ui.onNodeWithText("Confirm defect").performScrollTo().assertIsDisplayed()
+    }
+
+    @Test
+    fun view3dProjection() {
+        val c = V3(400.0, 0.0, 100.0)
+        val o = Orbit3d(c, 900.0, -2.0f, 0.7f, 1f, 4f / 3f)
+        val mid = o.project(c, 400f, 300f)!!
+        assertEquals(200f, mid.x, 0.5f); assertEquals(150f, mid.y, 0.5f)
+        // up on the screen is up in the panel frame; the viewer sees the top of the panel
+        assertTrue(o.project(c + V3(0.0, 0.0, 100.0), 400f, 300f)!!.y < mid.y)
+        assertTrue(o.facing(c, V3(0.0, 0.0, 1.0)))
+        assertFalse(o.facing(c, V3(0.0, 0.0, -1.0)))
     }
 }
