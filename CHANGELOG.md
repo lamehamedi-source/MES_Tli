@@ -10,6 +10,8 @@ To release: add your notes under **Unreleased**, then run `npm run release -- pa
 version in `package.json` and turns **Unreleased** into the new version's heading, with the date and commit range.
 
 ## Unreleased
+- **FDS documents as PDF (FR, EN):** `docs/FDS-compliance-cockpit-fr.pdf` and `-en.pdf`, made from the Word files
+  with the table of contents filled in, clickable links and bookmarks.
 - **FDS documents (FR, EN):** screenshots redone in a Portal-style layout (`docs/fds/screens/`): blue header bar
   as in the DELMIA Apriso 2021 Portal guide (DELMIA logo and "DELMIA Apriso | screen", "Find a screen..." search, date and
   time, user name, info and help), tab strip with Home and the open screen, navigation menu on the left, demo-only

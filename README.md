@@ -94,7 +94,8 @@ factory's lines: four lines (Ligne 1 to 4, in Zone A and Zone B), and numbered i
 **FDS document:** `docs/FDS-compliance-cockpit-fr.docx` (French) and `docs/FDS-compliance-cockpit-en.docx` (English)
 hold the full functional specification (v1.2) with the screenshots of the mock-up, an acceptance-criteria
 traceability appendix and the mock-up data. Word fills in the table of contents when the file is opened (accept the
-field update). Their screenshots, in `docs/fds/screens/`, show the mock-up screens in a Portal-style layout (blue
+field update). PDF versions, with the table of contents filled in, clickable links and bookmarks, sit next to
+them: `docs/FDS-compliance-cockpit-fr.pdf` and `docs/FDS-compliance-cockpit-en.pdf`. Their screenshots, in `docs/fds/screens/`, show the mock-up screens in a Portal-style layout (blue
 header bar as in the DELMIA Apriso 2021 Portal guide: DELMIA logo and "DELMIA Apriso | screen", "Find a screen..." search,
 date and time, user name, info and help; tab strip with Home and the open screen; navigation menu on the left;
 demo-only controls hidden); the mock-up itself is
